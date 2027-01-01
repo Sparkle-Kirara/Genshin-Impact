@@ -82,7 +82,7 @@
         el.innerHTML = '<small>Đã khám phá</small><b>' + thoat(choVung.shift()) + '</b>'; el.classList.add('hien');
         vungT = setTimeout(() => { el.classList.remove('hien'); vungT = setTimeout(() => { vungT = null; hienVung(); }, 650); }, CAU_HINH.tenVungHien);
     }
-    window.showRegionName = function (ten) { choVung.push(ten); hienVung(); };
+    window.showRegionName = function (ten) { choVung.length = 0; choVung.push(ten); hienVung(); };      // chỉ giữ nơi mới nhất: không hiện trễ tên nơi đã rời đi
 
     // ------------------------------------------------------------------ 3. trang Nhân vật
     const nv = { id: null, the: 'chi_so', canh: null, cam: null, mau: null, raf: 0, mo: false, quay: 0, t: 0, cu: 0 };

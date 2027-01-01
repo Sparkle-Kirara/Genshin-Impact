@@ -12,7 +12,7 @@
     --gd-chu: 'GiaoDien', Georgia, serif;
     --gd-kem: #f7f1e3; --gd-vang: #f2cf7e; --gd-mo: rgba(247, 241, 227, .68);
     --gd-muc: rgba(18, 24, 38, .46); --gd-muc-dam: rgba(18, 24, 38, .78); --gd-vien: rgba(255, 255, 255, .3);
-    --gd-bong: 0 1px 2px rgba(0, 0, 0, .85), 0 0 7px rgba(0, 0, 0, .45);
+    --gd-bong: 0 0 1px rgba(0, 0, 0, .9), 0 1px 2px rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .7);   /* phải đọc được cả trên nền trời sáng ở Vọng Phong */
     --gd-le: 14px;
 }
 #paimon-star-btn, #hud-top-right, #quest-tracker, #player-hp-bar, #mobile-controls, #desktop-hud, #interact-prompt, #reward-popup-container,
@@ -40,6 +40,8 @@ body.gd-nghi #joystick-container { opacity: .4; }
 
 /* ---------------------------------------------------------------- nhiệm vụ: 2 dòng chữ, không hộp */
 #quest-tracker { top: calc(64px + var(--safe-top)); left: calc(var(--gd-le) + var(--safe-left)); gap: 8px; max-width: min(300px, 40vw); }
+/* Vọng Phong nền trời sáng: lót một dải mờ dần sang phải, giống hàng đội hình đang dùng */
+body.in-sky-isles #quest-tracker::before { content: ''; position: absolute; inset: -5px -34px -7px -14px; z-index: -1; background: linear-gradient(90deg, rgba(18, 24, 38, .5), rgba(18, 24, 38, .34) 60%, transparent); }
 #quest-tracker .quest-tracker-item { background: none !important; border: 0 !important; box-shadow: none; padding: 0; gap: 7px; max-width: none; }
 #quest-tracker .quest-tracker-item > i { font-size: 12px; margin-top: 3px; color: var(--gd-vang); text-shadow: var(--gd-bong); }
 #quest-tracker .quest-tracker-item--story > i::before { content: '\f219'; }
@@ -56,7 +58,7 @@ body.gd-nghi #joystick-container { opacity: .4; }
 body.gd-menu #reward-popup-container { top: auto !important; bottom: 20px; }
 
 /* Tên vùng mới khám phá: hiện giữa phía trên rồi tan */
-#gd-vung { position: fixed; top: 19%; left: 50%; transform: translateX(-50%); z-index: 34; pointer-events: none; text-align: center; opacity: 0; transition: opacity .6s; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .65); white-space: nowrap; }
+#gd-vung { position: fixed; top: 19%; left: 50%; transform: translateX(-50%); z-index: 34; pointer-events: none; text-align: center; opacity: 0; transition: opacity .6s; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, .7), 0 2px 10px rgba(0, 0, 0, .75); white-space: nowrap; }
 #gd-vung.hien { opacity: 1; }
 #gd-vung small { display: block; font-size: 12px; color: var(--gd-vang); }
 #gd-vung b { display: block; font-size: 27px; line-height: 1.2; }
@@ -76,7 +78,7 @@ body.gd-menu #reward-popup-container { top: auto !important; bottom: 20px; }
 .pt-hang.san-no .pt-no { display: block; }
 .pt-hang .pt-phim { width: 20px; height: 20px; border-radius: 4px; background: #f4f4f2; color: #2b3040; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .pt-hang.dang-dung { background: linear-gradient(270deg, rgba(18, 24, 38, .62), transparent); }
-.pt-hang.dang-dung .pt-ten::after { content: ' ◂'; font-size: 11px; }
+.pt-hang .pt-chu { position: relative; } .pt-hang.dang-dung .pt-chu::after { content: '◂'; position: absolute; right: -8px; top: 1px; font-size: 10px; line-height: 1; text-shadow: var(--gd-bong); }
 .pt-hang.dang-dung .pt-mau { visibility: hidden; height: 0; }
 .pt-hang.dang-dung .pt-chu { gap: 0; }
 .pt-hang.dang-dung .pt-anh { border-color: #fff; }
