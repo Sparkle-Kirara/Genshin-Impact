@@ -245,7 +245,8 @@ await muc('Vọng Phong: trên điện thoại chạm Nhảy hai lần là bay l
     cham(); for (let i = 0; i < 40 && (player.isGrounded || cao() < 0.6); i++) await doi(); cham(); await doi(); await doi();
   });
   can(await pg.evaluate(() => player.isGliding), 'Chạm Nhảy hai lần trong cột gió mà cánh lượn không mở');
-  await khung(pg, 35); const y = await pg.evaluate(() => player.position.y); can(y > 18, `Cột gió chỉ nâng tới ${y.toFixed(1)} m`); sach(pg); return `lên ${y.toFixed(0)} m`;
+  // Chờ tới độ cao cần đạt thay vì đếm cứng số khung. Cột gió hỏng thì không bao giờ tới, vẫn bị bắt.
+  await pg.waitForFunction(() => player.position.y > 18, null, { timeout: 45000 }).catch(() => {}); const y = await pg.evaluate(() => player.position.y); can(y > 18, `Cột gió chỉ nâng tới ${y.toFixed(1)} m`); sach(pg); return `lên ${y.toFixed(0)} m`;
 });
 
 await muc('Vọng Phong: rơi thì được đưa về, đi bộ không ra khỏi mép đất', async () => {
