@@ -256,6 +256,11 @@ await muc('Vọng Phong: rơi thì được đưa về, đi bộ không ra khỏ
       await M.cho(60, () => player.position.y < 0); if (!await M.cho(120, () => player.isGrounded && player.position.y > 5)) return 'rơi khỏi ' + id + ' mà không được đưa về (y ' + player.position.y.toFixed(0) + ')';
       await M.cho(4, () => false); if (!M.tren(id)) return 'rơi khỏi ' + id + ' nhưng bị đưa tới chỗ khác'; if (player.stats.hp < hp) return 'rơi khỏi đảo bị mất máu';
     }
+    // Bấm Đánh giữa lúc lượn ngoài đảo = đâm xuống khoảng không; được đưa về rồi vẫn phải đánh tiếp được.
+    const d = M.dao('ben_dieu'); M.dat(d.safe[0], d.safe[1]); await M.cho(6, () => false); M.dat(-20, -60, 20); await M.doi(); activateGlider(); await M.doi(); handleAttackDown(); handleAttackUp();
+    if (!await M.cho(20, () => player.isPlunging)) return 'bấm Đánh khi lượn mà không đâm xuống';
+    await M.cho(60, () => player.position.y < 0); if (!await M.cho(120, () => player.isGrounded && player.position.y > 5)) return 'đâm xuống ngoài đảo mà không được đưa về';
+    await M.cho(4, () => false); handleAttackDown(); handleAttackUp(); if (!await M.cho(10, () => player.attackState === 'windup' || player.attackState === 'active')) return 'đâm xuống ngoài đảo rồi kẹt, không đánh được nữa (' + player.attackState + ')';
     return '';
   });
   can(!r, r); sach(pg);
@@ -308,7 +313,8 @@ await muc('Vọng Phong: nhiệm vụ Gió Gọi Cánh Diều từ đầu tới 
     if (!await M.cho(40, () => { M.bam(); return EncounterSystem.getState('vong_phong_trial') !== 'inactive'; })) return 'không kích hoạt được trận trên đài';
     await M.cho(80, () => EncounterSystem.getState('vong_phong_trial') === 'active'); const song = EnemyFramework.liveEnemies.filter(e => e.alive); if (song.length !== 4) return 'trận có ' + song.length + ' quái, đúng phải là 4';
     if (song.some(e => Math.abs(e.position.y - M.dao('dai_vong_phong').top) > 4)) return 'quái không đứng trên mặt đài';
-    const vang = song[0]; vang.position.set(6, 32, -141); if (!await M.cho(60, () => !vang.alive)) return 'quái văng khỏi đảo mà không bị hạ';
+    const vang = song[0]; vang.position.set(6, 32, -141); const so = window.spawnDamageNumber; let to = 0; window.spawnDamageNumber = function (p, n) { to = Math.max(to, n); return so.apply(this, arguments); };
+    if (!await M.cho(60, () => !vang.alive)) return 'quái văng khỏi đảo mà không bị hạ'; window.spawnDamageNumber = so; if (to > 1e5) return 'quái văng khỏi đảo làm hiện số sát thương ' + to;
     await M.cho(200, () => { EnemyFramework.liveEnemies.forEach(e => { if (e.alive) e.takeDamage(1e6, new THREE.Vector3(0, 0, 1), false, null); }); return buoc() === 'report_kites'; }); if (buoc() !== 'report_kites') return 'thắng trận mà không qua bước 3';
     chon('quest_report'); if (StoryQuest.getState(Q).status !== 'completed') return 'báo tin mà chưa hoàn thành'; const a = player.primogem; chon('quest_claim'); const b = player.primogem; chon('quest_claim');
     if (b - a !== 100 || player.primogem !== b) return `thưởng sai: ${b - a}, lần hai ${player.primogem - b}`;

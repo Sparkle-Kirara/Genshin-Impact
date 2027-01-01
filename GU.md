@@ -10,6 +10,7 @@
 - Mọi con số nằm trong bảng cấu hình có tên (`STAMINA_CONFIG`, `COMBAT_FEEL_CONFIG`...).
 - Code nhiều chú thích tiếng Việt.
 - Vòng 1: "mình muốn bắt đầu một ý tưởng lớn, cập nhật mới với lần quay trở lại này". Trong 4 hướng (phản ứng nguyên tố, boss thế giới, vùng đất mới, Cầu Nguyện) chọn **vùng đất mới**, và chọn "làm luôn phần đầu chơi được" thay vì duyệt thiết kế trước.
+- Giao diện: gọn, trên điện thoại phải nhìn được màn hình đầy đủ. Học cách sắp xếp bố cục của Genshin, không cần chép y nguyên.
 
 ## 2. Đã nói rõ là không thích hoặc đã bỏ
 - Vừa cân bằng số liệu vừa sửa kiến trúc trong cùng một vòng.

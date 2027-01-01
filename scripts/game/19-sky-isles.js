@@ -59,7 +59,12 @@
             [39.2, 19.0, -84], [6, 26.9, -101], [10.2, 26.6, -103.6], [6, 43.5, -98]
         ],
         npc: { id: 'kite_maker', name: 'Thợ diều Mộc Diên', isle: 'ben_dieu', dx: -3.6, dz: 1.2 },
-        encounter: 'vong_phong_trial',
+        encounter: 'vong_phong_trial', encounterIsle: 'dai_vong_phong',
+        knockOffDepth: 5,                           // m — quái rơi thấp hơn mặt đài chừng này là bị hạ
+        climbReach: 2.2,                            // m — đèn mustClimb: người chơi phải đứng cao tới mức này so với đèn
+        popupCooldown: { wrongHit: 2.5, glideHint: 14 },   // s
+        // Trụ đá quanh Đài Vọng Phong: [góc độ, cao] — có va chạm.
+        posts: { isle: 'dai_vong_phong', ring: 9.9, size: 0.85, list: [[22, 4.3], [67, 2.3], [112, 4.3], [157, 4.3], [202, 2.3], [247, 4.3], [292, 4.3], [337, 2.3]] },
         clearedId: 'vong_phong_cleared'
     };
     const C = SKY_ISLES_CONFIG;
@@ -204,11 +209,11 @@
         dai_vong_phong(b, i, rand) {
             const y = i.top;
             b.add(new THREE.CylinderGeometry(7.4, 7.6, 0.14, 28), 0xb8af9d, i.x, y, i.z); b.add(new THREE.CylinderGeometry(5.0, 5.0, 0.16, 28), 0xcfc6b2, i.x, y + 0.01, i.z); b.add(new THREE.CylinderGeometry(4.6, 4.6, 0.18, 28), 0xa9a08e, i.x, y + 0.01, i.z);
-            for (let k = 0; k < 8; k++) {
-                const a = k / 8 * 6.283 + 0.39, x = i.x + Math.cos(a) * 9.9, z = i.z + Math.sin(a) * 9.9, h = k % 3 === 1 ? 2.3 : 4.3;
-                b.add(box(0.85, h, 0.85), 0xa79e8d, x, y + h / 2, z, { ry: -a, shade: 0.92 + rand() * 0.14 }); b.add(box(1.15, 0.3, 1.15), 0x8f8676, x, y + 0.15, z, { ry: -a });
+            C.posts.list.forEach(([deg, h]) => {      // không xoay: hình khớp đúng hộp va chạm
+                const a = 0, r = deg * Math.PI / 180, w = C.posts.size, x = i.x + Math.cos(r) * C.posts.ring, z = i.z + Math.sin(r) * C.posts.ring;
+                b.add(box(w, h, w), 0xa79e8d, x, y + h / 2, z, { ry: -a, shade: 0.92 + rand() * 0.14 }); b.add(box(1.15, 0.3, 1.15), 0x8f8676, x, y + 0.15, z, { ry: -a });
                 if (h > 4) b.add(box(1.1, 0.28, 1.1), 0xc9c0ac, x, y + h + 0.1, z, { ry: -a });
-            }
+            });
             // Khung diều khổng lồ sau đài
             b.add(box(0.22, 9, 0.22), 0x7a5332, i.x, y + 4.6, i.z - 11.2); b.add(box(7.2, 0.18, 0.18), 0x7a5332, i.x, y + 6.2, i.z - 11.2);
             [[-1, 1, 0xe5573f], [1, 1, 0xf2b53d], [-1, -1, 0xf4ead2], [1, -1, 0x3f9fb5]].forEach(([sx, sy, c]) => { const P = [i.x, y + 6.2, i.z - 11.1], Q = [i.x + sx * 3.5, y + 6.2, i.z - 11.1], R = [i.x, y + 6.2 + sy * (sy > 0 ? 2.8 : 4.6), i.z - 11.1]; if (sx * sy > 0) b.tri(P, Q, R, c); else b.tri(P, R, Q, c); });
@@ -225,10 +230,11 @@
             if (DECOR[isle.id]) DECOR[isle.id](b, isle, rand);
             const mesh = b.mesh(mat); mesh.name = 'isle_' + isle.id; built.root.add(mesh); isle.mesh = mesh;
             if (typeof obstacleMeshes !== 'undefined') obstacleMeshes.push(mesh);      // tia ngắm (Aim) dừng trên mặt đảo
-            // Hình tròn = 5 hộp lồng nhau (cùng mặt trên)
-            [15, 32, 45, 58, 75].forEach(d => { const a = d * Math.PI / 180; addObstacle(mesh, isle.x, isle.z, isle.top, isle.r * Math.cos(a) * 2, C.isleThickness, isle.r * Math.sin(a) * 2); });
+            // Hình tròn = 7 hộp lồng nhau (cùng mặt trên), nới 2% để bậc thang giữa các hộp không hụt vào trong mép cỏ.
+            [10, 22, 34, 45, 56, 68, 80].forEach(d => { const a = d * Math.PI / 180, D = isle.r * 1.02 * 2; addObstacle(mesh, isle.x, isle.z, isle.top, D * Math.cos(a), C.isleThickness, D * Math.sin(a)); });
         });
         C.pillars.forEach(([id, dx, dz, w, h, d]) => { const i = isleById[id]; addObstacle(i.mesh, i.x + dx, i.z + dz, i.top + h, w, h, d); });
+        { const i = isleById[C.posts.isle]; C.posts.list.forEach(([deg, h]) => { const a = deg * Math.PI / 180; addObstacle(i.mesh, i.x + Math.cos(a) * C.posts.ring, i.z + Math.sin(a) * C.posts.ring, i.top + h, C.posts.size, h, C.posts.size); }); }
         // Cổng Gió trên mặt đất
         const g = C.gate, gy = getTerrainHeight(g.x, g.z), b = new Builder();
         [-1, 1].forEach(s => { b.add(box(0.5, 3.4, 0.5), 0x8f8676, g.x + s * 3.3, gy + 1.6, g.z); b.add(box(0.8, 0.3, 0.8), 0x6f685d, g.x + s * 3.3, gy + 0.1, g.z); b.add(box(0.7, 0.2, 0.7), 0xb8af9d, g.x + s * 3.3, gy + 3.35, g.z); });
@@ -329,8 +335,8 @@
     function hitTotem(t, element) {
         const pz = t.puzzle, e = ELEMENT[pz.element];
         if (t.lit || window.WorldState.isActivated(pz.id)) return;
-        if (pz.mustClimb && window.player.position.y < t.fixed.y - 2.2) { if (wrongCd <= 0) { wrongCd = 2.5; popup('fa-solid fa-mountain text-violet-300', 'Đèn ở quá cao — hãy leo lên đỉnh cột'); } return; }
-        if (element !== pz.element) { if (wrongCd <= 0) { wrongCd = 2.5; popup('fa-solid fa-wind text-stone-300', pz.name + ' chỉ cháy bằng nguyên tố ' + e.label); } return; }
+        if (pz.mustClimb && window.player.position.y < t.fixed.y - C.climbReach) { if (wrongCd <= 0) { wrongCd = C.popupCooldown.wrongHit; popup('fa-solid fa-mountain text-violet-300', 'Đèn ở quá cao — hãy leo lên đỉnh cột'); } return; }
+        if (element !== pz.element) { if (wrongCd <= 0) { wrongCd = C.popupCooldown.wrongHit; popup('fa-solid fa-wind text-stone-300', pz.name + ' chỉ cháy bằng nguyên tố ' + e.label); } return; }
         setLit(t, true); t.timer = pz.hold;
         if (window.spawnGroundRing) window.spawnGroundRing(new THREE.Vector3(t.fixed.x, t.fixed.y - t.height / 2 + 0.05, t.fixed.z), 2.2, e.color, { life: 0.5, thickness: 0.18 });
         const all = puzzleTotems(pz), lit = all.filter(x => x.lit).length;
@@ -433,6 +439,14 @@
     function rescue() {
         if (window.cancelHeldCombatInput) window.cancelHeldCombatInput('fall');
         if (player.isGliding && window.deactivateGlider) window.deactivateGlider();
+        // Đang đâm xuống (đánh giữa lúc lượn) mà không có đất để chạm: kết thúc đòn như nhánh rơi xuống nước ở 08, nếu không
+        // attackState kẹt mãi ở 'plunge' và nhân vật không đánh được nữa.
+        if (player.isPlunging || player.attackState === 'plunge') {
+            player.attackState = 'idle';
+            if (window.closeBurstStateIfPending) window.closeBurstStateIfPending();
+            const grip = getWeaponGripRotation(); player.sword.rotation.set(grip.x + player.tiltRoot.rotation.x, grip.y, grip.z);
+        }
+        player.softTargetLockY = null;
         player.isPlunging = false; player.isClimbing = false; player.isDashing = false;
         player.position.copy(safePoint()); player.velocity.set(0, 0, 0); player.inputVelocity.set(0, 0, 0);
         player.fallStartY = player.position.y; player.wasGrounded = true; player.mesh.position.copy(player.position);
@@ -454,7 +468,6 @@
     }
 
     // ------------------------------------------------------------------ vòng lặp (gọi từ updateWorld — 16)
-    const tmp = { v: null };
     function update(dt) {
         if (!built.ready) return;
         built.t += dt; if (wrongCd > 0) wrongCd -= dt; if (hintCd > 0) hintCd -= dt;
@@ -485,7 +498,7 @@
         // Quái bị đánh văng khỏi đảo = hạ gục.
         if (near) enemies.forEach(e => {
             if (!e.isFieldEnemy || !e.alive || e.position.z > C.bounds.zMax) return;
-            if (e.position.y < isleById.dai_vong_phong.top - 5) { e.takeDamage(1e9, tmp.v || (tmp.v = new THREE.Vector3(0, 0, 1)), false, null); popup('fa-solid fa-wind text-teal-200', e.name + ' bị gió cuốn khỏi đảo!'); }
+            if (e.position.y < (isleById[C.encounterIsle].top - C.knockOffDepth) && e.die('knocked_off')) popup('fa-solid fa-wind text-teal-200', e.name + ' bị gió cuốn khỏi đảo!');
         });
 
         const on = player.isGrounded ? isleUnder(p) : null;
@@ -494,10 +507,11 @@
 
         // Nhắc cách bay: đứng trong cột gió mà chưa mở cánh.
         inWind = windAt(p);
-        if (inWind && player.isGrounded && hintCd <= 0) { hintCd = 14; popup('fa-solid fa-wind text-teal-200', window.isMobile ? 'Chạm Nhảy hai lần để mở cánh lượn' : 'Nhấn Space hai lần để mở cánh lượn'); }
+        if (inWind && player.isGrounded && hintCd <= 0) { hintCd = C.popupCooldown.glideHint; popup('fa-solid fa-wind text-teal-200', window.isMobile ? 'Chạm Nhảy hai lần để mở cánh lượn' : 'Nhấn Space hai lần để mở cánh lượn'); }
 
         const showBlob = p.z < C.bounds.zMax + 2;
-        if (built.skyUi !== showBlob) { built.skyUi = showBlob; document.body.classList.toggle('in-sky-isles', showBlob); }
+        const skyUi = showBlob || !!inWind;
+        if (built.skyUi !== skyUi) { built.skyUi = skyUi; document.body.classList.toggle('in-sky-isles', skyUi); }
         built.blob.visible = false;
         if (showBlob) { const gy = window.getGroundYForPosition(p); if (gy > -50 && p.y - gy < 30) { built.blob.visible = true; built.blob.position.set(p.x, gy + 0.06, p.z); built.blob.scale.setScalar(Math.max(0.45, 1 - (p.y - gy) * 0.03)); } }
     }
@@ -535,6 +549,8 @@
             if (e.id !== C.encounter || !WS.activate(C.clearedId)) return;
             window.GameEvents.emit('world:activated', { id: C.clearedId });
         });
+        // Người chơi tới Tháp Canh mà chưa biết Cổng Gió: nhắc một câu (mỗi lần vào vùng, tới khi đã tìm ra).
+        window.GameEvents.on('world:enter', e => { if (e.id === 'watchtower' && !WS.isDiscovered('cong_gio')) popup('fa-solid fa-wind text-teal-200', 'Có tiếng gió lạ phía sau tháp…'); });
         built.ready = true;
         syncFromState();
     };

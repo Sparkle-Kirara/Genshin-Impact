@@ -379,6 +379,8 @@
         if (distTimer > 0) return;
         distTimer = 0.25;
         if (window.syncQuestTrackerVisibility) window.syncQuestTrackerVisibility();   // ui.js: ẩn tracker khi khung Thử Thách chiếm chỗ (cảm ứng)
+        // Save có việc đã xong mà chỉ số bước chưa theo kịp: qua bước luôn thay vì kẹt.
+        Object.keys(STORY_QUEST_DEFINITIONS).forEach(id => { const o = currentObjective(id); if (o && alreadyDone(o)) completeObjective(id, o.id); });
         refreshMarkers();     // điểm đến ở Vọng Phong đổi theo chỗ đứng (dưới đất thì chỉ về Cổng Gió)
         const p = window.player;
         if (!p || !p.position) return;
@@ -455,7 +457,8 @@
             if (at) mk.sprite.position.set(at.x, at.y, at.z);
         });
         // Dấu mục tiêu: 1 dấu cho nhiệm vụ đang theo. Làm 2 nhiệm vụ cùng lúc thì ưu tiên nhiệm vụ của vùng đang đứng.
-        const doing = ids.filter(id => st(id).status === 'active' || st(id).status === 'completed');
+        // Nhiệm vụ nối tiếp vừa mở mà chưa nhận cũng được chỉ đường, vì NPC ở xa và ngoài tầm mắt.
+        const doing = ids.filter(id => st(id).status === 'active' || st(id).status === 'completed' || (!!def(id).after && !isHidden(id) && st(id).status === 'available'));
         const inSky = !!(window.SkyIsles && window.player && window.player.position && window.SkyIsles.contains(window.player.position.x, window.player.position.z));
         const id = doing.find(q => !!def(q).skyRegion === inSky) || doing[0];
         const line = id ? trackerLine(id) : null;
