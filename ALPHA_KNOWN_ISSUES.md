@@ -40,7 +40,7 @@ Không lỗi nào đang mở chặn Alpha v1.0. Rủi ro lớn nhất còn lại
 | KI-327 | P2 | Build / phát hành | `index.html` dùng Tailwind **Play CDN** (biên dịch CSS trong trình duyệt lúc chạy, chặn hiển thị ban đầu, không dành cho production); Three.js r128, Font Awesome, Google Fonts cũng từ CDN → cần mạng, không chơi offline được. Tái hiện: chặn `cdn.tailwindcss.com` → HUD / menu mất style. | Mở | Không (chạy đúng khi có mạng) | PA-2 |
 | KI-106 | P2 | Party / combat | Nhân vật active hết HP là thua (màn hình gục) dù 3 thành viên khác còn HP; không tự đổi người, không có "party wipe". | Mở — cần chốt quy tắc | Không | PA-3 |
 | KI-201 | P2 | World / save | Vật phẩm nhặt tự nhiên (nấm, táo, hoa…) không lưu trạng thái "đã nhặt": tải lại trang là nhặt lại được ngay. | Mở (CODE) | Không | PA-5 |
-| KI-302 | P2 | UI / Paimon Menu | Màn Character đọc `CHARACTER_DATA` tĩnh (luôn Traveler/Hydro) thay vì nhân vật đang active (gồm KI-114, TD-12). Màn Party dùng đúng dữ liệu runtime. | Mở (CODE) | Không | PA-4 |
+| KI-302 | P2 | UI / Paimon Menu | Màn Character đọc `CHARACTER_DATA` tĩnh (luôn Traveler/Hydro) thay vì nhân vật đang active (gồm KI-114, TD-12). Màn Party dùng đúng dữ liệu runtime. | **Đã sửa** (Vòng 2) | Không | PA-4 |
 | KI-126 | P2 | Cân bằng | Số liệu là placeholder chưa playtest: đòn thường Traveler ~4 damage/hit (Cự Thạch Búa ~45 đòn thường). **RC1 (M8)**: Energy chỉ đến từ hạt của Skill trúng đích, đo 0.7 Energy/s (Traveler, Skill mỗi lần hồi) → Burst đầu tiên cần ~50–70 s giao chiến, trong khi trận Thử Thách chỉ ~35–40 s: người chơi mới thường xong vòng Alpha mà chưa đầy Burst nếu không đánh ở chỗ khác trước (`m8/rc1-journey.js` S13). | Mở — chờ playtest người thật | Không | PA-7 |
 | KI-303 | P3 | UI | (Phần phiên bản đã sửa ở M9.) Còn dữ liệu giả trong menu / màn tiêu đề: "Adventure Rank 42 Required", Lv.42 / WL5 / UID, ping 24 ms, server "Asia". | Mở (CODE) | Không | PA-4 |
 | KI-304 | P3 | Flow / tải | Thanh loading là giả lập (2 % / 80 ms), sau đó `startGameplay()` dựng scene đồng bộ. Đo (SwiftShader): `startGameplay` 1.3–1.7 s, khung hình đầu 4.0–6.1 s → màn hình đứng hình khi vào game. | Mở (RT, số đo M7) | Không | PA-4 |
@@ -53,7 +53,7 @@ Không lỗi nào đang mở chặn Alpha v1.0. Rủi ro lớn nhất còn lại
 | KI-107 | P3 | Quái | Quái không va chạm nhau; Slime không tìm đường → có thể kẹt sau tường. | Mở (CODE/SUS) | Không | PA-6 |
 | KI-108 | P3 | Quái | Góc xoay Slime không wrap → có thể xoay "vòng dài". | Mở (CODE/SUS) | Không | PA-6 |
 | KI-124 | P3 | Quái | Quái tầm xa không kiểm tra tầm nhìn: ngắm xuyên đá; đạn chạm đá bị huỷ (không gây damage). | Mở (CODE) | Không | PA-6 |
-| KI-118 | P3 | Nội dung | Vũ khí #5 / #6 là khối procedural; chưa có chân dung nhân vật (chữ cái + màu nguyên tố). | Mở | Không | PA-8 |
+| KI-118 | P3 | Nội dung | Vũ khí #5 / #6 là khối procedural. Chân dung đã có từ Vòng 2. | Mở | Không | PA-8 |
 | KI-202 | P3 | Nhiệm vụ Bảng | Mục `turned_in` không bao giờ bị xoá khỏi `activeQuests` / save (tăng dần, nhỏ). | Mở (CODE) | Không | PA-5 |
 | KI-203 | P3 | Dữ liệu | `gather_mushroom_8` / `gather_apple_8` có `targetCount: 10`; comment "2 phút" nhưng respawn 90 s. | Mở (CODE) | Không | PA-5 |
 | KI-205 | P3 | World | (Biên map đã có từ M4.) Cây / đá trang trí, cột đèn lồng, NPC không có collision (đi xuyên qua). | Mở (CODE) | Không | PA-5 |
@@ -62,7 +62,7 @@ Không lỗi nào đang mở chặn Alpha v1.0. Rủi ro lớn nhất còn lại
 | KI-329 | P3 | Asset | Thư mục `assets/` (5 video Opening, nhạc nền `background.mp3`, nhạc `bg_ost` / `combat_ost`, favicon) không nằm trong repository → các request 404, game dùng dự phòng (Opening vẽ canvas, nhạc tổng hợp / im lặng). Bản phát hành phải kèm thư mục này (`README.md`). | Mở | Không | PA-2 |
 | KI-330 | P3 | Hiệu năng | 5 canvas toàn màn hình của Opening vẫn được resize ở mỗi lần đổi kích thước cửa sổ trong lúc chơi (xoay máy). | Mở (CODE) | Không | PA-1 |
 | KI-331 | P3 | Kiểm thử | Bộ test đầy đủ chạy ~2,5 giờ trên SwiftShader (lượt cuối: 2 giờ 16 phút); vài test combat cũ đợi theo thời gian thực (`c56test.js` — có `TEST_WAIT_FACTOR`; `regress.js`) → chập chờn khi CPU bận: ở M9, `regress.js` báo #2 đòn thường 0 damage khi chạy song song một trình duyệt khác, PASS khi chạy một mình. Chạy bộ test một mình trên máy. Hành trình RC1 dùng vị trí đặt sẵn cạnh quái và hồi HP khi < 30 % (ghi rõ trong test). | Mở | Không | PA-1 |
-| KI-341 | P3 | UI / cảm ứng | Chữ trên nút tương tác luôn là "Nhấn F để …" (vd. "Nhấn F để nói chuyện với Trinh sát Arin") kể cả trên điện thoại — không có phím F; nút vẫn chạm được, chỉ sai lời nhắc. Chữ lấy thẳng từ từng vật tương tác (`promptText`), `updateInteractPrompt` (ui.js) không đổi theo thiết bị. Thấy khi xem ảnh chụp bố cục M9. | Mở (CODE, ảnh chụp) | Không | PA-4 |
+| KI-341 | P3 | UI / cảm ứng | Chữ trên nút tương tác luôn là "Nhấn F để …" (vd. "Nhấn F để nói chuyện với Trinh sát Arin") kể cả trên điện thoại — không có phím F; nút vẫn chạm được, chỉ sai lời nhắc. Chữ lấy thẳng từ từng vật tương tác (`promptText`), `updateInteractPrompt` (ui.js) không đổi theo thiết bị. Thấy khi xem ảnh chụp bố cục M9. | **Đã sửa** (Vòng 2) | Không | PA-4 |
 
 ## Đã sửa (M7–M9)
 

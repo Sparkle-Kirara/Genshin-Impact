@@ -147,6 +147,7 @@ window.closeSubWindow = function () {
     if (leftPanel) leftPanel.classList.remove('-translate-x-full');
 
     activeWindow = null;
+    if (window.updateInterfaceContext) window.updateInterfaceContext();
 };
 
 window.handleBackNavigation = function () {
@@ -183,15 +184,22 @@ window.showGridFeatureNotification = function (msg) {
 // ============================================================
 // PAUSE MENU TOGGLE
 // ============================================================
+// Vòng 2: một hẹn giờ duy nhất cho hiệu ứng mở / đóng. Lệnh mới huỷ hẹn giờ cũ, nếu không: bấm nút Nhân vật thì bảng trái trượt ra
+// đè lên trang vừa mở; bấm Esc hai lần nhanh thì menu bị ẩn trong khi game vẫn dừng.
+let menuTimer = null;
+let menuClosedAt = -Infinity;      // ms — nút Paimon nằm đúng chỗ mũi tên "Quay lại game", chạm đúp không được mở lại menu
+const MENU_REOPEN_GUARD = 450;     // ms
 function togglePauseMenu(forceState) {
+    clearTimeout(menuTimer);
+    if (isGamePaused && forceState === false) menuClosedAt = performance.now();
     isGamePaused = forceState !== undefined ? forceState : !isGamePaused;
     const paimonStarBtn = document.getElementById('paimon-star-btn');
     const backpackBtn = document.getElementById('backpack-btn');
 
     if (isGamePaused) {
         gameMenu.classList.remove('opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-            if (leftPanel) leftPanel.classList.remove('-translate-x-full');
+        menuTimer = setTimeout(() => {
+            if (leftPanel && !window.activeWindow) leftPanel.classList.remove('-translate-x-full');   // đang mở thẳng 1 trang thì bảng trái đứng ngoài
         }, 50);
 
         keys.w = keys.a = keys.s = keys.d = keys.space = keys.dash = keys.ctrl = keys.dashJustPressed = false;
@@ -223,7 +231,7 @@ function togglePauseMenu(forceState) {
         }
 
         if (leftPanel) leftPanel.classList.add('-translate-x-full');
-        setTimeout(() => {
+        menuTimer = setTimeout(() => {
             gameMenu.classList.add('opacity-0', 'pointer-events-none');
         }, 200);
 
@@ -240,6 +248,7 @@ function togglePauseMenu(forceState) {
 
         activeWindow = null;
     }
+    if (window.updateInterfaceContext) window.updateInterfaceContext();
 }
 window.togglePauseMenu = togglePauseMenu;
 
@@ -755,8 +764,8 @@ function initMenuButtons() {
 
     const paimonStarBtn = document.getElementById('paimon-star-btn');
     if (paimonStarBtn) {
-        const handleStarActivation = () => {
-            if (isGamePaused || player.isDrowning) return;
+        const handleStarActivation = (e) => {
+            if (isGamePaused || player.isDrowning || e.timeStamp - menuClosedAt < MENU_REOPEN_GUARD) return;   // giờ của cú chạm, không phải giờ xử lý (máy chậm xử lý trễ)
 
             sfx.playSwing();
             paimonStarBtn.classList.add('star-active-bounce');
@@ -770,14 +779,14 @@ function initMenuButtons() {
         // Click trên PC/Desktop
         paimonStarBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            handleStarActivation();
+            handleStarActivation(e);
         });
 
         // Touch trên Mobile
         paimonStarBtn.addEventListener('touchstart', (e) => {
             e.stopPropagation();
             e.preventDefault();
-            handleStarActivation();
+            handleStarActivation(e);
         }, { passive: false });
     }
 }
@@ -942,59 +951,27 @@ window.syncHUDVariables = syncHUDVariables;
 
     function elementColor(el) { return ELEMENT_COLORS[el] || '#a8a29e'; }
 
+    // Vòng 2: cùng 1 kiểu hàng cho điện thoại và máy tính (tên + vạch máu + chân dung + phím) — hình thức nằm hết trong
+    // style/giao-dien.css; ở đây chỉ có cấu trúc và trạng thái.
     function buildSlot(slot, variant) {
         const color = elementColor(slot.element);
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.className = 'pt-hang';
         btn.dataset.partySlot = String(slot.index);
-        const circle = document.createElement('span');
-        // Nút tròn — y hệt nút mobile gốc (w-14 h-14 rounded-full bg-stone-850/90 border-2 ...), thêm style
-        // inline để không phụ thuộc Tailwind JIT cho phần mới.
-        circle.className = 'w-14 h-14 rounded-full bg-stone-850/90 border-2 border-stone-700/60 text-white text-[10px] font-bold flex items-center justify-center shadow-lg select-none';
-        // Alpha M7: slot mobile đọc cỡ từ biến CSS --party-slot-size (56px, co lại trên màn thấp — xem cuối style.css).
-        const size = variant === 'desktop' ? '48px' : 'var(--party-slot-size, 56px)';
-        Object.assign(circle.style, {
-            position: 'relative', overflow: 'hidden', width: size, height: size, borderRadius: '9999px',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: '0',
-            background: 'rgba(28,25,23,0.9)', border: '2px solid rgba(68,64,60,0.6)', color: '#fff',
-            fontSize: variant === 'desktop' ? '15px' : '10px', fontWeight: '700', boxShadow: '0 4px 10px rgba(0,0,0,0.45)',
-            transition: 'border-color 0.12s, box-shadow 0.12s, opacity 0.12s'
-        });
-        const label = document.createElement('span');
-        label.style.position = 'relative';
-        label.style.zIndex = '1';
-        // Mobile giữ nguyên chữ = tên nhân vật; PC hiện chữ cái đầu trong vòng tròn (tên đầy đủ nằm bên trái).
-        label.textContent = variant === 'desktop' ? (slot.name || '?').charAt(0).toUpperCase() : slot.name;
-        circle.appendChild(label);
-        const tint = document.createElement('span');   // màu nguyên tố nhạt phía sau chữ (placeholder avatar)
-        Object.assign(tint.style, { position: 'absolute', inset: '0', background: 'radial-gradient(circle at 50% 35%, ' + color + '55, transparent 70%)' });
-        circle.insertBefore(tint, label);
-        const hpTrack = document.createElement('span');
-        Object.assign(hpTrack.style, { position: 'absolute', left: '18%', right: '18%', bottom: '5px', height: '3px', borderRadius: '2px', background: 'rgba(0,0,0,0.55)', zIndex: '2' });
+        btn.style.setProperty('--mau', color);
+        btn.setAttribute('aria-label', 'Đổi sang ' + slot.name);
+        btn.title = slot.name + ' [' + (slot.index + 1) + ']';
+        const them = (cha, cls, chu) => { const e = document.createElement('span'); e.className = cls; if (chu) e.textContent = chu; cha.appendChild(e); return e; };
+        const cot = them(btn, 'pt-chu');
+        them(cot, 'pt-ten', slot.name);
         const hpFill = document.createElement('span');
-        Object.assign(hpFill.style, { display: 'block', height: '100%', width: '100%', borderRadius: '2px', background: '#4ade80' });
-        hpTrack.appendChild(hpFill);
-        circle.appendChild(hpTrack);
-        const burstDot = document.createElement('span');   // Burst sẵn sàng (energy đầy)
-        Object.assign(burstDot.style, { position: 'absolute', top: '4px', right: '6px', width: '8px', height: '8px', borderRadius: '9999px', background: color, boxShadow: '0 0 6px ' + color, display: 'none', zIndex: '2' });
-        circle.appendChild(burstDot);
-
-        if (variant === 'desktop') {
-            Object.assign(btn.style, { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', background: 'transparent', border: '0', padding: '0', cursor: 'pointer', pointerEvents: 'auto' });
-            const name = document.createElement('span');
-            Object.assign(name.style, { color: '#f5f5f4', fontSize: '13px', fontWeight: '600', textShadow: '0 1px 3px rgba(0,0,0,0.9)', whiteSpace: 'nowrap', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis' });
-            name.textContent = slot.name;
-            const key = document.createElement('span');
-            Object.assign(key.style, { minWidth: '20px', height: '20px', padding: '0 4px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700', color: '#fde68a', background: 'rgba(18,16,30,0.85)', border: '1px solid rgba(251,191,36,0.55)', fontFamily: 'monospace' });
-            key.textContent = String(slot.index + 1);
-            btn.appendChild(name);
-            btn.appendChild(circle);
-            btn.appendChild(key);
-            btn.title = slot.name + ' [' + (slot.index + 1) + ']';
-        } else {
-            Object.assign(btn.style, { background: 'transparent', border: '0', padding: '0' });
-            btn.appendChild(circle);
-        }
+        them(cot, 'pt-mau').appendChild(hpFill);
+        const circle = them(btn, 'pt-anh');
+        const src = window.getCharacterPortrait ? window.getCharacterPortrait(slot.characterId) : '';
+        if (src) { const im = document.createElement('img'); im.src = src; im.alt = ''; im.draggable = false; circle.appendChild(im); }
+        const burstDot = them(circle, 'pt-no');   // Burst sẵn sàng (energy đầy)
+        them(btn, 'pt-phim', String(slot.index + 1));
         // Click (PC khi thả chuột bằng Alt) / chạm (mobile) — CÙNG 1 đường switchToCharacter().
         btn.addEventListener('click', () => { if (window.switchToCharacter) window.switchToCharacter(slot.index); });
         // Alpha M7: chạm = đổi ngay khi ngón chạm xuống. Chỉ dựa vào 'click' thì KHÔNG đổi được trong lúc ngón khác đang
@@ -1015,10 +992,6 @@ window.syncHUDVariables = syncHUDVariables;
         if (!host) return null;
         root = document.createElement('div');
         root.id = 'party-hud-desktop';
-        Object.assign(root.style, {
-            position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)',
-            display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px', pointerEvents: 'none', zIndex: '31'
-        });
         host.appendChild(root);
         return root;
     }
@@ -1065,12 +1038,11 @@ window.syncHUDVariables = syncHUDVariables;
                 if (!s || !s.characterId) return;
                 const pct = Math.max(0, Math.min(1, s.hp / Math.max(1, s.maxHp)));
                 v.hpFill.style.width = (pct * 100).toFixed(0) + '%';
-                v.hpFill.style.background = pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
-                v.burstDot.style.display = s.energy >= s.maxEnergy ? 'block' : 'none';
-                v.circle.style.borderColor = s.isActive ? '#fbbf24' : 'rgba(68,64,60,0.6)';
-                v.circle.style.boxShadow = s.isActive ? '0 0 0 2px rgba(251,191,36,0.35), 0 0 12px rgba(251,191,36,0.55)' : '0 4px 10px rgba(0,0,0,0.45)';
+                v.hpFill.style.background = pct > 0.5 ? '#a5d93a' : pct > 0.25 ? '#facc15' : '#ef4444';
+                v.btn.classList.toggle('san-no', s.energy >= s.maxEnergy);
+                v.btn.classList.toggle('dang-dung', s.isActive);
                 // Nhân vật không-active mờ đi khi đổi người đang bị chặn (vd Burst State của #3).
-                v.circle.style.opacity = (!s.isActive && !sw.ok) ? '0.45' : '1';
+                v.btn.classList.toggle('khoa', !s.isActive && !sw.ok);
                 v.btn.setAttribute('aria-pressed', s.isActive ? 'true' : 'false');
                 v.btn.dataset.active = s.isActive ? '1' : '0';
             });
@@ -1101,7 +1073,9 @@ window.updateInteractPrompt = function (interactable) {
         const text = (typeof interactable.getPromptText === 'function')
             ? interactable.getPromptText()
             : (interactable.promptText || 'Nhấn F để tương tác');
-        hudText(promptText, text);                 // Alpha M7: chỉ ghi khi đổi (gọi mỗi khung hình)
+        // Vòng 2 (KI-341): biểu tượng phím / bàn tay đã có ở đầu lời nhắc -> bỏ "Nhấn F để" khỏi chữ.
+        const gon = text.replace(/^Nhấn F để\s*/i, '');
+        hudText(promptText, gon.charAt(0).toUpperCase() + gon.slice(1));   // Alpha M7: chỉ ghi khi đổi (gọi mỗi khung hình)
         hudToggle(prompt, 'hidden', false);
     } else {
         hudToggle(prompt, 'hidden', true);
@@ -1273,86 +1247,15 @@ window.refreshQuestTracker = function () {
     window.layoutQuestTracker();
 };
 
-// Alpha M6 — vị trí tracker (từ khi có nhiệm vụ chính, tracker hiện ngay từ đầu game, không chỉ khi nhận nhiệm vụ Bảng):
-//   Cảm ứng: cột trái đã có nút đổi nhân vật, nút Đi bộ và joystick -> tracker lên hàng trên cùng, bên phải các điều
-//            khiển đó (không che nút nào). Khi khung Thử Thách (encounter HUD) đang hiện ở giữa phía trên, tracker ẩn tạm
-//            (khung đó đã hiển thị đúng mục tiêu đang làm) — xem syncQuestTrackerVisibility().
-//   Desktop: giữ vị trí cũ (trái, 1/3 chiều cao); thông báo phần thưởng (#reward-popup-container, cùng cột) dời xuống
-//            dưới tracker thay vì đè lên tracker khi tracker cao hơn.
-// Chỉ đọc kích thước lúc tracker vẽ lại / đổi kích thước cửa sổ — không chạy mỗi frame.
+// Vòng 2 — tracker nằm cố định dưới nút Paimon (style/giao-dien.css): cột đội hình đã sang mép phải nên không còn gì để né.
+// Thông báo nhặt đồ xếp ngay dưới tracker. Chỉ đọc kích thước lúc tracker vẽ lại / đổi cỡ màn — không chạy mỗi khung.
 window.layoutQuestTracker = function () {
     const tracker = document.getElementById('quest-tracker');
     if (!tracker) return;
     const rewards = document.getElementById('reward-popup-container');
-    if (window.isMobile) {
-        // Alpha M7: chỉ tính các nút nằm CÙNG DẢI NGANG với tracker (hàng trên) — nút Đi bộ nay ở cột joystick phía dưới —
-        // và giới hạn bề rộng để tracker dừng trước cụm nút Túi đồ/Nhân vật góc phải (màn dọc trước đây bị che).
-        let right = 64, top = 16;
-        const paimon = document.getElementById('paimon-star-btn');
-        if (paimon) { const pr = paimon.getBoundingClientRect(); if (pr.height > 0) top = pr.top; }
-        const bandBottom = top + 110;
-        ['paimon-star-btn', 'party-switch-temp', 'mobile-walk-toggle'].forEach(id => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            const r = el.getBoundingClientRect();
-            if (r.width > 0 && r.height > 0 && r.top < bandBottom && r.bottom > top) right = Math.max(right, r.right);
-        });
-        let rightLimit = window.innerWidth - 8;
-        const topRight = document.getElementById('hud-top-right');
-        if (topRight) { const tr = topRight.getBoundingClientRect(); if (tr.width > 0) rightLimit = tr.left - 8; }
-        let left = Math.round(right + 10);
-        const place = () => {
-            tracker.style.left = left + 'px';
-            tracker.style.top = Math.round(top) + 'px';
-            tracker.style.maxWidth = Math.max(140, Math.round(rightLimit - left)) + 'px';
-        };
-        place();
-        // Alpha M9 (KI-339, m4/ui-layout.js U3 ở hồi quy cuối): khi có vài nhiệm vụ, tracker cao ~180 px và xuống tới cột nút Đi bộ
-        // + chỗ nghỉ joystick (M7 dời cột này sang phải cột nhân vật) hoặc cụm nút chiến đấu bên phải ở màn thấp -> bước sang
-        // phải cột trái / dừng trước nút bên phải mà nó sẽ đè (vài lượt vì đổi bề rộng làm đổi chiều cao). Chỗ nghỉ joystick tính
-        // theo nút Đi bộ (joystick có thể đang nổi dưới ngón tay). Chỉ chạy khi tracker vẽ lại / đổi cỡ màn, không chạy mỗi khung.
-        if (!tracker.classList.contains('hidden')) {
-            const walkEl = document.getElementById('mobile-walk-toggle'), joyEl = document.getElementById('joystick-container');
-            const boxes = [];
-            if (walkEl) { const wr = walkEl.getBoundingClientRect(); if (wr.width > 0) boxes.push({ l: wr.left, t: wr.top, r: wr.left + Math.max(wr.width, joyEl ? joyEl.offsetWidth : 0), b: window.innerHeight, side: 'L' }); }
-            ['mobile-jump-btn', 'mobile-dash-btn', 'mobile-skill-btn', 'mobile-attack-btn', 'mobile-burst-btn'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const r = el.getBoundingClientRect();
-                if (r.width > 0) boxes.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, side: 'R' });
-            });
-            for (let pass = 0; pass < 4; pass++) {
-                const tr = tracker.getBoundingClientRect();
-                if (!(tr.width > 0 && tr.height > 0)) break;
-                let changed = false;
-                boxes.forEach(o => {
-                    if (o.r + 8 <= tr.left || o.l - 8 >= tr.right || o.b + 8 <= tr.top || o.t - 8 >= tr.bottom) return;
-                    if (o.side === 'L') { const nl = Math.round(o.r + 10); if (nl > left) { left = nl; changed = true; } }
-                    else { const nr = Math.round(o.l - 8); if (nr < rightLimit) { rightLimit = nr; changed = true; } }
-                });
-                if (!changed) break;
-                place();
-            }
-        }
-        // Alpha M7 (KI-313): thông báo phần thưởng trên cảm ứng xếp NGAY DƯỚI tracker (cùng lề trái) thay vì ở 1/3 chiều cao
-        // bên trái — chỗ đó nay là cột đổi nhân vật + joystick (thông báo che mất nút).
-        if (rewards) {
-            const b = tracker.classList.contains('hidden') ? 0 : tracker.getBoundingClientRect().bottom;
-            const tTop = Math.round(b > 0 ? b + 8 : top + 70);
-            // Alpha M9 (KI-313, đo bằng m7/mobile-layout.js L9): chồng thông báo (~3 dòng ≈ 130 px) không được đè cột nhân vật,
-            // nút Đi bộ và chỗ nghỉ của joystick ngay dưới nút đó (màn thấp) -> bắt đầu bên phải chúng nếu cùng dải dọc. Chỗ
-            // nghỉ joystick tính theo nút Đi bộ (joystick có thể đang nổi dưới ngón tay lúc này).
-            let tLeft = left;
-            const party = document.getElementById('party-switch-temp');
-            if (party) { const pr = party.getBoundingClientRect(); if (pr.width > 0 && pr.top < tTop + 130 && pr.bottom > tTop) tLeft = Math.max(tLeft, Math.round(pr.right + 8)); }
-            const walk = document.getElementById('mobile-walk-toggle'), joy = document.getElementById('joystick-container');
-            if (walk) { const wr = walk.getBoundingClientRect(); if (wr.width > 0 && wr.top < tTop + 130) tLeft = Math.max(tLeft, Math.round(wr.left + Math.max(wr.width, joy ? joy.offsetWidth : 0) + 8)); }
-            rewards.style.left = tLeft + 'px';
-            rewards.style.top = tTop + 'px';
-        }
-    } else if (rewards) {
+    if (rewards) {
         const b = tracker.classList.contains('hidden') ? 0 : tracker.getBoundingClientRect().bottom;
-        rewards.style.top = b > 0 ? 'max(calc(33.333vh + 90px), ' + Math.round(b + 8) + 'px)' : 'calc(33.333vh + 90px)';
+        rewards.style.top = Math.round(b > 0 ? b + 10 : 72) + 'px';
     }
     window.syncQuestTrackerVisibility();
 };
@@ -1384,9 +1287,13 @@ window.showQuestCompletePopup = function () {
 
 // Hiện 1 dòng phần thưởng (VD: "+45 Gold") ở góc trái, tự biến mất sau 2s
 window.showRewardPopup = function (iconClass, text) {
+    // Vòng 2: vùng mới khám phá có chỗ hiện riêng giữa màn hình (giao-dien.js), không xếp chung với nhặt đồ.
+    const vung = /^Khám phá: (.+)$/.exec(text);
+    if (vung && window.showRegionName) { window.showRegionName(vung[1]); return; }
     const container = document.getElementById('reward-popup-container');
     const template = document.getElementById('reward-popup-item-template');
     if (!container || !template) return;
+    while (container.children.length >= 4) container.firstElementChild.remove();   // không để chồng dài che cảnh
 
     const clone = template.content.cloneNode(true);
     const itemEl = clone.querySelector('.reward-popup-item');
@@ -1613,59 +1520,7 @@ window.clearInventoryDetail = function () {
 // (Engine/UI, tầng 3 trong kiến trúc 3-layer, cùng pattern với Inventory/Quest) hoàn toàn không biết
 // công thức level/EXP tính thế nào, chỉ biết cách VẼ ra DOM từ dữ liệu được cung cấp.
 
-// Vẽ lại toàn bộ Character Screen — gọi mỗi lần mở tab Character (openMenuSubSection('character'))
-// để đảm bảo luôn khớp state mới nhất, và cũng được gọi lại bởi checkLevelUp() (game.js) + syncHUDVariables()
-// (ngay dưới) để cập nhật real-time nếu màn hình đang mở lúc HP đổi (mục 3 spec: "cập nhật theo thời
-// gian thực khi nhân vật tăng cấp hoặc thay đổi dữ liệu").
-window.renderCharacterScreen = function () {
-    if (!window.CHARACTER_DATA || !window.player) return;
-    const data = window.CHARACTER_DATA;
-    const p = window.player;
-
-    const nameEl = document.getElementById('character-name');
-    if (nameEl) nameEl.textContent = data.name;
-
-    const regionEl = document.getElementById('character-region');
-    if (regionEl) regionEl.textContent = data.region || '';
-
-    const elementEl = document.getElementById('character-element');
-    if (elementEl) elementEl.textContent = data.element;
-
-    const levelEl = document.getElementById('character-level');
-    if (levelEl) levelEl.textContent = p.level || 1;
-
-    // Thanh EXP — dùng window.LEVEL_CONFIG.expForLevel() (game.js) để biết ngưỡng EXP cần cho level
-    // hiện tại, KHÔNG tự tính công thức riêng ở đây (UI không biết gì về cách tính, chỉ hiển thị).
-    const expFill = document.getElementById('character-exp-fill');
-    const expText = document.getElementById('character-exp-text');
-    if (window.LEVEL_CONFIG) {
-        const needed = window.LEVEL_CONFIG.expForLevel(p.level || 1);
-        const current = p.exp || 0;
-        const ratio = needed > 0 ? Math.max(0, Math.min(1, current / needed)) : 0;
-        if (expFill) expFill.style.width = (ratio * 100) + '%';
-        if (expText) expText.textContent = `${Math.floor(current)} / ${needed}`;
-    }
-
-    // Attributes — đọc TRỰC TIẾP từ player.hp/maxHp/stats (cùng nguồn dữ liệu HUD thanh máu chính
-    // dùng, xem syncHUDVariables()) để không bao giờ lệch giữa 2 nơi hiển thị HP.
-    const hpFill = document.getElementById('character-hp-fill');
-    const hpText = document.getElementById('character-hp-text');
-    if (hpFill) {
-        const hpRatio = Math.max(0, Math.min(1, p.hp / p.maxHp));
-        hpFill.style.width = (hpRatio * 100) + '%';
-        hpFill.classList.remove('bg-emerald-600', 'bg-amber-500', 'bg-red-600');
-        if (hpRatio > 0.5) hpFill.classList.add('bg-emerald-600');
-        else if (hpRatio > 0.25) hpFill.classList.add('bg-amber-500');
-        else hpFill.classList.add('bg-red-600');
-    }
-    if (hpText) hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
-
-    const atkText = document.getElementById('character-atk-text');
-    if (atkText) atkText.textContent = p.stats.atk;
-
-    const defText = document.getElementById('character-def-text');
-    if (defText) defText.textContent = p.stats.def;
-};
+// Vòng 2: window.renderCharacterScreen() nay ở scripts/giao-dien.js (trang toàn màn hình, xem được cả nhân vật ngoài đội).
 
 // GỠ BỎ (v0.9 — dọn dẹp code chết): khối PLAYER NAME PROMPT (Pre-Alpha v0.8) — 4 hàm
 // showPlayerNamePrompt/closePlayerNamePrompt/confirmPlayerNamePrompt/cancelPlayerNamePrompt và
@@ -1819,6 +1674,7 @@ window.openDialogue = function (npc) {
     if (!script || script.length === 0) return;
 
     window.isDialogueOpen = true;
+    if (window.updateInterfaceContext) window.updateInterfaceContext();
     if (window.updatePartyHUD) window.updatePartyHUD(); // ẩn/hiện Party HUD PC theo dialogue
 
     // Xoá sạch input đang giữ (giống hệt togglePauseMenu(true)) — tránh việc nhân vật "kẹt" di
@@ -2012,6 +1868,7 @@ window.closeDialogue = function () {
     if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
 
     window.isDialogueOpen = false;
+    if (window.updateInterfaceContext) window.updateInterfaceContext();
     if (window.updatePartyHUD) window.updatePartyHUD(); // ẩn/hiện Party HUD PC theo dialogue
 
     // Trả lại pointer lock cho desktop, giống hành vi togglePauseMenu(false) — để mouse-look hoạt
@@ -2447,7 +2304,8 @@ window.setSkillAimUIVisible = function (visible, kind) {
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function avatar(entry) {
         const color = (window.PARTY_ELEMENT_COLORS || {})[entry.element] || '#a8a29e';
-        return `<span class="ps-avatar" style="background:radial-gradient(circle at 50% 35%, ${color}88, #1c1917 72%);border-color:${color}aa">${esc((entry.name || '?').charAt(0).toUpperCase())}</span>`;
+        const src = window.getCharacterPortrait ? window.getCharacterPortrait(entry.id) : '';
+        return `<span class="ps-avatar" style="background:${src ? 'url(' + src + ')' : 'radial-gradient(circle at 50% 35%, ' + color + '88, #1c1917 72%)'};border-color:${color}aa">${esc((entry.name || '?').charAt(0).toUpperCase())}</span>`;
     }
     function sameIds(a, b) { return a.join('|') === b.join('|'); }
     function setMsg(text, kind) { ui.message = text || ''; ui.messageKind = kind || 'info'; }

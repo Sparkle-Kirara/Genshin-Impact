@@ -3,6 +3,39 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
+## Chưa phát hành — Vòng 2: giao diện gọn
+
+Test: `CHI="HUD|Bố cục|Hội thoại|Các trang|Trang Nhân vật|Paimon" npm test`.
+
+### Added
+
+- `style/giao-dien.css` (nạp sau `style.css`) và `scripts/giao-dien.js` (nạp sau `ui.js`): toàn bộ lớp giao diện mới. Phông
+  Philosopher (giấy phép OFL, có tiếng Việt) để sẵn trong `style/fonts/`.
+- Trang Nhân vật toàn màn hình: xem được cả 6 nhân vật kể cả người ngoài đội, mô hình 3D xoay được bằng tay, thẻ Thuộc tính /
+  Kỹ năng / Vũ khí. Vẽ trên canvas chính lúc game dừng, không mở thêm ngữ cảnh WebGL.
+- Chân dung nhân vật chụp từ chính mô hình trong game (`getCharacterPortrait`), dùng ở đội hình, menu, trang Đội hình (KI-118).
+- Nút Nhiệm vụ ở góc phải trên; nút bật / tắt toàn màn hình trong Paimon Menu.
+
+### Improved
+
+- Lúc chơi: giữa màn hình để trống. Nhiệm vụ còn hai dòng chữ không khung, đội hình sang cột bên phải, thanh máu mảnh ở đáy,
+  cụm nút gọn lại quanh nút Đánh. Không chạm vài giây thì nút mờ bớt.
+- Hội thoại: lời thoại nằm giữa đáy, lựa chọn bên phải, HUD tự ẩn.
+- Menu và các trang tràn màn hình, chữ tiếng Việt. Thẻ hồ sơ hiện số liệu thật (trước đây là số viết sẵn).
+- Trang Đội hình trên điện thoại nằm ngang: 4 ô và hàng nhân vật đầu nằm gọn trong một màn.
+- Tên vùng mới khám phá hiện giữa màn hình, không xếp chung với thông báo nhặt đồ. Thông báo nhặt đồ tối đa 4 dòng.
+- Máy tính: nút Burst nằm cạnh nút Skill (trước ở góc trái dưới).
+
+### Fixed
+
+- KI-341: lời nhắc không còn chữ "Nhấn F để" trên điện thoại. KI-302 đóng: trang Nhân vật đọc dữ liệu thật của mọi nhân vật.
+- Bấm Esc hai lần nhanh không còn làm menu biến mất trong khi game vẫn dừng. Chạm đúp "Quay lại game" không mở lại menu.
+
+### Removed
+
+- Trang Kỹ năng cũ (hai mục tiếng Anh viết sẵn, chỉ nói về nhân vật đầu). Mục Kỹ năng nay mở thẻ Kỹ năng ở trang Nhân vật.
+- Các ô và nút khóa trong menu (chưa làm gì, kể cả thư và chụp ảnh ở dải trái) gom thành dòng "Sắp có".
+
 ## Chưa phát hành — Vòng 1: vùng đất Vọng Phong
 
 Test: các mục "Vọng Phong" trong `kiem-tra/chay.mjs` (`CHI="Vọng" npm test`).

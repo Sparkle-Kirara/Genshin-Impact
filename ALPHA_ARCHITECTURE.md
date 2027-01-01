@@ -49,6 +49,7 @@ scripts/
   game/19-sky-isles.js          Vòng 1 — vùng Vọng Phong: đảo bay, cột gió, đèn gió, vụn gió (SKY_ISLES_CONFIG, SkyIsles)
   combat.js                     damage formula, hit reaction, NA/CA/plunge, bow, cooldown, Thunder State
   ui.js                         HUD, touch controls, menu, inventory/quest UI, #thunder-hud
+  giao-dien.js                  Vòng 2 — ẩn/mờ HUD theo ngữ cảnh, chân dung, trang Nhân vật (đi kèm style/giao-dien.css)
   opening.js                    Intro → Title → Door → Loading → enterGameplay / return to title
 ```
 
@@ -60,7 +61,7 @@ Three.js r128 từ CDN. Bộ test (test-only, game không nạp) nằm ở `tool
 ```
 comic → vfx → enemies → 10-roster → 11-skills → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08
       → 09-character-system → 12-energy → 13-enemy-definitions → 14-enemy-framework → 15-encounter-system
-      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → combat → ui → inline <script> (index.html) → opening
+      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → combat → ui → giao-dien → inline <script> (index.html) → opening
 ```
 13–18 (M2–M6) bọc trong IIFE (không thêm tên global nào ngoài các `window.*` export có chủ đích). 15 cần
 `Interactable` (01) và được `initThree()` (04) gọi qua `window.initEncounters()` sau `createInteractables()`;
@@ -383,11 +384,14 @@ Lịch sử (v1, trước M5):
   "Alpha M7" cuối `style/style.css`; joystick nghỉ ở `left: 84px` (phải cột nhân vật), cột slot co theo chiều cao.
 - **HUD ghi DOM có điều kiện (M7)**: `hudText` / `hudToggle` / `hudStyle` (ui.js) chỉ ghi khi giá trị đổi — dùng cho
   mọi phần tử HUD cập nhật mỗi khung (HP, cooldown, Burst, prompt, bảng thông tin).
-- **Party HUD** (ui.js, 1 renderer cho 2 biến thể, đọc `Party.getSlots()`): mobile = cột nút tròn trong
-  `#party-switch-temp` (góc trên trái, giữ nguyên vị trí); PC = `#party-hud-desktop` (tạo bằng JS trong
-  `#desktop-hud`) cột dọc sát mép phải (right 16px, căn giữa dọc), tên + vòng tròn + phím 1–4. Viền vàng =
-  active, vạch HP, chấm màu = Burst sẵn sàng, mờ khi đang bị chặn đổi nhân vật; ẩn trên PC khi mở hội
-  thoại. Chỉ ghi DOM khi giá trị đổi.
+- **Bố cục (Vòng 2)**: `style/giao-dien.css` nạp sau `style.css` và quyết định vị trí, kích thước mọi phần tử HUD / menu. Lớp trên
+  `<body>` do `updateInterfaceContext()` (giao-dien.js) gắn: `gd-thoai` (hội thoại), `gd-menu` (menu mở), `gd-nhan-vat` (trang Nhân vật),
+  `gd-nghi` (không chạm gì vài giây). Gọi lại hàm này ngay khi mở / đóng menu hay hội thoại; ngoài ra tự chạy 4 lần/giây.
+- **Party HUD** (ui.js `buildSlot`, 1 kiểu hàng `.pt-hang` cho 2 biến thể, đọc `Party.getSlots()`): cột bên phải. Điện thoại =
+  `#party-switch-temp`, PC = `#party-hud-desktop` (thêm phím 1–4). ◂ và nền mờ = đang dùng, vạch HP, chấm màu = Burst sẵn sàng, mờ khi
+  bị chặn đổi nhân vật. Chỉ ghi DOM khi giá trị đổi.
+- **Trang Nhân vật** (giao-dien.js): game đang dừng nên canvas chính rảnh, cảnh xem trước vẽ thẳng lên đó; đóng trang thì vẽ lại một khung
+  cảnh game. `getCharacterPortrait(id)` chụp mô hình một lần qua render target rồi giữ dataURL.
 - **Encounter HUD** (M3, `#encounter-hud`, CSS tự chèn trong 15): thẻ giữa-trên màn hình (top 12px; màn thấp /
   ≤900px: 8px; ≤560px: 62px, dưới cụm nút góc trên), `pointer-events: none`, chữ ≥ 12px. Nội dung: tên thử
   thách + "Còn lại n/N" + chip từng quái (gạch khi đã hạ), cảnh báo rời khu vực (đếm ngược), thẻ CHIẾN THẮNG
