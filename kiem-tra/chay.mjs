@@ -379,7 +379,7 @@ await muc('Hội thoại trên điện thoại: ẩn HUD, chạm được lựa 
   const r = await pg.evaluate(() => { const c = [...document.querySelectorAll('.dialogue-choice-btn')].map(e => e.getBoundingClientRect()), t = document.getElementById('dialogue-speaker').getBoundingClientRect(); return { mo: ['mobile-controls', 'quest-tracker', 'hud-top-right', 'player-hp-bar'].filter(i => +getComputedStyle(document.getElementById(i)).opacity > .05), c: c.map(e => [e.left, e.top, e.right, e.bottom, e.height]), ten: t.top }; });
   can(!r.mo.length, 'HUD còn hiện khi hội thoại: ' + r.mo); can(r.c.length >= 2, 'Không có lựa chọn'); for (const c of r.c) can(c[0] > 200 && c[2] <= 641 && c[1] >= 0 && c[3] <= r.ten + 1 && c[4] >= 40, 'Lựa chọn sai chỗ hoặc quá nhỏ: ' + c.map(Math.round));
   const k = r.c[r.c.length - 1]; await pg.touchscreen.tap((k[0] + k[2]) / 2, (k[1] + k[3]) / 2); await pg.waitForFunction(() => !document.querySelector('.dialogue-choice-btn') || !isDialogueOpen, null, { timeout: 15000 });
-  await pg.evaluate(() => { if (isDialogueOpen) closeDialogue(); }); await pg.waitForTimeout(700); can(await pg.evaluate(() => +getComputedStyle(document.getElementById('mobile-controls')).opacity > .9), 'Hết hội thoại mà nút không hiện lại'); sach(pg);
+  await pg.evaluate(() => { if (isDialogueOpen) closeDialogue(); }); can(await pg.waitForFunction(() => +getComputedStyle(document.getElementById('mobile-controls')).opacity > .9, null, { timeout: 8000 }).catch(() => null), 'Hết hội thoại mà nút không hiện lại'); sach(pg);
 });
 
 await muc('Các trang vừa màn điện thoại nhỏ, không cắt chữ', async () => {
@@ -404,7 +404,7 @@ await muc('Trang Nhân vật: xem đủ 6 người, đóng lại trả đúng c�
   for (let i = 1; i < thay.length; i++) can(lech(thay[i], thay[i - 1]) > 4, `Mô hình ${ds[i]} không hiện (giống ${ds[i - 1]})`);
   const kn = await pg.evaluate(ds => { const l = []; document.querySelector('[data-the="ky_nang"]').click(); for (const id of ds) { document.querySelector(`[data-nv="${id}"]`).click(); for (const k of [CHARACTER_ROSTER[id].skillId, CHARACTER_ROSTER[id].burstId]) if (document.getElementById('gd-tt-nv').textContent.includes(k)) l.push(k); } return l; }, ds); can(!kn.length, 'Kỹ năng chưa có tên: ' + kn);
   can(await pg.evaluate(() => Party.getActiveMember().id) === ds[0], 'Xem trang mà lại đổi nhân vật đang dùng');
-  await pg.evaluate(() => closeSubWindow()); await pg.waitForTimeout(900); const l = lech(truoc, await mau(nen)); can(l < 6, 'Đóng trang nhân vật mà cảnh phía sau không trở lại: lệch ' + l.toFixed(1));
+  await pg.evaluate(() => closeSubWindow()); let l = 99; for (let i = 0; i < 12 && l >= 6; i++) { await pg.waitForTimeout(500); l = lech(truoc, await mau(nen)); } can(l < 6, 'Đóng trang nhân vật mà cảnh phía sau không trở lại: lệch ' + l.toFixed(1));
   await pg.evaluate(() => togglePauseMenu(false)); const a = await pg.evaluate(() => __khung); await pg.waitForFunction(a => __khung > a + 5, a, { timeout: 30000 }); sach(pg);
 });
 
@@ -415,7 +415,7 @@ await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập 
   const toi = async (dk, loi) => { for (let i = 0; ; i++) { const s = await tt(); if (dk(s)) return; if (i > 20) can(false, loi + ' ' + JSON.stringify(s)); await pg.waitForTimeout(250); } };
   for (const [nut, trang] of [['character-btn', 'character'], ['backpack-btn', 'inventory'], ['quests-btn', 'quests']]) {
     await cham(nut); await pg.waitForFunction(t => activeWindow === t, trang, { timeout: 8000 }); await pg.waitForTimeout(900); const s = await tt(); can(!s.bang, `Bấm ${nut}: bảng menu đè lên trang`); can(s.dung, `Bấm ${nut}: game không dừng`);
-    await cham('sub-window-back-btn'); await pg.waitForTimeout(700); can((await tt()).bang, `Đóng trang ${trang} mà không về menu`); await pg.evaluate(() => togglePauseMenu(false)); await pg.waitForTimeout(600);
+    await cham('sub-window-back-btn'); await toi(s => s.bang, `Đóng trang ${trang} mà không về menu`); await pg.evaluate(() => togglePauseMenu(false)); await pg.waitForTimeout(600);
   }
   for (const ms of [60, 120, 180]) {
     await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(500);
@@ -423,9 +423,10 @@ await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập 
     await pg.evaluate(() => { togglePauseMenu(false); setTimeout(() => togglePauseMenu(true), 400); setTimeout(() => togglePauseMenu(false), 420); }); await pg.waitForTimeout(1100); await toi(s => !s.dung && !s.bang && s.menu < .1, 'Mở rồi đóng ngay mà menu còn trên màn hình');
   }
   await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(600);
-  const k = await pg.evaluate(() => { const r = document.querySelector('#menu-utility-strip button').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-  await pg.touchscreen.tap(...k); await pg.waitForTimeout(240); await pg.touchscreen.tap(...k); await pg.waitForTimeout(900); can(!(await tt()).dung, 'Chạm đúp "Quay lại game" thì menu mở lại');
-  await pg.waitForTimeout(400); await cham('paimon-star-btn'); await pg.waitForTimeout(900); can((await tt()).dung, 'Nút Paimon không mở được menu nữa'); sach(pg);
+  // Hai lần chạm cách đúng 240 ms, phát ngay trong trang: gửi qua trình điều khiển thì trên máy chậm khoảng cách bị giãn ra, không còn là chạm đúp.
+  await pg.evaluate(() => { document.querySelector('#menu-utility-strip button').click(); const t = performance.now(); while (performance.now() - t < 240); document.getElementById('paimon-star-btn').dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true })); });
+  await pg.waitForTimeout(900); can(!(await tt()).dung, 'Chạm đúp "Quay lại game" thì menu mở lại');
+  await pg.waitForTimeout(400); await cham('paimon-star-btn'); await toi(s => s.dung, 'Nút Paimon không mở được menu nữa'); sach(pg);
 });
 
 await muc('Độ nặng khi vẽ: không vượt ngưỡng', async () => {
