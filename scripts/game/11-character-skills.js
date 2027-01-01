@@ -533,3 +533,19 @@ const SKILL_LIBRARY = {
 };
 
 window.SKILL_LIBRARY = SKILL_LIBRARY;
+
+// Vòng 2 — tên và lời mô tả cho người chơi, theo id trong SKILL_LIBRARY (trang Nhân vật đọc). Nhân vật mới: thêm 1 dòng cho mỗi id.
+window.SKILL_TEXT = {
+    hydro_pressure_shot: ['Tia Áp Lực', 'Chạm: bắn liền các viên nước nhỏ. Giữ: ngắm rồi bắn tia nước xuyên thẳng, người bắn bị giật lùi nhẹ.'],
+    hydro_water_bubble: ['Bong Bóng Nước', 'Thả quả cầu nước lớn hút quái vào trong và gây sát thương liên tục.'],
+    archer_decoy_bomb: ['Mồi Nhử Nổ', 'Ngắm rồi đặt mồi nhử kéo quái tới. Mồi nổ khi bị phá hoặc khi hết giờ.'],
+    archer_pyro_burst: ['Mưa Lửa', 'Thiêu đốt một vùng rộng phía trước.'],
+    polearm_electro_reactive: ['Lôi Ấn', 'Trong thời gian hiệu lực, mỗi khi đòn đánh trúng, sét đánh thêm vào mục tiêu.'],
+    polearm_thunder_burst: ['Trạng Thái Sấm', 'Chém mạnh rồi vào trạng thái Sấm: đòn thường và trọng kích đổi sang dạng mạnh hơn.'],
+    anemo_vortex_pull: ['Xoáy Hút', 'Tạo luồng xoáy gom quái lại một chỗ. Quái nặng bị kéo ít hơn.'],
+    anemo_eye_of_tempest: ['Mắt Bão', 'Đặt một vùng bão đứng yên, liên tục gây sát thương quanh tâm.'],
+    claymore_counter_stance: ['Thế Phản Đòn', 'Giữ để thủ thế. Đỡ trúng đòn của quái thì phản lại một cú chém nặng.'],
+    claymore_earthsplitter: ['Xẻ Đất', 'Nện trọng kiếm xuống, chấn động lan ra xung quanh.'],
+    catalyst_violet_arc: ['Cung Tím', 'Chạm: phóng một tia sét vào quái ở xa. Giữ: dồn lực rồi giật sét mọi quái đứng gần.'],
+    catalyst_lightning_rose: ['Hồng Sét', 'Dựng đóa hồng sét, đánh liên tục vào quái đứng gần.']
+};

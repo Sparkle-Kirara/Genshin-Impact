@@ -406,6 +406,26 @@ await muc('Trang Nhân vật: xem đủ 6 người, đóng lại trả đúng c�
   await pg.evaluate(() => togglePauseMenu(false)); const a = await pg.evaluate(() => __khung); await pg.waitForFunction(a => __khung > a + 5, a, { timeout: 30000 }); sach(pg);
 });
 
+await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập không kẹt', async () => {
+  const pg = await mo({ may: DIEN_THOAI }), cham = async id => { const r = await pg.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id); await pg.touchscreen.tap(...r); };
+  const tt = () => pg.evaluate(() => ({ dung: isGamePaused, trang: activeWindow, bang: document.getElementById('menu-left-panel').getBoundingClientRect().right > 5, menu: +getComputedStyle(document.getElementById('game-menu')).opacity }));
+  // Kẹt thật thì đứng yên mãi ở trạng thái sai; chỉ chậm vẽ thì tự tới nơi -> chờ tối đa 5 s.
+  const toi = async (dk, loi) => { for (let i = 0; ; i++) { const s = await tt(); if (dk(s)) return; if (i > 20) can(false, loi + ' ' + JSON.stringify(s)); await pg.waitForTimeout(250); } };
+  for (const [nut, trang] of [['character-btn', 'character'], ['backpack-btn', 'inventory'], ['quests-btn', 'quests']]) {
+    await cham(nut); await pg.waitForFunction(t => activeWindow === t, trang, { timeout: 8000 }); await pg.waitForTimeout(900); const s = await tt(); can(!s.bang, `Bấm ${nut}: bảng menu đè lên trang`); can(s.dung, `Bấm ${nut}: game không dừng`);
+    await cham('sub-window-back-btn'); await pg.waitForTimeout(700); can((await tt()).bang, `Đóng trang ${trang} mà không về menu`); await pg.evaluate(() => togglePauseMenu(false)); await pg.waitForTimeout(600);
+  }
+  for (const ms of [60, 120, 180]) {
+    await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(500);
+    await pg.evaluate(ms => { togglePauseMenu(false); setTimeout(() => togglePauseMenu(true), ms); }, ms); await pg.waitForTimeout(1000); await toi(s => s.dung && s.bang && s.menu > .9, `Đóng rồi mở lại sau ${ms} ms: game dừng mà menu không hiện`);
+    await pg.evaluate(() => { togglePauseMenu(false); setTimeout(() => togglePauseMenu(true), 400); setTimeout(() => togglePauseMenu(false), 420); }); await pg.waitForTimeout(1100); await toi(s => !s.dung && !s.bang && s.menu < .1, 'Mở rồi đóng ngay mà menu còn trên màn hình');
+  }
+  await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(600);
+  const k = await pg.evaluate(() => { const r = document.querySelector('#menu-utility-strip button').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await pg.touchscreen.tap(...k); await pg.waitForTimeout(240); await pg.touchscreen.tap(...k); await pg.waitForTimeout(900); can(!(await tt()).dung, 'Chạm đúp "Quay lại game" thì menu mở lại');
+  await pg.waitForTimeout(400); await cham('paimon-star-btn'); await pg.waitForTimeout(900); can((await tt()).dung, 'Nút Paimon không mở được menu nữa'); sach(pg);
+});
+
 await muc('Độ nặng khi vẽ: không vượt ngưỡng', async () => {
   const pg = await mo({ truyVan: '?perf=1' }); await khung(pg, 25);
   const s = await pg.evaluate(() => perfHud.snapshot()), v = Math.round(s.drawCalls.main + s.drawCalls.shadow), t = Math.round(s.triangles);

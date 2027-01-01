@@ -33,5 +33,5 @@ Kho này công khai: không ghi thông tin cá nhân hay khóa bí mật vào fi
 - Lao tới, giật lùi, đẩy lùi: lưu hướng, quãng còn lại, thời gian, rồi áp dụng trong phần cập nhật vật lý.
 - `19-sky-isles.js`: vùng Vọng Phong (đảo bay, z từ -50 tới -142). Thêm đảo, cột gió, câu đố, Vụn Gió là thêm dữ liệu vào `SKY_ISLES_CONFIG`. Dưới đảo là Void: lấy mặt đứng bằng `getInitialGroundY`, không dùng `getTerrainHeight`.
 - `scripts/game/01` tới `07` dùng xuống dòng CRLF, `opening.js` và `style.css` lẫn cả hai. Giữ nguyên, nếu không diff sẽ thành cả file.
-- Giao diện: hình thức nằm ở `style/giao-dien.css` (nạp sau `style.css`, dùng `#id` để thắng Tailwind), ngữ cảnh ẩn / mờ HUD, chân dung và trang Nhân vật ở `scripts/giao-dien.js`. Giữa màn hình luôn để trống. Nhân vật mới phải thêm tên và mô tả kỹ năng vào bảng `KY_NANG` trong file đó.
+- Giao diện: hình thức nằm ở `style/giao-dien.css` (nạp sau `style.css`, dùng `#id` để thắng Tailwind), ngữ cảnh ẩn / mờ HUD, chân dung và trang Nhân vật ở `scripts/giao-dien.js`. Giữa màn hình luôn để trống. Nhân vật mới phải thêm tên và mô tả kỹ năng vào bảng `SKILL_TEXT` ở cuối file `11`.
 - `scripts/index.html` là bản cũ, game không dùng. Sửa `index.html` ở thư mục gốc.

@@ -184,15 +184,22 @@ window.showGridFeatureNotification = function (msg) {
 // ============================================================
 // PAUSE MENU TOGGLE
 // ============================================================
+// Vòng 2: một hẹn giờ duy nhất cho hiệu ứng mở / đóng. Lệnh mới huỷ hẹn giờ cũ, nếu không: bấm nút Nhân vật thì bảng trái trượt ra
+// đè lên trang vừa mở; bấm Esc hai lần nhanh thì menu bị ẩn trong khi game vẫn dừng.
+let menuTimer = null;
+let menuClosedAt = -Infinity;      // ms — nút Paimon nằm đúng chỗ mũi tên "Quay lại game", chạm đúp không được mở lại menu
+const MENU_REOPEN_GUARD = 450;     // ms
 function togglePauseMenu(forceState) {
+    clearTimeout(menuTimer);
+    if (isGamePaused && forceState === false) menuClosedAt = performance.now();
     isGamePaused = forceState !== undefined ? forceState : !isGamePaused;
     const paimonStarBtn = document.getElementById('paimon-star-btn');
     const backpackBtn = document.getElementById('backpack-btn');
 
     if (isGamePaused) {
         gameMenu.classList.remove('opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-            if (leftPanel) leftPanel.classList.remove('-translate-x-full');
+        menuTimer = setTimeout(() => {
+            if (leftPanel && !window.activeWindow) leftPanel.classList.remove('-translate-x-full');   // đang mở thẳng 1 trang thì bảng trái đứng ngoài
         }, 50);
 
         keys.w = keys.a = keys.s = keys.d = keys.space = keys.dash = keys.ctrl = keys.dashJustPressed = false;
@@ -224,7 +231,7 @@ function togglePauseMenu(forceState) {
         }
 
         if (leftPanel) leftPanel.classList.add('-translate-x-full');
-        setTimeout(() => {
+        menuTimer = setTimeout(() => {
             gameMenu.classList.add('opacity-0', 'pointer-events-none');
         }, 200);
 
@@ -757,8 +764,8 @@ function initMenuButtons() {
 
     const paimonStarBtn = document.getElementById('paimon-star-btn');
     if (paimonStarBtn) {
-        const handleStarActivation = () => {
-            if (isGamePaused || player.isDrowning) return;
+        const handleStarActivation = (e) => {
+            if (isGamePaused || player.isDrowning || e.timeStamp - menuClosedAt < MENU_REOPEN_GUARD) return;   // giờ của cú chạm, không phải giờ xử lý (máy chậm xử lý trễ)
 
             sfx.playSwing();
             paimonStarBtn.classList.add('star-active-bounce');
@@ -772,14 +779,14 @@ function initMenuButtons() {
         // Click trên PC/Desktop
         paimonStarBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            handleStarActivation();
+            handleStarActivation(e);
         });
 
         // Touch trên Mobile
         paimonStarBtn.addEventListener('touchstart', (e) => {
             e.stopPropagation();
             e.preventDefault();
-            handleStarActivation();
+            handleStarActivation(e);
         }, { passive: false });
     }
 }

@@ -23,21 +23,6 @@
         Physical: { ten: 'Vật lý', mau: '#b9b1a4', sang: '#efe8da', icon: 'fa-hand-fist', nen: ['#2b303c', '#948d82'] }
     };
     const VU_KHI = { sword: 'Kiếm đơn', bow: 'Cung', polearm: 'Vũ khí cán dài', claymore: 'Trọng kiếm', catalyst: 'Pháp khí' };
-    // Lời mô tả theo id kỹ năng trong SKILL_LIBRARY (11). Nhân vật mới: thêm 1 dòng cho mỗi id.
-    const KY_NANG = {
-        hydro_pressure_shot: ['Tia Áp Lực', 'Chạm: bắn liền các viên nước nhỏ. Giữ: ngắm rồi bắn tia nước xuyên thẳng, người bắn bị giật lùi nhẹ.'],
-        hydro_water_bubble: ['Bong Bóng Nước', 'Thả quả cầu nước lớn hút quái vào trong và gây sát thương liên tục.'],
-        archer_decoy_bomb: ['Mồi Nhử Nổ', 'Ngắm rồi đặt mồi nhử kéo quái tới. Mồi nổ khi bị phá hoặc sau 12 giây.'],
-        archer_pyro_burst: ['Mưa Lửa', 'Thiêu đốt một vùng rộng phía trước.'],
-        polearm_electro_reactive: ['Lôi Ấn', 'Trong thời gian hiệu lực, mỗi khi đòn đánh trúng, sét đánh thêm vào mục tiêu.'],
-        polearm_thunder_burst: ['Trạng Thái Sấm', 'Chém mạnh rồi vào trạng thái Sấm: đòn thường và trọng kích đổi sang dạng mạnh hơn.'],
-        anemo_vortex_pull: ['Xoáy Hút', 'Tạo luồng xoáy gom quái lại một chỗ. Quái nặng bị kéo ít hơn.'],
-        anemo_eye_of_tempest: ['Mắt Bão', 'Đặt một vùng bão đứng yên, liên tục gây sát thương quanh tâm.'],
-        claymore_counter_stance: ['Thế Phản Đòn', 'Giữ để thủ thế. Đỡ trúng đòn của quái thì phản lại một cú chém nặng.'],
-        claymore_earthsplitter: ['Xẻ Đất', 'Nện trọng kiếm xuống, chấn động lan ra xung quanh.'],
-        catalyst_violet_arc: ['Cung Tím', 'Chạm: phóng một tia sét vào quái ở xa. Giữ: dồn lực rồi giật sét mọi quái đứng gần.'],
-        catalyst_lightning_rose: ['Hồng Sét', 'Dựng đóa hồng sét, đánh liên tục vào quái đứng gần.']
-    };
     const $ = id => document.getElementById(id);
     const chu = (el, t) => { if (el && el.textContent !== String(t)) el.textContent = t; };
     const thoat = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,7 +84,7 @@
         const r = window.CHARACTER_ROSTER[id], e = nt(r.element), s = chiSo(id), L = window.SKILL_LIBRARY || {};
         const dau = '<h4 id="character-name">' + thoat(r.name) + '</h4><div class="gd-phu"><i class="fa-solid ' + e.icon + '"></i> ' + e.ten + '</div>';
         if (nv.the === 'ky_nang') {
-            const o = (loai, kid) => { const k = KY_NANG[kid] || [kid, ''], cd = loai === 'Kỹ năng' ? ((L[kid] && L[kid].cooldown) || ((r.talents || {}).decoyConfig || {}).cooldown || ((r.talents || {}).reactiveConfig || {}).cooldown) : null; return '<div class="gd-muc-kn"><em>' + loai + (cd ? ', hồi ' + cd + ' giây' : loai === 'Nộ' ? ', cần ' + s.nl + ' năng lượng' : '') + '</em><b>' + thoat(k[0]) + '</b><p>' + thoat(k[1]) + '</p></div>'; };
+            const o = (loai, kid) => { const k = (window.SKILL_TEXT || {})[kid] || [kid, ''], cd = loai === 'Kỹ năng' ? ((L[kid] && L[kid].cooldown) || (Object.values(r.talents || {}).find(c => c && c.cooldown) || {}).cooldown) : null; return '<div class="gd-muc-kn"><em>' + loai + (cd ? ', hồi ' + cd + ' giây' : loai === 'Nộ' ? ', cần ' + s.nl + ' năng lượng' : '') + '</em><b>' + thoat(k[0]) + '</b><p>' + thoat(k[1]) + '</p></div>'; };
             const n = (r.visualConfig.animation.attack || []).length;
             return dau + '<div class="gd-vach"></div><div class="gd-muc-kn"><em>Đòn thường</em><b>Chuỗi ' + n + ' đòn</b><p>Bấm Đánh đúng nhịp để nối chuỗi, giữ để ra trọng kích.</p></div>' + o('Kỹ năng', r.skillId) + o('Nộ', r.burstId);
         }
@@ -122,6 +107,7 @@
                 if (b.dataset.the) nv.the = b.dataset.the; else if (b.dataset.nv) nv.id = b.dataset.nv; else if (b.dataset.di) nv.id = ds[(ds.indexOf(nv.id) + Number(b.dataset.di) + ds.length) % ds.length];
                 daVe = ''; window.renderCharacterScreen();
             });
+            $('gd-tt-nv').addEventListener('scroll', conCuon, { passive: true }); window.addEventListener('resize', conCuon);
             const k = $('gd-keo'); let x0 = null; k.addEventListener('pointerdown', e => { x0 = e.clientX; k.setPointerCapture(e.pointerId); }); k.addEventListener('pointermove', e => { if (x0 !== null) { nv.quay += (e.clientX - x0) * 0.012; x0 = e.clientX; } }); ['pointerup', 'pointercancel'].forEach(t => k.addEventListener(t, () => { x0 = null; }));
         }
         const html = noiDung(nv.id), ky = nv.id + nv.the + html; if (ky === daVe) return; daVe = ky;
@@ -129,7 +115,10 @@
         goc.querySelectorAll('[data-the]').forEach(b => b.classList.toggle('chon', b.dataset.the === nv.the));
         goc.querySelectorAll('[data-nv]').forEach(b => { b.classList.toggle('chon', b.dataset.nv === nv.id); nenAnh(b, b.dataset.nv); });
         if (nv.mo) datMauXemTruoc();
+        tt.scrollTop = 0; conCuon();
     };
+    // Khung chữ còn nội dung phía dưới -> mờ dần ở đáy để biết là cuộn được.
+    function conCuon() { const t = $('gd-tt-nv'); if (t) t.classList.toggle('con', t.scrollHeight - t.scrollTop - t.clientHeight > 6); }
     function nenSao(c) {
         const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
         g.addColorStop(0, c[0]); g.addColorStop(0.62, c[1]); g.addColorStop(0.74, c[0]); g.addColorStop(1, '#0c1220'); x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
@@ -151,7 +140,7 @@
         // Khung chữ bên phải rộng hơn thẻ bên trái: đặt nhân vật giữa khoảng trống còn lại, lùi máy quay vừa đủ để vòng bay quanh không đè lên chữ.
         const k = rd.domElement, w = k.clientWidth, h = Math.max(1, k.clientHeight), ngang = w > h, tt = $('gd-tt-nv').getBoundingClientRect();
         const trai = ngang ? X.leTrai : 0, phai = ngang ? tt.left : w, nua = Math.max(60, (phai - trai) / 2), cao = X.banKinh * h / nua;      // cao: số mét theo chiều dọc màn hình
-        nv.cam.position.z = Math.min(9, Math.max(X.xa, cao / (2 * Math.tan(X.fov * Math.PI / 360)))); nv.cam.aspect = w / h;
+        nv.cam.position.z = Math.min(14, Math.max(X.xa, cao / (2 * Math.tan(X.fov * Math.PI / 360)))); nv.cam.aspect = w / h;
         nv.cam.setViewOffset(w, h, w / 2 - (trai + phai) / 2, ngang ? 0 : h * 0.12, w, h);
         [nv.mau.group, nv.bong].forEach((g, i) => { g.rotation.y = nv.quay + Math.sin(nv.t * X.xoay) * 0.3; const tr = g.children[0]; if (tr) tr.position.y = window.CHARACTER_ROSTER[nv.id].visualConfig.floatingHeight + Math.sin(nv.t * 1.7) * 0.03; });
         rd.render(nv.canh, nv.cam);

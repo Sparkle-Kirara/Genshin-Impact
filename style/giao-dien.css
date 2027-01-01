@@ -40,15 +40,16 @@ body.gd-nghi #joystick-container { opacity: .4; }
 
 /* ---------------------------------------------------------------- nhiệm vụ: 2 dòng chữ, không hộp */
 #quest-tracker { top: calc(64px + var(--safe-top)); left: calc(var(--gd-le) + var(--safe-left)); gap: 8px; max-width: min(300px, 40vw); }
-/* Vọng Phong nền trời sáng: lót một dải mờ dần sang phải, giống hàng đội hình đang dùng */
-body.in-sky-isles #quest-tracker::before { content: ''; position: absolute; inset: -5px -34px -7px -14px; z-index: -1; background: linear-gradient(90deg, rgba(18, 24, 38, .5), rgba(18, 24, 38, .34) 60%, transparent); }
+/* Dải mờ dần sang phải sau chữ (giống hàng đội hình đang dùng): trời sáng ở Hồ Gương, Vọng Phong vẫn đọc được */
+#quest-tracker:not(.hidden)::before { content: ''; position: absolute; inset: -5px -34px -7px -14px; z-index: -1; background: linear-gradient(90deg, rgba(18, 24, 38, .4), rgba(18, 24, 38, .27) 60%, transparent); }
+body.in-sky-isles #quest-tracker::before { background: linear-gradient(90deg, rgba(18, 24, 38, .52), rgba(18, 24, 38, .36) 60%, transparent); }
 #quest-tracker .quest-tracker-item { background: none !important; border: 0 !important; box-shadow: none; padding: 0; gap: 7px; max-width: none; }
 #quest-tracker .quest-tracker-item > i { font-size: 12px; margin-top: 3px; color: var(--gd-vang); text-shadow: var(--gd-bong); }
 #quest-tracker .quest-tracker-item--story > i::before { content: '\f219'; }
 #quest-tracker .quest-tracker-item > div { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline; }
 #quest-tracker .quest-tracker-title { grid-area: 1 / 1; font-size: 12px !important; font-weight: 400; color: var(--gd-vang); text-shadow: var(--gd-bong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #quest-tracker .story-quest-distance { grid-area: 1 / 2; font-size: 12px !important; min-height: 0 !important; color: var(--gd-kem) !important; text-shadow: var(--gd-bong); white-space: nowrap; }
-#quest-tracker .quest-tracker-progress { grid-area: 2 / 1 / 3 / 3; font-size: 14px !important; font-weight: 700; line-height: 1.25; color: #fff !important; text-shadow: var(--gd-bong); }
+#quest-tracker .quest-tracker-progress { grid-area: 2 / 1 / 3 / 3; font-size: 14px !important; font-weight: 700; line-height: 1.25; color: #fff !important; text-wrap: balance; text-shadow: var(--gd-bong); }
 #quest-tracker .quest-tracker-exclaim { display: none; }
 
 /* ---------------------------------------------------------------- thông báo nhặt đồ: dải mờ dần, không hộp */
@@ -90,7 +91,7 @@ body.gd-menu #reward-popup-container { top: auto !important; bottom: 20px; }
 
 /* ---------------------------------------------------------------- thanh máu: mảnh, không khung */
 #player-hp-bar { bottom: calc(12px + var(--safe-bottom)); width: min(300px, 34vw); max-width: none; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; display: flex; align-items: center; gap: 8px; }
-.touch-ui #player-hp-bar { width: clamp(150px, calc(100vw - 470px), 290px); }
+.touch-ui #player-hp-bar { width: clamp(104px, calc(100vw - 470px), 290px); }
 #player-hp-bar > span:first-child { font-size: 12px; color: #fff; font-weight: 700; text-shadow: var(--gd-bong); white-space: nowrap; }
 #player-hp-bar > div { height: 7px; border: 0; margin: 0; border-radius: 2px; background: rgba(18, 24, 38, .6); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%); }
 #hp-fill { border-radius: 0; }
@@ -189,6 +190,8 @@ html #encounter-hud .enc-result-title { letter-spacing: 0; font-size: 22px; }
 #gd-nguyen-thach { font-size: 14px; color: #fff; white-space: nowrap; align-self: flex-start; } #gd-nguyen-thach i { color: #8fd0ff; }
 #gd-luoi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .menu-grid-btn { aspect-ratio: auto; height: 78px; border-radius: 8px; background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .07); box-shadow: none; color: var(--gd-kem); gap: 7px; font-family: var(--gd-chu); font-size: 13px; }
+.menu-grid-btn span { white-space: nowrap; }
+@media (max-width: 700px) and (orientation: landscape) { #menu-left-panel { width: 68vw; } .menu-grid-btn { font-size: 12px; padding: 4px 0; } }
 .menu-grid-btn i { font-size: 23px; color: var(--gd-kem); }
 .menu-grid-btn:hover { background: rgba(242, 207, 126, .2); transform: none; box-shadow: none; }
 #gd-sap-co { margin-top: 14px; } #gd-sap-co p { font-size: 12px; color: var(--gd-mo); margin-bottom: 6px; }
@@ -245,6 +248,7 @@ body.gd-nhan-vat #sub-window-body { overflow: hidden; }
 #gd-the button.chon { color: #fff; background: linear-gradient(90deg, rgba(255, 255, 255, .24), transparent); }
 #gd-tt-nv { position: absolute; right: 0; top: 0; bottom: 0; width: min(290px, 37vw); overflow-y: auto; text-shadow: var(--gd-bong); scrollbar-width: none; }
 #gd-tt-nv::-webkit-scrollbar { display: none; }
+#gd-tt-nv.con { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
 #character-name { font-size: 25px; font-weight: 700; color: #fff; line-height: 1.15; }
 #gd-tt-nv .gd-phu { font-size: 14px; color: var(--mau-sang, #fff); margin-top: 1px; }
 #gd-tt-nv .gd-cap-nv { font-size: 18px; color: #fff; margin-top: 7px; display: flex; justify-content: space-between; align-items: baseline; }
@@ -252,7 +256,7 @@ body.gd-nhan-vat #sub-window-body { overflow: hidden; }
 #gd-tt-nv .gd-vach { height: 3px; background: rgba(0, 0, 0, .35); margin: 4px 0 10px; } #gd-tt-nv .gd-vach > span { display: block; height: 100%; background: var(--mau); }
 #gd-tt-nv dl { display: grid; grid-template-columns: auto 1fr; row-gap: 7px; font-size: 16px; color: #fff; margin: 0; } #gd-tt-nv dd { text-align: right; margin: 0; font-weight: 700; } #gd-tt-nv dt i { width: 22px; font-size: 13px; color: var(--gd-mo); }
 #gd-tt-nv .gd-muc-kn { margin-bottom: 12px; } #gd-tt-nv .gd-muc-kn b { display: block; font-size: 17px; color: #fff; } #gd-tt-nv .gd-muc-kn em { font-style: normal; font-size: 12px; color: var(--mau-sang, #fff); } #gd-tt-nv .gd-muc-kn p { font-size: 14px; line-height: 1.4; color: rgba(255, 255, 255, .88); margin-top: 2px; }
-#gd-mui { position: absolute; left: 150px; right: calc(min(290px, 37vw) + 6px); top: 48%; display: flex; justify-content: space-between; pointer-events: none; }
+#gd-mui { position: absolute; left: 150px; right: calc(min(290px, 37vw) + 6px); bottom: 0; display: flex; justify-content: space-between; pointer-events: none; }
 #gd-mui button { pointer-events: auto; width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 22px; cursor: pointer; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
 #gd-keo { position: absolute; left: 205px; right: calc(min(290px, 37vw) + 60px); top: 0; bottom: 0; touch-action: none; cursor: grab; }
 
@@ -265,13 +269,16 @@ body.gd-nhan-vat #sub-window-body { overflow: hidden; }
     #gd-dau-trang { height: 46px; } #gd-hang-nv { top: calc(1px + var(--safe-top)); } #sub-window-back-btn { width: 40px; height: 40px; } #sub-window-body { padding-top: 7px; padding-bottom: 8px; }
 }
 
+@media (max-height: 340px) { .reward-popup-item:nth-last-child(n+3) { display: none !important; } .touch-ui #interact-prompt-text { font-size: 12px; max-height: 2.3em; } }
+
 /* ---------------------------------------------------------------- màn hình dọc: vẫn dùng được, không tối ưu */
 @media (orientation: portrait) {
-    #quest-tracker { max-width: 62vw; }
+    #quest-tracker { max-width: 52vw; }
     .touch-ui #player-hp-bar { bottom: calc(196px + var(--safe-bottom)); width: 60vw; }
     .touch-ui #interact-prompt { left: 50%; top: auto; bottom: calc(224px + var(--safe-bottom)); transform: translateX(-50%); max-width: 90vw; }
     .joystick-zone { left: 16px; } #mobile-walk-toggle { left: 16px !important; bottom: 162px !important; }
-    html #encounter-hud { top: calc(200px + var(--safe-top)); max-width: calc(100vw - 170px); }
+    #gd-vung { top: 32%; }
+    html #encounter-hud { top: calc(236px + var(--safe-top)); max-width: calc(100vw - 170px); }
     #dialogue-choices-container { width: auto; left: 20px; right: 20px; bottom: 170px !important; }
     #gd-hang-nv { top: calc(56px + var(--safe-top)); } #gd-the { top: 56px; width: 150px; } #gd-the button { font-size: 16px; height: 42px; } #gd-tt-nv { top: auto; width: 100%; height: 40%; } #gd-mui { left: 0; right: 0; } #gd-keo { left: 160px; right: 0; bottom: 42%; }
 }
