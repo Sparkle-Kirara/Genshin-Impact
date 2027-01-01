@@ -32,6 +32,8 @@
     <!-- Font Awesome cho icon -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style/style.css">
+    <!-- Vòng 2: lớp giao diện gọn — nạp sau style.css -->
+    <link rel="stylesheet" href="style/giao-dien.css">
     <link rel="icon" type="image/png" href="assets/icons/Genshin_Impact.png">
 </head>
 <body>
@@ -218,6 +220,9 @@
          chung window.openInventoryQuick()/window.openCharacterQuick() (ui.js) để hành vi mở menu nhất
          quán với việc mở từ Paimon Menu. -->
     <div id="hud-top-right" class="absolute top-4 right-4 z-40 flex flex-row gap-2 pointer-events-none">
+        <button id="quests-btn" onclick="openQuestsQuick()" title="Nhiệm vụ" aria-label="Nhiệm vụ">
+            <i class="fa-solid fa-book-open select-none"></i>
+        </button>
         <button id="backpack-btn" onclick="openInventoryQuick()" class="w-10 h-10 rounded-full flex items-center justify-center bg-[#110f1e]/85 border border-[#ebdcb9]/40 text-[#ebdcb9] shadow-[0_4px_12px_rgba(0,0,0,0.5)] transition-all duration-300 hover:border-[#ebdcb9] hover:text-[#fff4db] hover:shadow-[0_0_15px_rgba(235,220,185,0.4)] pointer-events-auto active:scale-95">
             <i class="fa-solid fa-briefcase text-base select-none"></i>
         </button>
@@ -345,27 +350,12 @@
             <!-- FAR-LEFT NARROW UTILITY SIDEBAR STRIP (id từ Alpha M7: màn thấp thu khoảng cách — xem cuối style.css) -->
             <div id="menu-utility-strip" class="w-14 sm:w-16 h-full bg-[#090812] border-r border-[#1a172b] flex flex-col justify-between items-center py-6 text-[#8b83ab]">
                 <div class="flex flex-col gap-6 items-center">
-                    <!-- Brand elemental emblem -->
-                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1E4D7A] to-[#3BA3FF] flex items-center justify-center text-white shadow-md">
-                        <i class="fa-solid fa-droplet text-xs animate-pulse"></i>
-                    </div>
-                    <!-- Utility Vertical Group -->
-                    <button onclick="openMenuSubSection('settings')" class="w-10 h-10 rounded-xl hover:bg-[#1f1a35] hover:text-[#f7e8cf] transition-all flex items-center justify-center relative" title="Settings">
-                        <i class="fa-solid fa-gear text-lg"></i>
-                    </button>
-                    <button class="w-10 h-10 rounded-xl hover:bg-[#1f1a35] hover:text-[#f7e8cf] transition-all flex items-center justify-center relative" title="Mail" onclick="openMenuSubSection('mail')">
-                        <i class="fa-solid fa-envelope text-lg"></i>
-                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
-                    </button>
-                    <button class="w-10 h-10 rounded-xl hover:bg-[#1f1a35] hover:text-[#f7e8cf] transition-all flex items-center justify-center relative" title="Camera" onclick="openMenuSubSection('camera')">
-                        <i class="fa-solid fa-camera text-lg"></i>
-                    </button>
-                    <button class="w-10 h-10 rounded-xl hover:bg-[#1f1a35] hover:text-[#f7e8cf] transition-all flex items-center justify-center relative" title="Help / Guide" onclick="openMenuSubSection('guide')">
-                        <i class="fa-solid fa-circle-question text-lg"></i>
-                    </button>
+                    <button onclick="togglePauseMenu(false)" title="Quay lại game" aria-label="Quay lại game" class="flex items-center justify-center"><i class="fa-solid fa-arrow-left text-lg"></i></button>
+                    <button onclick="toggleFullscreenNow()" title="Toàn màn hình" aria-label="Toàn màn hình" class="flex items-center justify-center"><i class="fa-solid fa-expand text-lg"></i></button>
+                    <button onclick="openMenuSubSection('settings')" title="Cài đặt" aria-label="Cài đặt" class="flex items-center justify-center"><i class="fa-solid fa-gear text-lg"></i></button>
                 </div>
                 <!-- Close Button at bottom of strip -->
-                <button id="close-menu-btn" class="w-10 h-10 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-all flex items-center justify-center" title="Close Menu">
+                <button id="close-menu-btn" class="w-10 h-10 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-all flex items-center justify-center" title="Về màn hình chính" aria-label="Về màn hình chính">
                     <i class="fa-solid fa-power-off text-lg"></i>
                 </button>
             </div>
@@ -373,31 +363,15 @@
             <!-- MAIN SIDEBAR WRAPPER -->
             <div class="flex-1 h-full flex flex-col overflow-hidden">
                 
-                <!-- PLAYER PROFILE CARD HEADER -->
-                <div class="p-6 border-b border-[#201c36] bg-[#141224]/50">
-                    <div class="flex items-center gap-4">
-                        <!-- Portrait Box -->
-                        <div class="w-16 h-16 rounded-full border-2 border-[#ebdcb9] bg-gradient-to-b from-[#352f55] to-[#12101e] p-0.5 shadow-md relative overflow-hidden flex items-center justify-center cursor-pointer" onclick="openMenuSubSection('profile')">
-                            <i class="fa-solid fa-user-shield text-3xl text-[#ebdcb9]/90"></i>
-                        </div>
-                        <!-- Profile Info -->
-                        <div class="flex-1">
-                            <div class="flex items-center justify-between">
-                                <span id="paimon-menu-player-name" class="font-bold text-lg text-[#f7e8cf] tracking-wide cursor-pointer" onclick="openMenuSubSection('profile')">Traveler</span>
-                                <span class="text-[10px] bg-[#1E4D7A]/60 border border-[#3BA3FF]/40 text-[#6EC6FF] px-2 py-0.5 rounded-full font-bold">WL 5</span>
-                            </div>
-                            <p class="text-xs text-[#9c94c0] italic">Hydro Investigator</p>
-                            <div class="flex items-center gap-2 mt-1.5 text-[11px] text-[#ebdcb9]/80 font-mono">
-                                <span class="font-bold">Lv. 42</span>
-                                <span class="text-[#514975]">•</span>
-                                <span>EXP: 7,850 / 12,000</span>
-                            </div>
-                        </div>
+                <!-- HỒ SƠ: số liệu thật, điền bởi capNhatHoSo() (giao-dien.js) -->
+                <div id="gd-ho-so">
+                    <div id="gd-anh-hs" class="gd-anh"></div>
+                    <div class="gd-tt">
+                        <span id="paimon-menu-player-name">Traveler</span>
+                        <div class="gd-cap"><span id="gd-cap">Cấp 1</span><span id="gd-exp-chu"></span></div>
+                        <div class="gd-exp"><span id="gd-exp-vach"></span></div>
                     </div>
-                    <!-- Experience Progress Bar -->
-                    <div class="w-full h-1.5 bg-black/60 rounded-full mt-3 overflow-hidden border border-[#231e3b]">
-                        <div class="h-full bg-gradient-to-r from-[#1E4D7A] via-[#3BA3FF] to-[#6EC6FF] rounded-full" style="width: 65.4%;"></div>
-                    </div>
+                    <span id="gd-nguyen-thach"><i class="fa-solid fa-gem"></i> <span id="gd-so-nt">0</span></span>
                 </div>
 
                 <!-- MAIN DIRECTORY (Toggled contents moved to RPG Sub-Window, only grid remains) -->
@@ -405,95 +379,18 @@
                     
                     <!-- GRID PANEL VIEW (4x4 Grid layout) -->
                     <div id="menu-grid-view" class="h-full flex flex-col gap-4 transition-all duration-300">
-                        <p class="text-xs uppercase tracking-widest text-[#9c94c0]/80 font-bold border-b border-[#25213d] pb-1.5">Account Directory</p>
-                        
-                        <div class="grid grid-cols-4 gap-2.5">
-                            <!-- Character -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('character')">
-                                <i class="fa-solid fa-user text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Character</span>
-                            </div>
-                            <!-- Inventory -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('inventory')">
-                                <i class="fa-solid fa-briefcase text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Inventory</span>
-                                <span class="menu-notif-dot"></span>
-                            </div>
-                            <!-- Skill Book -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('skills-overview')">
-                                <i class="fa-solid fa-wand-magic-sparkles text-lg mb-1 text-[#3BA3FF]"></i>
-                                <span class="text-[9px] tracking-wide font-semibold text-[#6EC6FF]">Skills</span>
-                            </div>
-                            <!-- Map -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('map')">
-                                <i class="fa-solid fa-map text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Map</span>
-                            </div>
-
-                            <!-- Quests -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('quests')">
-                                <i class="fa-solid fa-compass text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Quests</span>
-                            </div>
-                            <!-- Comic Button Integration -->
-                            <div class="menu-grid-btn border-[#ebdcb9]/40 bg-[#241f3b]" onclick="openMenuSubSection('comic')">
-                                <i class="fa-solid fa-book-open text-lg mb-1 text-[#ebdcb9]"></i>
-                                <span class="text-[9px] tracking-wide font-bold text-[#f7e8cf]">Comic</span>
-                                <span class="menu-notif-dot"></span>
-                            </div>
-                            <!-- Party Setup (Task 92641 — trước đây "Team", Coming Soon) -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('party')">
-                                <i class="fa-solid fa-users text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Party</span>
-                            </div>
-                            <!-- Crafting -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('craft')">
-                                <i class="fa-solid fa-hammer text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Craft</span>
-                            </div>
-
-                            <!-- Diagnostics / Archive -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('info')">
-                                <i class="fa-solid fa-box-archive text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Archive</span>
-                            </div>
-                            <!-- Shop -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('shop')">
-                                <i class="fa-solid fa-store text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Shop</span>
-                            </div>
-                            <!-- Achievements -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('medals')">
-                                <i class="fa-solid fa-trophy text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Medals</span>
-                            </div>
-                            <!-- Wish -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('wish')">
-                                <i class="fa-solid fa-star text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Wish</span>
-                            </div>
-
-                            <!-- Settings -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('settings')">
-                                <i class="fa-solid fa-gears text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Settings</span>
-                            </div>
-                            <!-- Feedback -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('feedback')">
-                                <i class="fa-solid fa-comment-dots text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Feedback</span>
-                            </div>
-                            <!-- Guides -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('guides')">
-                                <i class="fa-solid fa-circle-info text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Guides</span>
-                            </div>
-                            <!-- Help -->
-                            <div class="menu-grid-btn" onclick="openMenuSubSection('help')">
-                                <i class="fa-solid fa-question text-lg mb-1 text-slate-300"></i>
-                                <span class="text-[9px] tracking-wide font-medium">Help</span>
-                            </div>
+                        <div id="gd-luoi">
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('character')"><i class="fa-solid fa-user"></i><span>Nhân vật</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('party')"><i class="fa-solid fa-users"></i><span>Đội hình</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('inventory')"><i class="fa-solid fa-briefcase"></i><span>Túi đồ</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('quests')"><i class="fa-solid fa-book-open"></i><span>Nhiệm vụ</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('skills-overview')"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Kỹ năng</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('comic')"><i class="fa-solid fa-book"></i><span>Truyện tranh</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('info')"><i class="fa-solid fa-box-archive"></i><span>Lưu trữ</span></div>
+                            <div class="menu-grid-btn" onclick="openMenuSubSection('settings')"><i class="fa-solid fa-gear"></i><span>Cài đặt</span></div>
                         </div>
+                        <!-- Chưa có nội dung: liệt kê cho biết, không bấm được -->
+                        <div id="gd-sap-co"><p>Sắp có</p><div><span><i class="fa-solid fa-map"></i>Bản đồ</span><span><i class="fa-solid fa-star"></i>Cầu nguyện</span><span><i class="fa-solid fa-store"></i>Cửa hàng</span><span><i class="fa-solid fa-hammer"></i>Chế tạo</span><span><i class="fa-solid fa-trophy"></i>Thành tựu</span></div></div>
 
                         <!-- Mini Notification Banner (Dynamic) -->
                         <div id="grid-alert-banner" class="mt-4 p-3 bg-red-950/40 border border-red-900/30 text-red-300 text-xs rounded-lg opacity-0 transition-opacity duration-300 pointer-events-none flex items-center gap-2">
@@ -503,11 +400,8 @@
                     </div>
                 </div>
 
-                <!-- Footer Stats / UID -->
-                <div class="p-4 bg-[#0a0811] border-t border-[#1b172d] flex items-center justify-between text-[11px] text-[#6e6884] font-mono">
-                    <span>UID: 810962002</span>
-                    <span>alpha v1.0</span>
-                </div>
+                <!-- Phiên bản -->
+                <div id="gd-phien-ban">Alpha v1.0</div>
             </div>
 
         </div>
@@ -516,13 +410,9 @@
     <div id="rpg-sub-window" class="absolute inset-0 z-50 bg-[#07050d]/80 opacity-0 pointer-events-none transition-all duration-300 flex items-center justify-center p-3 sm:p-6 md:p-8">
         <div id="rpg-sub-window-panel" class="rpg-sub-window-panel w-full max-w-4xl h-[88vh] rounded-2xl flex flex-col overflow-hidden translate-y-8 transition-transform duration-300">
             <!-- Header -->
-            <div class="p-4 border-b border-[#4a3e30] bg-[#1a1714] flex items-center justify-between">
-                <!-- Thay đổi closeSubWindow() bằng handleBackNavigation() -->
-                <button id="sub-window-back-btn" onclick="handleBackNavigation()" class="rpg-back-btn !m-0 !py-1.5 !px-4 text-xs font-bold text-[#dcb97d] flex items-center gap-2">
-                    <i class="fa-solid fa-chevron-left text-[10px]"></i> ← BACK
-                </button>
-                <span id="sub-window-title" class="font-serif font-bold text-xs sm:text-sm md:text-base text-[#ebdcb9] tracking-wider uppercase">SUB SECTOR</span>
-                <div class="w-20"></div> <!-- Balance Header spacing -->
+            <div id="gd-dau-trang">
+                <span id="sub-window-title">Mục lục</span>
+                <button id="sub-window-back-btn" onclick="handleBackNavigation()" class="rpg-back-btn !m-0" aria-label="Đóng trang"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <!-- Body -->
                 <div id="sub-window-body" class="flex-1 min-h-0 flex flex-col overflow-y-auto p-4 sm:p-6 scrollable-panel bg-[#12100e] text-[#c3bdda]">
@@ -534,8 +424,8 @@
                         <!-- Camera Sensitivity Slider -->
                         <div class="flex flex-col bg-[#141224]/80 p-4 rounded-xl border border-[#2d284f]/40 gap-3">
                             <div class="flex flex-col gap-0.5">
-                                <span class="text-sm font-semibold text-[#f1e6d0]">Camera Sensitivity</span>
-                                <span class="text-[11px] text-[#9c94c0]">Adjust mouse and touch rotation rates.</span>
+                                <span class="text-sm font-semibold text-[#f1e6d0]">Độ nhạy xoay góc nhìn</span>
+                                <span class="text-[11px] text-[#9c94c0]">Áp dụng cho cả chuột và vuốt màn hình.</span>
                             </div>
                             
                             <div class="flex items-center gap-4 w-full">
@@ -554,8 +444,8 @@
                         <div class="flex flex-col bg-[#141224]/80 p-4 rounded-xl border border-[#2d284f]/40 gap-3">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex flex-col gap-0.5">
-                                    <span class="text-sm font-semibold text-[#f1e6d0]">Skip Opening</span>
-                                    <span class="text-[11px] text-[#9c94c0]">Bỏ qua Logo/Title/Door Intro ở lần khởi động tiếp theo, vào thẳng gameplay.</span>
+                                    <span class="text-sm font-semibold text-[#f1e6d0]">Bỏ qua mở đầu</span>
+                                    <span class="text-[11px] text-[#9c94c0]">Lần sau vào thẳng game, không chiếu logo và cảnh cánh cửa.</span>
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
                                     <input type="checkbox" id="skip-opening-toggle" class="sr-only peer">
@@ -575,8 +465,8 @@
                         <div class="flex flex-col bg-[#141224]/80 p-4 rounded-xl border border-[#2d284f]/40 gap-3">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex flex-col gap-0.5">
-                                    <span class="text-sm font-semibold text-[#f1e6d0]">Fullscreen</span>
-                                    <span class="text-[11px] text-[#9c94c0]">Toàn màn hình + khoá ngang lúc bắt đầu. Tắt thì không ép ngang màn hình.</span>
+                                    <span class="text-sm font-semibold text-[#f1e6d0]">Toàn màn hình</span>
+                                    <span class="text-[11px] text-[#9c94c0]">Tự bật toàn màn hình và xoay ngang khi bắt đầu.</span>
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
                                     <input type="checkbox" id="fullscreen-toggle" class="sr-only peer" checked>
@@ -592,11 +482,11 @@
                              thường — đây là hành động PHÁ HUỶ, không phải tinh chỉnh trải nghiệm. -->
                         <div class="flex flex-col bg-[#141224]/80 p-4 rounded-xl border border-red-900/40 gap-3">
                             <div class="flex flex-col gap-0.5">
-                                <span class="text-sm font-semibold text-[#f1e6d0]">Save Data</span>
+                                <span class="text-sm font-semibold text-[#f1e6d0]">Dữ liệu đã lưu</span>
                                 <span class="text-[11px] text-[#9c94c0]">Xoá toàn bộ tiến trình đã lưu (vị trí, vật phẩm, nhiệm vụ, EXP, Nguyên Thạch) và bắt đầu một hành trình mới. Hành động này không thể hoàn tác.</span>
                             </div>
                             <button id="reset-save-btn" onclick="confirmResetSaveData()" class="w-full py-2 rounded-lg border border-red-800/60 text-red-400 text-xs font-semibold hover:bg-red-950/40 hover:text-red-300 transition-colors flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-trash-can"></i> Reset Save Data
+                                <i class="fa-solid fa-trash-can"></i> Xóa và chơi lại từ đầu
                             </button>
                         </div>
                     </div>
@@ -627,36 +517,36 @@
                             <div class="bg-[#141224]/80 p-4 rounded-xl border border-[#2d284f]/40 shadow-lg text-xs leading-relaxed text-[#c3bdda] space-y-3">
                                 <div>
                                     <h4 class="text-sm font-bold text-amber-400 mb-1 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-seedling"></i> Project Overview
+                                        <i class="fa-solid fa-seedling"></i> Về dự án
                                     </h4>
-                                    <p>An anime-style action RPG prototype focused on premium water and climbing traversal dynamics.</p>
+                                    <p>Game nhập vai hành động 3D do một người làm cùng AI, chạy ngay trên trình duyệt.</p>
                                 </div>
 
                                 <div class="border-t border-[#2d284f]/40 pt-3">
-                                    <h4 class="text-xs font-bold text-[#f7e8cf]/80 uppercase tracking-wider mb-1">State Monitor</h4>
+                                    <h4 class="text-xs font-bold text-[#f7e8cf]/80 uppercase tracking-wider mb-1">Trạng thái hiện tại</h4>
                                     <div class="grid grid-cols-1 gap-1.5 font-mono text-[10px]">
                                         <div class="flex justify-between">
-                                            <span class="text-stone-400">Position:</span>
+                                            <span class="text-stone-400">Vị trí</span>
                                             <span id="pos-display" class="text-emerald-400">0.0, 0.0, 0.0</span>
                                         </div>
                                         <div class="flex justify-between">
-                                            <span class="text-stone-400">Phys State:</span>
+                                            <span class="text-stone-400">Vật lý</span>
                                             <span id="physics-display" class="text-amber-300 font-bold">Grounded</span>
                                         </div>
                                         <div class="flex justify-between">
-                                            <span class="text-stone-400">Dash CD:</span>
+                                            <span class="text-stone-400">Lướt</span>
                                             <span id="dash-state-tag" class="text-emerald-400 font-bold">READY</span>
                                         </div>
                                         <div class="flex justify-between">
-                                            <span class="text-stone-400">Stamina:</span>
+                                            <span class="text-stone-400">Thể lực</span>
                                             <span id="stamina-state-tag" class="text-amber-400 font-bold">100 / 100</span>
                                         </div>
                                         <div class="flex justify-between">
-                                            <span class="text-stone-400">Move State:</span>
+                                            <span class="text-stone-400">Di chuyển</span>
                                             <span id="move-state-tag" class="text-amber-300 font-bold">JOG</span>
                                         </div>
                                         <div class="flex justify-between">
-                                            <span class="text-stone-400">Energy:</span>
+                                            <span class="text-stone-400">Năng lượng</span>
                                             <span id="energy-display" class="text-amber-400 font-bold">0 / 40</span>
                                         </div>
                                     </div>
@@ -668,7 +558,7 @@
                     <!-- DYNAMIC TEMPLATE: COMIC BOOKCASE -->
                     <div id="menu-content-comic" class="hidden flex flex-col gap-4 h-full min-h-0">
                         <h3 class="text-xl font-bold text-[#ebdcb9] font-serif border-b border-[#2d284f]/40 pb-2">Devlog Case Archive</h3>
-                        <p class="text-[11px] text-[#9c94c0] font-serif italic mb-2">Technical report logs solved by the AI investigative bureau.</p>
+                        <p class="text-[11px] text-[#9c94c0] font-serif italic mb-2">Các vụ án có thật trong lúc làm game.</p>
                         <p class="text-[10px] text-amber-400/80 -mt-2 mb-1 flex items-center gap-1.5"><i class="fa-solid fa-mobile-screen-button"></i> Gợi ý: xoay dọc màn hình để đọc thoải mái hơn.</p>
 
                         <div id="comic-case-list" class="flex flex-col gap-3">
@@ -684,7 +574,7 @@
                     <div id="comic-story-reader" class="hidden flex flex-col gap-4 h-full min-h-0 bg-[#0f0d1a] border border-[#2d284f]/60 rounded-xl p-4 shadow-xl overflow-hidden">
                         <div class="flex items-center justify-between border-b border-[#2d284f]/40 pb-2.5 mb-3">
                             <!-- Điều chỉnh sang nút Back đồng bộ hệ thống -->
-                            <button onclick="handleBackNavigation()" class="rpg-back-btn !m-0 !py-1 !px-3 text-[10px]"><i class="fa-solid fa-left-long"></i> BACK TO COMICS</button>
+                            <button onclick="handleBackNavigation()" class="rpg-back-btn !m-0 !py-1 !px-3 text-[10px]"><i class="fa-solid fa-left-long"></i> Danh sách truyện</button>
                             <span id="story-reader-case-tag" class="text-[10px] font-mono font-bold text-amber-500">CASE FILE</span>
                         </div>
 
@@ -702,116 +592,9 @@
                         </div>
                     </div>
 
-                    <!-- DYNAMIC TEMPLATE: SKILLS OVERVIEW -->
-                    <div id="menu-content-skills-overview" class="hidden flex flex-col gap-4">
-                        <h3 class="text-xl font-bold text-[#ebdcb9] font-serif border-b border-[#2d284f]/40 pb-2">Hydro Talents</h3>
-                        
-                        <div class="space-y-3.5">
-                            <div class="bg-[#141224]/80 p-4 rounded-xl border border-[#2d284f]/40 flex gap-3">
-                                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#1E4D7A] to-[#3BA3FF] flex items-center justify-center text-white flex-shrink-0 shadow">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <h4 class="text-sm font-bold text-[#3BA3FF]">Elemental Skill: Pneuma Spark</h4>
-                                    <p class="text-xs text-[#9c94c0] mt-1 leading-relaxed">Swift continuous fluid projectiles chasing targets, culminating in a powerful water pierce strike.</p>
-                                </div>
-                            </div>
-
-                            <div class="bg-[#141224]/80 p-4 rounded-xl border border-[#2d284f]/40 flex gap-3">
-                                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#1E4D7A] to-[#6EC6FF] flex items-center justify-center text-white flex-shrink-0 shadow">
-                                    <i class="fa-solid fa-droplet text-sm animate-pulse"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <h4 class="text-sm font-bold text-[#6EC6FF]">Elemental Burst: Torrent Sphere</h4>
-                                    <p class="text-xs text-[#9c94c0] mt-1 leading-relaxed">Releases a massive hydro orb dealing heavy splash and area control impact to all static entities.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- DYNAMIC TEMPLATE: CHARACTER (Pre-Alpha v0.8) -->
-                    <!-- Layout phong cách Genshin Character Screen: cột trái = model/ảnh + tên/level/
-                         element, cột phải = EXP bar + Attributes (HP/ATK/DEF) + Weapon slot (Reserved).
-                         Toàn bộ nội dung động (tên, số liệu) được render bởi window.renderCharacterScreen()
-                         (ui.js) đọc từ CHARACTER_DATA + player.stats/level/exp — HTML chỉ là khung rỗng
-                         với id để JS điền vào, giống hệt pattern đã dùng cho Inventory. -->
-                    <div id="menu-content-character" class="hidden flex flex-col gap-3 h-full min-h-0">
-                        <h3 class="text-xl font-bold text-[#ebdcb9] font-serif border-b border-[#2d284f]/40 pb-2 flex-shrink-0">Character</h3>
-
-                        <div class="flex-1 min-h-0 flex flex-col sm:flex-row gap-3 overflow-y-auto scrollable-panel">
-                            <!-- Cột trái: model/ảnh + tên/level/element -->
-                            <div class="w-full sm:w-56 flex-shrink-0 bg-[#141224]/80 border border-[#2d284f]/40 rounded-xl p-4 flex flex-col items-center gap-3">
-                                <div class="w-32 h-32 rounded-full bg-gradient-to-b from-[#1E4D7A] to-[#12101e] border-2 border-[#ebdcb9]/40 flex items-center justify-center text-5xl text-[#6EC6FF] overflow-hidden">
-                                    <!-- Chưa có model/ảnh nhân vật thật (Pre-Alpha) — placeholder icon,
-                                         đổi sang <img>/model 3D thật khi có asset, không cần sửa cấu
-                                         trúc render (chỉ đổi nội dung bên trong #character-portrait). -->
-                                    <span id="character-portrait"><i class="fa-solid fa-person"></i></span>
-                                </div>
-                                <div class="text-center">
-                                    <h4 id="character-name" class="text-lg font-bold text-[#f7e8cf] font-serif"></h4>
-                                    <span id="character-region" class="text-[10px] uppercase tracking-wider text-[#9c94c0]"></span>
-                                </div>
-                                <div class="flex items-center gap-2 text-xs">
-                                    <span class="px-2 py-0.5 rounded-full bg-[#1E4D7A]/50 border border-[#6EC6FF]/40 text-[#6EC6FF] font-semibold flex items-center gap-1">
-                                        <i class="fa-solid fa-droplet"></i> <span id="character-element"></span>
-                                    </span>
-                                    <span class="px-2 py-0.5 rounded-full bg-amber-900/30 border border-amber-500/40 text-amber-300 font-bold">Lv. <span id="character-level"></span></span>
-                                </div>
-
-                                <!-- Weapon Slot (Reserved — Alpha) -->
-                                <div class="w-full mt-2 pt-3 border-t border-[#2d284f]/40">
-                                    <span class="text-[10px] uppercase tracking-wider text-[#6e6884]">Vũ khí</span>
-                                    <div class="mt-1.5 w-full h-14 rounded-lg border border-dashed border-[#2d284f]/60 bg-[#0d0b17]/60 flex items-center justify-center text-[#6e6884] text-xs gap-2">
-                                        <i class="fa-solid fa-lock"></i> Reserved
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Cột phải: EXP bar + Attributes -->
-                            <div class="flex-1 min-h-0 flex flex-col gap-3">
-                                <!-- Thanh EXP -->
-                                <div class="bg-[#141224]/80 border border-[#2d284f]/40 rounded-xl p-4">
-                                    <div class="flex items-center justify-between text-xs mb-1.5">
-                                        <span class="text-[#9c94c0] font-semibold uppercase tracking-wider">EXP</span>
-                                        <span id="character-exp-text" class="font-mono text-cyan-300"></span>
-                                    </div>
-                                    <div class="h-2.5 bg-stone-950 rounded-full overflow-hidden border border-stone-800">
-                                        <div id="character-exp-fill" class="h-full bg-gradient-to-r from-cyan-500 to-cyan-300 rounded-full transition-all duration-300" style="width: 0%;"></div>
-                                    </div>
-                                </div>
-
-                                <!-- Attributes -->
-                                <div class="bg-[#141224]/80 border border-[#2d284f]/40 rounded-xl p-4 flex-1 flex flex-col gap-3">
-                                    <h4 class="text-xs uppercase tracking-wider text-[#9c94c0] font-semibold border-b border-[#2d284f]/40 pb-2">Attributes</h4>
-
-                                    <div class="flex items-center justify-between text-sm">
-                                        <span class="text-[#9c94c0] flex items-center gap-2"><i class="fa-solid fa-heart text-red-400 w-4 text-center"></i> HP</span>
-                                        <span id="character-hp-text" class="font-mono font-bold text-[#f7e8cf]"></span>
-                                    </div>
-                                    <div class="h-2 bg-stone-950 rounded-full overflow-hidden border border-stone-800 -mt-2">
-                                        <div id="character-hp-fill" class="h-full bg-emerald-600 rounded-full transition-all duration-150" style="width: 100%;"></div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between text-sm">
-                                        <span class="text-[#9c94c0] flex items-center gap-2"><i class="fa-solid fa-khanda text-amber-400 w-4 text-center"></i> ATK</span>
-                                        <span id="character-atk-text" class="font-mono font-bold text-[#f7e8cf]"></span>
-                                    </div>
-
-                                    <div class="flex items-center justify-between text-sm">
-                                        <span class="text-[#9c94c0] flex items-center gap-2"><i class="fa-solid fa-shield-halved text-sky-400 w-4 text-center"></i> DEF</span>
-                                        <span id="character-def-text" class="font-mono font-bold text-[#f7e8cf]"></span>
-                                    </div>
-
-                                    <!-- Chỉ số nâng cao (Reserved — Alpha: CRIT Rate, CRIT DMG, Elemental
-                                         Mastery, Energy Recharge...) — placeholder để layout đã có chỗ,
-                                         chưa có giá trị/logic thật (spec "Chuẩn bị cho Alpha"). -->
-                                    <div class="mt-auto pt-3 border-t border-[#2d284f]/40 flex items-center justify-center text-[11px] text-[#6e6884] gap-2">
-                                        <i class="fa-solid fa-lock"></i> Chỉ số nâng cao (Reserved)
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- TRANG NHÂN VẬT (Vòng 2): khung rỗng — renderCharacterScreen() (giao-dien.js) dựng nội dung, mô hình 3D vẽ
+                         trên canvas game phía sau. -->
+                    <div id="menu-content-character" class="hidden"></div>
 
                     <!-- DYNAMIC TEMPLATE: INVENTORY (Pre-Alpha v0.6) -->
                     <div id="menu-content-inventory" class="hidden flex flex-col gap-3 h-full min-h-0">
@@ -882,7 +665,7 @@
 
     <!-- HỆ THỐNG THANH MÁU PLAYER (id từ Alpha M7 — vị trí/độ rộng theo màn hình: xem cuối style/style.css) -->
     <div id="player-hp-bar" class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 w-72 max-w-[90vw] px-4 py-2.5 bg-stone-900/80 border border-amber-900/30 backdrop-blur-md rounded-full shadow-2xl flex items-center space-x-3 pointer-events-none transition-all">
-        <span class="text-[10px] font-bold text-amber-400 tracking-wider">HP</span>
+        <span id="hp-level">Cấp 1</span>
         <div class="flex-1 h-3.5 bg-stone-950 rounded-full overflow-hidden border border-stone-800">
             <div id="hp-fill" class="h-full bg-emerald-600 rounded-full transition-all duration-150" style="width: 100%;"></div>
         </div>
@@ -901,8 +684,10 @@
         </div>
 
         <div id="desktop-burst-btn" class="absolute bottom-6 left-6 w-20 h-20 bg-[#12101e]/95 border-2 border-[#1E4D7A]/50 rounded-full flex flex-col items-center justify-center text-stone-500 shadow-2xl overflow-hidden cursor-pointer select-none active:scale-95 pointer-events-auto transition-all duration-300 hover:shadow-[0_0_15px_rgba(110,198,255,0.3)]" style="position:absolute;">
-            <div id="desktop-burst-water" class="absolute bottom-0 left-0 right-0 rounded-b-full pointer-events-none" style="height:0%; background:linear-gradient(to top, rgba(30,77,122,0.65), rgba(110,198,255,0.45)); transition: height 0.18s ease-out;"></div>
+            <div class="gd-nuoc">
+                <div id="desktop-burst-water" class="absolute bottom-0 left-0 right-0 rounded-b-full pointer-events-none" style="height:0%; background:linear-gradient(to top, rgba(30,77,122,0.65), rgba(110,198,255,0.45)); transition: height 0.18s ease-out;"></div>
             <div id="desktop-burst-ripple" class="absolute left-0 right-0 h-1 pointer-events-none opacity-0" style="background: rgba(110,198,255,0.6); transition: top 0.18s ease-out; top: 50%;"></div>
+            </div>
             <i class="fa-solid fa-droplet text-2xl relative z-10" id="desktop-burst-icon"></i>
             <span class="text-[9px] font-bold mt-0.5 relative z-10 leading-none" id="desktop-burst-label">[Q] Burst</span>
             <span class="text-[8px] font-mono relative z-10 leading-none mt-0.5 opacity-70" id="desktop-burst-energy-text">0/40</span>
@@ -912,8 +697,8 @@
     <!-- PROMPT TƯƠNG TÁC (hiện khi đủ gần 1 Interactable) -->
     <div id="interact-prompt" class="fixed left-1/2 bottom-32 -translate-x-1/2 z-40 hidden">
         <button id="interact-prompt-btn" class="flex items-center gap-2 bg-[#12101e]/90 border border-amber-400/50 rounded-full px-4 py-2 shadow-2xl pointer-events-auto cursor-pointer hover:border-amber-400/80 transition-colors">
-            <span class="hidden md:inline-flex items-center justify-center w-6 h-6 bg-amber-400/20 border border-amber-400/60 rounded text-amber-300 font-bold text-xs">F</span>
-            <span class="md:hidden inline-flex items-center justify-center w-6 h-6 bg-amber-400/20 border border-amber-400/60 rounded-full text-amber-300">
+            <span class="gd-phim items-center justify-center w-6 h-6 bg-amber-400/20 border border-amber-400/60 rounded text-amber-300 font-bold text-xs">F</span>
+            <span class="gd-tay items-center justify-center w-6 h-6 bg-amber-400/20 border border-amber-400/60 rounded-full text-amber-300">
                 <i class="fa-solid fa-hand-pointer text-xs"></i>
             </span>
             <span id="interact-prompt-text" class="text-xs font-semibold text-amber-100">Nhấn F để xem nhiệm vụ</span>
@@ -967,13 +752,13 @@
          Toàn bộ khung có thể bấm/chạm để advance (window.advanceDialogue), trừ vùng các nút
          choice (đã stopPropagation riêng — xem renderDialogueChoices trong ui.js). -->
     <div id="dialogue-box" class="fixed inset-x-0 bottom-0 z-50 hidden justify-center pb-6 md:pb-10 px-4 pointer-events-auto cursor-pointer">
-        <div class="w-full md:max-w-2xl">
-            <!-- Tên người nói — nằm phía trên nội dung, dính liền khung dưới (rounded-t, -mb-px) -->
-            <div class="inline-block bg-[#12101e] border border-amber-400/50 rounded-t-lg px-5 py-1.5 -mb-px relative z-10">
+        <div class="gd-thoai-khung">
+            <!-- Tên người nói: giữa, có vạch hai bên -->
+            <div class="gd-ten">
                 <span id="dialogue-speaker" class="text-amber-200 font-bold text-sm tracking-wide"></span>
             </div>
             <!-- Nội dung hội thoại — hiệu ứng Typewriter chạy vào #dialogue-text (xem ui.js) -->
-            <div class="bg-[#12101e]/95 border border-amber-400/40 rounded-lg rounded-tl-none shadow-2xl px-5 py-4 min-h-[88px] relative">
+            <div class="gd-loi">
                 <p id="dialogue-text" class="text-stone-100 text-sm md:text-base leading-relaxed whitespace-pre-line"></p>
                 <!-- Mũi tên nhấp nháy — chỉ hiện khi câu đã hiện xong VÀ không có choice đang chờ -->
                 <div id="dialogue-continue-indicator" class="hidden absolute bottom-2 right-3 text-amber-300 animate-bounce">
@@ -1099,7 +884,7 @@
             <span id="mobile-walk-label" class="text-[10px] font-bold tracking-wide leading-none">WALK</span>
         </button>
 
-        <div class="absolute bottom-4 right-4 w-52 h-56 pointer-events-none">
+        <div id="cum-nut" class="absolute bottom-4 right-4 w-52 h-56 pointer-events-none">
             <button id="mobile-attack-btn" class="combat-btn absolute bottom-0 right-0 w-20 h-20 bg-stone-850/90 border-2 border-stone-700/60 rounded-full flex items-center justify-center text-white pointer-events-auto shadow-2xl z-20">
                 <svg class="w-9 h-9 text-amber-100 opacity-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="14.5" y1="17.5" x2="3" y2="6"></line>
@@ -1216,6 +1001,8 @@
 
     <!-- Script UI (menu, HUD, touch controls) — phụ thuộc game.js/combat.js, load sau cùng -->
     <script src="scripts/ui.js"></script>
+    <!-- Vòng 2: chân dung, trang Nhân vật, ẩn/mờ HUD theo ngữ cảnh (đi kèm style/giao-dien.css) -->
+    <script src="scripts/giao-dien.js"></script>
 
     <!-- Alpha M7-P0: bảng đo hiệu năng — CHỈ bật khi URL có ?perf=1 (không có thì file return ngay, không tạo gì).
          animate() (08) gọi perfHud.frameStart / renderStart / frameEnd trong chính vòng lặp của nó. -->
@@ -1537,52 +1324,53 @@
             const menuContentSettings = document.getElementById('menu-content-settings');
             const menuContentInfo = document.getElementById('menu-content-info');
             const menuContentComic = document.getElementById('menu-content-comic');
-            const menuContentSkills = document.getElementById('menu-content-skills-overview');
 
             window.openMenuSubSection = function(sectionId) {
+                // Vòng 2: "Kỹ năng" là lối tắt tới thẻ Kỹ năng của trang Nhân vật (có đủ mọi nhân vật).
+                if (window.setCharacterTab) window.setCharacterTab(sectionId === 'skills-overview' ? 'ky_nang' : 'chi_so');
+                if (sectionId === 'skills-overview') sectionId = 'character';
                 // Hide all sub-sections in the sub window
-                const subSections = ['settings', 'info', 'comic', 'skills-overview', 'inventory', 'character', 'party', 'quests', 'locked'];
+                const subSections = ['settings', 'info', 'comic', 'inventory', 'character', 'party', 'quests', 'locked'];
                 subSections.forEach(s => {
                     const el = document.getElementById('menu-content-' + s);
                     if (el) el.classList.add('hidden');
                 });
 
-                let title = "Travel Journal";
-                const validSections = ['settings', 'info', 'comic', 'skills-overview', 'inventory', 'character', 'party', 'quests'];
+                let title = "Mục lục";
+                const validSections = ['settings', 'info', 'comic', 'inventory', 'character', 'party', 'quests'];
 
                 if (validSections.includes(sectionId)) {
                     const targetEl = document.getElementById('menu-content-' + sectionId);
                     if (targetEl) targetEl.classList.remove('hidden');
-                    if (sectionId === 'settings') title = "System Settings";
-                    else if (sectionId === 'info') title = "Diagnostics & Archives";
+                    if (sectionId === 'settings') title = "Cài đặt";
+                    else if (sectionId === 'info') title = "Lưu trữ";
                     else if (sectionId === 'comic') {
-                        title = "Devlog Case Archives";
+                        title = "Truyện tranh";
                         // Đảm bảo đưa trang comic về giao diện chính của danh sách (menu-content-comic
                         // đã được remove('hidden') ở trên vì nằm trong subSections/targetEl).
                         const readerPage = document.getElementById('comic-story-reader');
                         if (readerPage) readerPage.classList.add('hidden');
                     }
-                    else if (sectionId === 'skills-overview') title = "Hydro Talents Overview";
                     else if (sectionId === 'inventory') {
-                        title = "Inventory";
+                        title = "Túi đồ";
                         // Render lại toàn bộ tab + grid mỗi lần mở — đảm bảo luôn khớp state Inventory
                         // mới nhất (VD người chơi vừa nhặt thêm vật phẩm trước khi mở menu).
                         if (window.renderInventoryCategoryTabs) window.renderInventoryCategoryTabs();
                     }
                     else if (sectionId === 'character') {
-                        title = "Character";
+                        title = "Nhân vật";
                         // Render lại toàn bộ Character Screen mỗi lần mở — đảm bảo luôn khớp state mới
                         // nhất (level/exp/stats có thể đã đổi từ lần mở trước, VD vừa lên level).
                         if (window.renderCharacterScreen) window.renderCharacterScreen();
                     }
                     else if (sectionId === 'party') {
                         // Task 92641 — Party Setup: dựng lại từ Party state thật mỗi lần mở (bản nháp cũ bị bỏ).
-                        title = "Party Setup";
+                        title = "Đội hình";
                         if (window.renderPartySetup) window.renderPartySetup();
                     }
                     else if (sectionId === 'quests') {
                         // Alpha M6 — trang Nhiệm Vụ: vẽ lại từ state nhiệm vụ thật mỗi lần mở (chỉ đọc).
-                        title = "Nhiệm Vụ";
+                        title = "Nhiệm vụ";
                         if (window.renderQuestJournal) window.renderQuestJournal();
                         const questsEl = document.getElementById('menu-content-quests');
                         if (questsEl) questsEl.classList.remove('hidden');
@@ -1600,6 +1388,8 @@
                     activeWindow = 'locked';
                 }
 
+                window.activeWindow = activeWindow;
+                if (window.updateInterfaceContext) window.updateInterfaceContext();
                 // Update Title
                 const titleEl = document.getElementById('sub-window-title');
                 if (titleEl) titleEl.textContent = title;

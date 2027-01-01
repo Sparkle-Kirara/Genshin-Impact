@@ -431,12 +431,12 @@
             // bài) nhưng CHƯA có item nào thuộc chúng; thêm item mới cho các danh mục này sau này chỉ
             // cần thêm entry vào ITEM_DATABASE, không cần sửa UI hay logic Inventory.
             const ITEM_CATEGORIES = {
-                material:    { label: 'Material',    icon: 'fa-solid fa-leaf' },
-                food:        { label: 'Food',        icon: 'fa-solid fa-drumstick-bite' },
-                quest_item:  { label: 'Quest Item',  icon: 'fa-solid fa-scroll' },
-                weapon:      { label: 'Weapon',      icon: 'fa-solid fa-khanda' },
-                artifact:    { label: 'Artifact',    icon: 'fa-solid fa-crown' },
-                special_item:{ label: 'Special Item',icon: 'fa-solid fa-gem' }
+                material:    { label: 'Nguyên liệu',    icon: 'fa-solid fa-leaf' },
+                food:        { label: 'Món ăn',        icon: 'fa-solid fa-drumstick-bite' },
+                quest_item:  { label: 'Nhiệm vụ',  icon: 'fa-solid fa-scroll' },
+                weapon:      { label: 'Vũ khí',      icon: 'fa-solid fa-khanda' },
+                artifact:    { label: 'Thánh vật',    icon: 'fa-solid fa-crown' },
+                special_item:{ label: 'Đặc biệt',icon: 'fa-solid fa-gem' }
             };
             window.ITEM_CATEGORIES = ITEM_CATEGORIES;
 

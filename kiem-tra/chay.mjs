@@ -77,7 +77,7 @@ await muc('Chạm: joystick đi được, đổi nhân vật khi tay kia giữ j
   await cham('touchStart', [{ x, y, id: 1 }]); await cham('touchMove', [ngon]); await khung(pg, 12);
   const p1 = await pg.evaluate(() => [player.position.x, player.position.z]), d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
   can(d > 1, `Kéo joystick mà chỉ đi được ${d.toFixed(2)} m`);
-  const o = await pg.evaluate(() => { const c = [...document.querySelectorAll('body *')].filter(e => e.children.length < 6 && e.textContent.trim() === 'Archer Test' && e.offsetWidth).map(e => e.getBoundingClientRect()).find(r => r.left < 100 && r.width); return c && { x: c.x + c.width / 2, y: c.y + c.height / 2 }; });
+  const o = await pg.evaluate(() => { const e = document.querySelector('#party-switch-temp [data-party-slot="1"]'), r = e && e.getBoundingClientRect(); return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
   can(o, 'Không thấy ô đổi nhân vật thứ 2');
   await cham('touchStart', [ngon, { ...o, id: 2 }]); await cham('touchEnd', [ngon]); await khung(pg, 2); await cham('touchEnd', []);
   can(await pg.evaluate(() => Party.getActiveIndex()) === 1, 'Chạm ô nhân vật 2 mà không đổi'); sach(pg);
@@ -349,11 +349,61 @@ for (const [ten, may] of [['844×390', DIEN_THOAI], ['640×360', DIEN_THOAI_NHO]
 
 await muc('Paimon Menu: mở đủ các trang, đóng lại chơi tiếp được', async () => {
   const pg = await mo({ may: MAY_TINH }); await pg.click('#paimon-star-btn'); await pg.waitForTimeout(600);
-  const trang = ['party', 'quests', 'inventory', 'character', 'skills-overview', 'comic', 'info', 'settings'];
+  const trang = ['party', 'quests', 'inventory', 'character', 'comic', 'info', 'settings'];
   for (const t of trang) { const h = await pg.evaluate(t => { openMenuSubSection(t); const e = document.getElementById('menu-content-' + t); return e ? e.offsetHeight : -1; }, t); can(h > 20, `Trang ${t} không hiện (${h})`); sach(pg); }
+  can(await pg.evaluate(() => { openMenuSubSection('skills-overview'); return document.querySelector('#gd-the .chon').textContent; }) === 'Kỹ năng', 'Mục Kỹ năng không mở thẻ Kỹ năng của trang Nhân vật');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
   for (let i = 0; i < 4 && await pg.evaluate(() => isGamePaused); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); }
   can(!await pg.evaluate(() => isGamePaused), 'Đóng menu mà game vẫn dừng'); sach(pg); return `${trang.length} trang`;
+});
+
+// ---- Vòng 2: giao diện gọn
+const hinh = (pg, bo) => pg.evaluate(bo => bo.map(q => [...document.querySelectorAll(q)].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return { q, x: r.left, y: r.top, r: r.right, b: r.bottom }; })).flat(), bo);
+const chong = (a, b) => a.x < b.r - 1 && b.x < a.r - 1 && a.y < b.b - 1 && b.y < a.b - 1;
+for (const [ten, may] of [['điện thoại', DIEN_THOAI], ['điện thoại nhỏ', DIEN_THOAI_NHO]])
+  await muc(`Bố cục (${ten}): giữa màn hình trống, chữ và nút không đè nhau`, async () => {
+    const pg = await mo({ may }); await pg.evaluate(() => { const s = ALPHA_REGION.scout; player.position.set(s.x + .6, 1, s.z + 2); for (let i = 0; i < 7; i++) showRewardPopup('fa-solid fa-gem', 'Nhặt được vật phẩm số ' + i); });
+    await pg.waitForFunction(() => !document.getElementById('interact-prompt').classList.contains('hidden'), null, { timeout: 30000 }); await khung(pg, 4);
+    const o = await hinh(pg, ['#quest-tracker', '#reward-popup-container', '#party-switch-temp [data-party-slot]', '#player-hp-bar', '#interact-prompt-btn', '#paimon-star-btn', '#hud-top-right button', '#joystick-container', '#cum-nut button', '#mobile-walk-toggle']);
+    const w = may.viewport.width, h = may.viewport.height, loi = [], giua = { q: 'vùng giữa', x: w * .42, y: h * .18, r: w * .52, b: h * .86 };
+    for (const e of o) { if (e.x < 0 || e.y < 0 || e.r > w + 1 || e.b > h + 1) loi.push(e.q + ' tràn màn hình'); if (chong(e, giua)) loi.push(e.q + ' lấn vùng giữa'); }
+    for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) { const a = o[i], b = o[j]; if (a.q === b.q && a.q === '#cum-nut button') continue; if (chong(a, b)) loi.push(`${a.q} đè ${b.q}`); }
+    can(o.filter(e => e.q.includes('party')).length === 4, 'Không đủ 4 ô đội hình'); can(!loi.length, [...new Set(loi)].join('; '));
+    can(await pg.evaluate(() => document.getElementById('reward-popup-container').children.length) <= 4, 'Thông báo nhặt đồ chồng quá 4 dòng'); sach(pg);
+  });
+
+await muc('Hội thoại trên điện thoại: ẩn HUD, chạm được lựa chọn', async () => {
+  const pg = await mo({ may: DIEN_THOAI_NHO }); await pg.evaluate(() => { openDialogue(WorldPoi.scout); for (let i = 0; i < 12 && !document.querySelector('.dialogue-choice-btn'); i++) advanceDialogue(); }); await pg.waitForTimeout(900);
+  const r = await pg.evaluate(() => { const c = [...document.querySelectorAll('.dialogue-choice-btn')].map(e => e.getBoundingClientRect()), t = document.getElementById('dialogue-speaker').getBoundingClientRect(); return { mo: ['mobile-controls', 'quest-tracker', 'hud-top-right', 'player-hp-bar'].filter(i => +getComputedStyle(document.getElementById(i)).opacity > .05), c: c.map(e => [e.left, e.top, e.right, e.bottom, e.height]), ten: t.top }; });
+  can(!r.mo.length, 'HUD còn hiện khi hội thoại: ' + r.mo); can(r.c.length >= 2, 'Không có lựa chọn'); for (const c of r.c) can(c[0] > 200 && c[2] <= 641 && c[1] >= 0 && c[3] <= r.ten + 1 && c[4] >= 40, 'Lựa chọn sai chỗ hoặc quá nhỏ: ' + c.map(Math.round));
+  const k = r.c[r.c.length - 1]; await pg.touchscreen.tap((k[0] + k[2]) / 2, (k[1] + k[3]) / 2); await pg.waitForFunction(() => !document.querySelector('.dialogue-choice-btn') || !isDialogueOpen, null, { timeout: 15000 });
+  await pg.evaluate(() => { if (isDialogueOpen) closeDialogue(); }); await pg.waitForTimeout(700); can(await pg.evaluate(() => +getComputedStyle(document.getElementById('mobile-controls')).opacity > .9), 'Hết hội thoại mà nút không hiện lại'); sach(pg);
+});
+
+await muc('Các trang vừa màn điện thoại nhỏ, không cắt chữ', async () => {
+  const pg = await mo({ may: DIEN_THOAI_NHO }); await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(600); const loi = [];
+  const soat = ten => pg.evaluate(ten => { const g = document.getElementById(ten === 'menu' ? 'menu-left-panel' : 'rpg-sub-window-panel'), l = []; const than = document.getElementById('sub-window-body');
+    for (const e of g.querySelectorAll('*')) { if (!e.offsetWidth || getComputedStyle(e).pointerEvents === 'none' && e.tagName === 'I') continue; const r = e.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1) l.push((e.id || e.className || e.tagName) + ' tràn ngang'); }
+    if (ten !== 'menu') { if (than.scrollWidth > than.clientWidth + 1) l.push('trang cuộn ngang'); const b = document.getElementById('sub-window-back-btn').getBoundingClientRect(); if (b.width < 40 || b.top < 0 || b.right > innerWidth) l.push('nút đóng nhỏ hoặc lệch'); const x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); if (!x || !x.closest('#sub-window-back-btn')) l.push('nút đóng bị che'); }
+    return l.slice(0, 3).map(t => ten + ': ' + t); }, ten);
+  loi.push(...await soat('menu')); for (const t of ['party', 'quests', 'inventory', 'character', 'comic', 'info', 'settings']) { await pg.evaluate(t => { openMenuSubSection(t); }, t); await pg.waitForTimeout(250); loi.push(...await soat(t)); }
+  await pg.evaluate(() => { openMenuSubSection('party'); }); await pg.waitForTimeout(250); const d = await pg.evaluate(() => { const c = document.querySelector('#menu-content-party .ps-roster .ps-card').getBoundingClientRect(), f = document.querySelector('#menu-content-party .ps-footer').getBoundingClientRect(); return { b: c.bottom, f: f.top, fb: f.bottom }; });
+  if (d.b > d.f + 1) loi.push('Đội hình: phải cuộn mới thấy hàng nhân vật đầu'); if (d.fb > 361) loi.push('Đội hình: hàng nút Áp dụng ra ngoài màn');
+  can(!loi.length, loi.join('; ')); sach(pg);
+});
+
+await muc('Trang Nhân vật: xem đủ 6 người, đóng lại trả đúng cảnh game', async () => {
+  const pg = await mo({ may: DIEN_THOAI }); await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(700);
+  const mau = async clip => { const b = (await pg.screenshot({ clip, type: 'png' })).toString('base64'); return pg.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = 12; c.height = 12; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 12, 12); return [...x.getImageData(0, 0, 12, 12).data]; }, b); };
+  const lech = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length, nen = { x: 600, y: 60, width: 240, height: 280 }, giua = { x: 340, y: 110, width: 90, height: 130 };
+  const truoc = await mau(nen); await pg.evaluate(() => { openMenuSubSection('character'); }); await pg.waitForTimeout(1200);
+  const ds = await pg.evaluate(() => Object.keys(CHARACTER_ROSTER)), thay = []; can(ds.length === 6, 'Danh sách nhân vật đổi: ' + ds.length);
+  for (const id of ds) { const t = await pg.evaluate(id => { document.querySelector(`[data-nv="${id}"]`).click(); return [document.getElementById('character-name').textContent, CHARACTER_ROSTER[id].name, document.querySelector(`[data-nv="${id}"]`).style.backgroundImage.length]; }, id); can(t[0] === t[1], `Chọn ${t[1]} nhưng hiện ${t[0]}`); can(t[2] > 800, t[1] + ' không có chân dung'); await pg.waitForTimeout(700); thay.push(await mau(giua)); }
+  for (let i = 1; i < thay.length; i++) can(lech(thay[i], thay[i - 1]) > 4, `Mô hình ${ds[i]} không hiện (giống ${ds[i - 1]})`);
+  const kn = await pg.evaluate(ds => { const l = []; document.querySelector('[data-the="ky_nang"]').click(); for (const id of ds) { document.querySelector(`[data-nv="${id}"]`).click(); for (const k of [CHARACTER_ROSTER[id].skillId, CHARACTER_ROSTER[id].burstId]) if (document.getElementById('gd-tt-nv').textContent.includes(k)) l.push(k); } return l; }, ds); can(!kn.length, 'Kỹ năng chưa có tên: ' + kn);
+  can(await pg.evaluate(() => Party.getActiveMember().id) === ds[0], 'Xem trang mà lại đổi nhân vật đang dùng');
+  await pg.evaluate(() => closeSubWindow()); await pg.waitForTimeout(900); const l = lech(truoc, await mau(nen)); can(l < 6, 'Đóng trang nhân vật mà cảnh phía sau không trở lại: lệch ' + l.toFixed(1));
+  await pg.evaluate(() => togglePauseMenu(false)); const a = await pg.evaluate(() => __khung); await pg.waitForFunction(a => __khung > a + 5, a, { timeout: 30000 }); sach(pg);
 });
 
 await muc('Độ nặng khi vẽ: không vượt ngưỡng', async () => {
