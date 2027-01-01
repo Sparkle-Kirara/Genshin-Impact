@@ -259,7 +259,7 @@ await muc('Vọng Phong: rơi thì được đưa về, đi bộ không ra khỏ
       await M.cho(4, () => false); if (!M.tren(id)) return 'rơi khỏi ' + id + ' nhưng bị đưa tới chỗ khác'; if (player.stats.hp < hp) return 'rơi khỏi đảo bị mất máu';
     }
     // Bấm Đánh giữa lúc lượn ngoài đảo = đâm xuống khoảng không; được đưa về rồi vẫn phải đánh tiếp được.
-    const d = M.dao('ben_dieu'); M.dat(d.safe[0], d.safe[1]); await M.cho(6, () => false); M.dat(-20, -60, 20); await M.doi(); activateGlider(); await M.doi(); handleAttackDown(); handleAttackUp();
+    const d = M.dao('ben_dieu'); M.dat(d.safe[0], d.safe[1]); await M.cho(6, () => false); M.dat(-20, -60, 20); await M.cho(20, () => !player.isGrounded); activateGlider(); await M.cho(20, () => player.isGliding && !player.isGrounded); handleAttackDown(); handleAttackUp();
     if (!await M.cho(20, () => player.isPlunging)) return 'bấm Đánh khi lượn mà không đâm xuống';
     await M.cho(60, () => player.position.y < 0); if (!await M.cho(120, () => player.isGrounded && player.position.y > 5)) return 'đâm xuống ngoài đảo mà không được đưa về';
     await M.cho(4, () => false); handleAttackDown(); handleAttackUp(); if (!await M.cho(10, () => player.attackState === 'windup' || player.attackState === 'active')) return 'đâm xuống ngoài đảo rồi kẹt, không đánh được nữa (' + player.attackState + ')';
