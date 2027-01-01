@@ -240,7 +240,9 @@ await muc('Vọng Phong: trên điện thoại chạm Nhảy hai lần là bay l
     const e = document.getElementById('mobile-jump-btn'), b = e.getBoundingClientRect(), doi = () => new Promise(ok => requestAnimationFrame(ok));
     const t = new Touch({ identifier: 7, target: e, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 });
     const cham = () => { e.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t] })); e.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t] })); };
-    cham(); await doi(); await doi(); cham(); await doi(); await doi();
+    // Chạm lần hai khi đã thật sự rời đất, không đếm cứng số khung: máy chậm thì mỗi khung tiến một quãng khác nhau.
+    const cao = () => player.position.y - player.height / 2 - getGroundYForPosition(player.position);
+    cham(); for (let i = 0; i < 40 && (player.isGrounded || cao() < 0.6); i++) await doi(); cham(); await doi(); await doi();
   });
   can(await pg.evaluate(() => player.isGliding), 'Chạm Nhảy hai lần trong cột gió mà cánh lượn không mở');
   await khung(pg, 35); const y = await pg.evaluate(() => player.position.y); can(y > 18, `Cột gió chỉ nâng tới ${y.toFixed(1)} m`); sach(pg); return `lên ${y.toFixed(0)} m`;
