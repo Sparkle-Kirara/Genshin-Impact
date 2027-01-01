@@ -29,11 +29,12 @@ Test: `CHI="HUD|Bố cục|Hội thoại|Các trang|Trang Nhân vật|Paimon" np
 ### Fixed
 
 - KI-341: lời nhắc không còn chữ "Nhấn F để" trên điện thoại. KI-302 đóng: trang Nhân vật đọc dữ liệu thật của mọi nhân vật.
+- Bấm Esc hai lần nhanh không còn làm menu biến mất trong khi game vẫn dừng. Chạm đúp "Quay lại game" không mở lại menu.
 
 ### Removed
 
 - Trang Kỹ năng cũ (hai mục tiếng Anh viết sẵn, chỉ nói về nhân vật đầu). Mục Kỹ năng nay mở thẻ Kỹ năng ở trang Nhân vật.
-- 8 ô khóa trong menu gom thành dòng "Sắp có". Nút thư và chụp ảnh ở dải trái (chưa làm gì) được bỏ.
+- Các ô và nút khóa trong menu (chưa làm gì, kể cả thư và chụp ảnh ở dải trái) gom thành dòng "Sắp có".
 
 ## Chưa phát hành — Vòng 1: vùng đất Vọng Phong
 
