@@ -594,6 +594,8 @@
                 createInteractables();
                 // Alpha M3: cột sáng bắt đầu encounter (Interactable) + HUD encounter — TRƯỚC applySaveData() để thế giới
                 // mặc định đầy đủ trước khi khôi phục save (cờ "đã nhận thưởng lần đầu" nằm trong module encounter).
+                // Vòng 1: đảo bay Vọng Phong dựng TRƯỚC encounter — cột sáng trên đảo cần mặt đảo có sẵn để đứng lên.
+                if (window.initSkyIsles) window.initSkyIsles();
                 if (window.initEncounters) window.initEncounters();
                 // Alpha M4/M6: điểm tham quan của vùng Alpha (tháp, bia đá, rương thế giới, NPC) + nhiệm vụ chính — dựng ở
                 // trạng thái mặc định TRƯỚC applySaveData() (save chỉ chỉnh lại: rương đã mở bị gỡ, tiến trình nhiệm vụ...).

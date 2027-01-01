@@ -389,10 +389,12 @@ function initTouchControls() {
         player.jumpRequested = true;
         if (!player.isGrounded && !player.isClimbing && !player.isSwimming) {
             const heightAboveGround = player.position.y - (player.height / 2) - getGroundYForPosition(player.position);
-            if (heightAboveGround > 2.6) {
+            // Vòng 1: trong cột gió, vừa rời đất là mở cánh được (bình thường phải chờ gần đỉnh cú nhảy).
+            const windLift = !!(window.isInWindColumn && window.isInWindColumn());
+            if (heightAboveGround > 2.6 || (windLift && heightAboveGround > 0.4)) {
                 if (player.isGliding) {
                     deactivateGlider();
-                } else if (player.velocity.y < 3.0 && !player.isPlunging) {
+                } else if ((player.velocity.y < 3.0 || windLift) && !player.isPlunging) {
                     activateGlider();
                 }
             }

@@ -44,6 +44,9 @@
 
     function nowSec() { return performance.now() / 1000; }
     function isNum(v, min, max) { return typeof v === 'number' && isFinite(v) && v >= min && v <= max; }
+    // Vòng 1: z trên đảo bay Vọng Phong (19) cũng hợp lệ.
+    function isWorldZ(v) { return isNum(v, -WORLD_LIMIT, WORLD_LIMIT) || (isNum(v, -142, -50) && !!window.SkyIsles); }
+    function clampWorldZ(v) { return isWorldZ(v) ? v : clampWorld(v); }
     function clampWorld(v) { return Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, v)); }
     function hDist(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return Math.sqrt(dx * dx + dz * dz); }
     function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -63,7 +66,7 @@
             if (!s || typeof s !== 'object') { warnings.push('spawns[' + i + '] not an object'); return; }
             if (!EF || !EF.getEnemyDefinition(s.enemyId)) { warnings.push('spawns[' + i + '].enemyId "' + s.enemyId + '" unknown'); return; }
             if (!isNum(s.x, -1e6, 1e6) || !isNum(s.z, -1e6, 1e6)) { warnings.push('spawns[' + i + '] position invalid'); return; }
-            def.spawns.push({ enemyId: s.enemyId, x: clampWorld(s.x), z: clampWorld(s.z) });
+            def.spawns.push({ enemyId: s.enemyId, x: clampWorld(s.x), z: clampWorldZ(s.z) });
         });
         if (def.spawns.length === 0) return { def: null, warnings: warnings, error: 'no_valid_spawns' };
         const a = (raw.arena && typeof raw.arena === 'object') ? raw.arena : {};
@@ -71,7 +74,7 @@
         const avgZ = def.spawns.reduce((t, s) => t + s.z, 0) / def.spawns.length;
         def.arena = {
             x: isNum(a.x, -WORLD_LIMIT, WORLD_LIMIT) ? a.x : avgX,
-            z: isNum(a.z, -WORLD_LIMIT, WORLD_LIMIT) ? a.z : avgZ,
+            z: isWorldZ(a.z) ? a.z : avgZ,
             leaveRadius: isNum(a.leaveRadius, 5, 90) ? a.leaveRadius : 24,
             leaveGrace: isNum(a.leaveGrace, 1, 60) ? a.leaveGrace : 6
         };
@@ -80,7 +83,7 @@
         ['x', 'z', 'leaveRadius', 'leaveGrace', 'fightRadius'].forEach(k => { if (a[k] !== undefined && a[k] !== def.arena[k]) warnings.push('arena.' + k + ' invalid'); });
         if (raw.beacon !== undefined) {
             const b = raw.beacon;
-            if (b && isNum(b.x, -WORLD_LIMIT, WORLD_LIMIT) && isNum(b.z, -WORLD_LIMIT, WORLD_LIMIT)) def.beacon = { x: b.x, z: b.z };
+            if (b && isNum(b.x, -WORLD_LIMIT, WORLD_LIMIT) && isWorldZ(b.z)) def.beacon = { x: b.x, z: b.z };
             else warnings.push('beacon invalid (không có cột sáng — chỉ khởi động qua EncounterSystem.start)');
         }
         if (raw.spawnInterval !== undefined) { if (isNum(raw.spawnInterval, 0, 5)) def.spawnInterval = raw.spawnInterval; else warnings.push('spawnInterval invalid'); }
@@ -367,7 +370,8 @@
     class EncounterBeacon extends Interactable {
         constructor(rt) {
             const b = rt.def.beacon;
-            const gy = (typeof getTerrainHeight === 'function') ? getTerrainHeight(b.x, b.z) : 0;
+            let gy = (typeof getTerrainHeight === 'function') ? getTerrainHeight(b.x, b.z) : 0;
+            if (gy <= (window.VOID_DEPTH_Y || -100) && window.getInitialGroundY) gy = window.getInitialGroundY(b.x, b.z, 0.4, 0.4);   // cột sáng trên đảo bay
             super(new THREE.Vector3(b.x, gy, b.z), '', BEACON_RADIUS);
             this.encounterId = rt.id;
             this.isEncounterBeacon = true;

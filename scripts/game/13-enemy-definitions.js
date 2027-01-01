@@ -160,5 +160,23 @@ window.ENCOUNTER_DEFINITIONS = {
             firstClear: [{ type: 'primogem', amount: 40 }, { type: 'exp', amount: 60 }],
             repeat: []
         }
+    },
+    // Vòng 1 — trận trên Đài Vọng Phong (đảo bay, 19-sky-isles.js). Đánh văng quái khỏi đảo cũng tính là hạ.
+    vong_phong_trial: {
+        name: 'Kẻ Chiếm Đài Gió',
+        beacon: { x: 6, z: -119.5 },
+        arena: { x: 6, z: -126, leaveRadius: 20, leaveGrace: 8, fightRadius: 8 },
+        spawnInterval: 0.4,
+        spawns: [
+            { enemyId: 'alpha_brawler', x: 1.5, z: -125 },
+            { enemyId: 'alpha_brawler', x: 10.5, z: -125 },
+            { enemyId: 'alpha_caster', x: 2, z: -131 },
+            { enemyId: 'alpha_crusher', x: 7, z: -130 }
+        ],
+        completion: 'defeat_all',
+        rewards: {
+            firstClear: [{ type: 'primogem', amount: 40 }, { type: 'exp', amount: 100 }],
+            repeat: []
+        }
     }
 };

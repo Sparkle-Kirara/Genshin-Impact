@@ -34,6 +34,8 @@
     const SPAWN_DURATION = 0.7;       // s — xuất hiện (chưa tấn công được)
     const DEATH_DURATION = 0.6;       // s — thu nhỏ/chìm rồi mới gỡ khỏi world
     const RETARGET_INTERVAL = 0.25;   // s — chọn lại mục tiêu 4 lần/giây (không mỗi frame)
+    // Vòng 1: quái trên đảo bay (z < -50) không bị kẹp về mép mặt đất.
+    function onSkyIsles(x, z) { return !!(window.SkyIsles && window.SkyIsles.contains(x, z)); }
     const WORLD_LIMIT = 45;           // ±m — cùng biên knockback của quái cũ (mặt đất 100×100)
     const HP_BAR_NEARBY = 14;         // m — hiện thanh máu khi người chơi ở gần
     const MAX_ENEMY_PROJECTILES = 24;
@@ -609,7 +611,7 @@
             dx /= d; dz /= d;
             const nx = this.position.x + dx, nz = this.position.z + dz;
             const homeD = Math.hypot(nx - this.home.x, nz - this.home.z);
-            if (homeD > this.moveRadius - 2 || Math.abs(nx) > WORLD_LIMIT - 1 || Math.abs(nz) > WORLD_LIMIT - 1) {
+            if (homeD > this.moveRadius - 2 || Math.abs(nx) > WORLD_LIMIT - 1 || (Math.abs(nz) > WORLD_LIMIT - 1 && !onSkyIsles(nx, nz))) {
                 const sx = -dz * this.strafeSign, sz = dx * this.strafeSign;
                 this.desiredVel.set(sx * speed, 0, sz * speed);
             } else {
@@ -742,7 +744,7 @@
             this.mesh.position.copy(this.position);
             if (window.resolveStaticCollisions) window.resolveStaticCollisions(this, this.width, this.height, this.depth, dt);
             this.position.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, this.position.x));
-            this.position.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, this.position.z));
+            if (!onSkyIsles(this.home.x, this.home.z)) this.position.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, this.position.z));
             if (this.position.y < -50) { this.position.set(this.home.x, 0, this.home.z); this.alignToGround(); }
             this.mesh.position.copy(this.position);
             this.mesh.rotation.y = this.facing;
@@ -1268,7 +1270,7 @@
         if (!def) { console.warn('[EnemyFramework] không có định nghĩa quái hợp lệ:', defId); return null; }
         if (typeof x !== 'number' || !isFinite(x) || typeof z !== 'number' || !isFinite(z)) { console.warn('[EnemyFramework] vị trí spawn không hợp lệ:', x, z); return null; }
         x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, x));
-        z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, z));
+        if (!onSkyIsles(x, z)) z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, z));
         const enemy = new FieldEnemy(def, x, z, opts);
         window.enemies.push(enemy);
         return enemy;

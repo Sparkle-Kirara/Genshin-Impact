@@ -212,7 +212,8 @@ window.closeBurstStateIfPending = closeBurstStateIfPending;
                 }
                 else if (!player.isDashing) {
                     if (player.isGliding) {
-                        player.velocity.y = -1.35; 
+                        // Vòng 1: trong cột gió (19-sky-isles.js) thì được nâng lên; ngoài cột vẫn rơi đều -1.35 như cũ.
+                        player.velocity.y = window.getGlideVerticalSpeed ? window.getGlideVerticalSpeed(player, dt) : -1.35;
                     } else if (player.isPlunging) {
                         player.velocity.y -= 45.0 * dt; 
                         if (player.velocity.y < -45) player.velocity.y = -45;

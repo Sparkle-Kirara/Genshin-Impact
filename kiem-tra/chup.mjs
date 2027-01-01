@@ -14,6 +14,11 @@ export async function chupGame(tb, goc = GOC) {
   for (const [ten, x, z] of [['Tháp Canh Cổ', 5, -24], ['Rừng Tây', -20, -22], ['Hồ Gương', -24, 30], ['Bãi Đá Thử Thách', -5, -5]]) {
     await pg.evaluate(([x, z]) => { player.position.set(x, getTerrainHeight(x, z) + player.height / 2 + .1, z); player.velocity.set(0, 0, 0); }, [x, z]); await khung(pg, 25); await chup(pg, ten);
   }
+  if (await pg.evaluate(() => !!window.SkyIsles)) for (const [ten, x, z, th, ph] of [['Cổng Gió', 6, -41.2, .9, .3], ['Bến Diều', 9, -62.5, .5, .4], ['Đảo Mạch Nước', -15.5, -80, .9, .4], ['Đảo Lò Gốm', 29, -78, -.6, .4], ['Đảo Cột Sét', 9.5, -96.5, .5, .35], ['Đài Vọng Phong', 6, -116, 0, .35]]) {
+    await pg.evaluate(([x, z, th, ph]) => { player.position.set(x, getInitialGroundY(x, z, .4, .4) + player.height / 2 + .05, z); player.velocity.set(0, 0, 0); cameraState.targetTheta = cameraState.currentTheta = th; cameraState.targetPhi = cameraState.currentPhi = ph; cameraState.targetDistance = 11; cameraState.currentFocus.copy(player.position); }, [x, z, th, ph]);
+    await khung(pg, 18); await chup(pg, 'Vọng Phong: ' + ten);
+  }
+  await pg.evaluate(() => { cameraState.targetTheta = cameraState.currentTheta = Math.PI / 4; cameraState.targetPhi = cameraState.currentPhi = Math.PI / 6; cameraState.targetDistance = 9; });
   await pg.evaluate(() => { player.position.set(0, getTerrainHeight(0, 2) + player.height / 2, 2); });
   for (const doi of [['traveler_hydro', 'archer_test', 'polearm_test', 'anemo_sword'], ['claymore_counter', 'catalyst_electro']]) {
     await pg.evaluate(ids => Party.commit(ids), doi);

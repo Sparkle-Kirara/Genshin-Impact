@@ -10,6 +10,7 @@
 //      world:discovered   { id, name }      lần ĐẦU vào vùng khám phá (1 lần mãi mãi, có lưu)
 //      world:interacted   { id }            tương tác xong 1 vật thể thế giới (vd đọc xong bia đá) — mỗi lần
 //      world:chestOpened  { id }            mở rương thế giới (1 lần mãi mãi)
+//      world:activated    { id }            thắp đèn gió / nhặt vụn gió / dọn đài (1 lần mãi mãi) — phát từ 19-sky-isles
 //      encounter:started / encounter:completed / encounter:failed   { id, runId, ... } — phát từ 15-encounter
 //      quest:accepted / quest:objectiveCompleted / quest:completed / quest:rewarded — phát từ 18-story-quest
 //
@@ -103,6 +104,7 @@
             });
             if (dropped) console.warn('[WorldState] bỏ qua', dropped, 'id thế giới không hợp lệ trong save.');
             if (window.WorldPoi && window.WorldPoi.syncFromState) window.WorldPoi.syncFromState();
+            if (window.SkyIsles) window.SkyIsles.syncFromState();
             return dropped;
         },
         knownIds(category) { return knownIds[category] ? Array.from(knownIds[category]) : []; },
@@ -163,8 +165,10 @@
         let clamped = false;
         if (p.position.x > L) { p.position.x = L; if (p.velocity.x > 0) p.velocity.x = 0; clamped = true; }
         else if (p.position.x < -L) { p.position.x = -L; if (p.velocity.x < 0) p.velocity.x = 0; clamped = true; }
+        // Vòng 1: mép Nam mở ra vùng trời Vọng Phong — bay qua được, đi bộ ra vẫn bị chặn (19-sky-isles.js quyết định).
+        const southOpen = !!(window.SkyIsles && window.SkyIsles.handleSouthEdge(p, L));
         if (p.position.z > L) { p.position.z = L; if (p.velocity.z > 0) p.velocity.z = 0; clamped = true; }
-        else if (p.position.z < -L) { p.position.z = -L; if (p.velocity.z < 0) p.velocity.z = 0; clamped = true; }
+        else if (p.position.z < -L && !southOpen) { p.position.z = -L; if (p.velocity.z < 0) p.velocity.z = 0; clamped = true; }
         if (clamped && edgeHintCooldown <= 0) {
             edgeHintCooldown = 5.0;
             if (window.showRewardPopup) window.showRewardPopup('fa-solid fa-mountain text-stone-300', 'Phía trước là vực sâu — hãy quay lại.');
@@ -179,6 +183,7 @@
         if (edgeHintCooldown > 0) edgeHintCooldown -= dt;
         updateZones(dt);
         if (window.WorldPoi && window.WorldPoi.update) window.WorldPoi.update(dt);
+        if (window.SkyIsles) window.SkyIsles.update(dt);
         if (window.StoryQuest && window.StoryQuest.update) window.StoryQuest.update(dt);
     };
 })();
