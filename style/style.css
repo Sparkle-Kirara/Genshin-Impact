@@ -1013,3 +1013,7 @@ body, html {
            tượng giọt nước) vẫn chạy mỗi khung hình trong lúc chơi -> 1 lần tính lại style mỗi khung. Tạm dừng chúng khi menu
            và cửa sổ con đang đóng; mở menu là chạy tiếp như cũ. */
         #game-menu.opacity-0 *, #rpg-sub-window.opacity-0 * { animation-play-state: paused; }
+
+/* Vòng 1 — Vọng Phong: nền trời sáng làm nút viền trắng khó thấy -> thêm nền tối nhẹ khi ở trên đảo bay (19-sky-isles.js gắn lớp). */
+body.in-sky-isles #mobile-attack-btn, body.in-sky-isles #mobile-burst-btn, body.in-sky-isles #mobile-skill-btn,
+body.in-sky-isles #mobile-dash-btn, body.in-sky-isles #mobile-jump-btn, body.in-sky-isles #mobile-walk-toggle { background-color: rgba(15, 23, 42, 0.5) !important; }

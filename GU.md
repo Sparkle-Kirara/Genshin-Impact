@@ -9,6 +9,8 @@
 - Combo chỉ dựa vào nhịp bấm, không phụ thuộc có đánh trúng hay không. Đòn 1, bấm trong Combo Window thì ra đòn 2, không lặp lại đòn 1.
 - Mọi con số nằm trong bảng cấu hình có tên (`STAMINA_CONFIG`, `COMBAT_FEEL_CONFIG`...).
 - Code nhiều chú thích tiếng Việt.
+- Vòng 1: "mình muốn bắt đầu một ý tưởng lớn, cập nhật mới với lần quay trở lại này". Trong 4 hướng (phản ứng nguyên tố, boss thế giới, vùng đất mới, Cầu Nguyện) chọn **vùng đất mới**, và chọn "làm luôn phần đầu chơi được" thay vì duyệt thiết kế trước.
+- Giao diện: gọn, trên điện thoại phải nhìn được màn hình đầy đủ. Học cách sắp xếp bố cục của Genshin, không cần chép y nguyên.
 
 ## 2. Đã nói rõ là không thích hoặc đã bỏ
 - Vừa cân bằng số liệu vừa sửa kiến trúc trong cùng một vòng.
@@ -19,4 +21,5 @@
 ## 3. Phỏng đoán, chưa được xác nhận
 Dùng để chấm điểm, không dùng để loại ý tưởng.
 - Có lẽ quan tâm cảm giác đánh (phản ứng khi trúng đòn, hất tung, lực đẩy) hơn là thêm menu.
+- Có lẽ không thích phải chờ lâu giữa các vòng ("đợi tới CN đối với mình vẫn khá lâu").
 - Có lẽ thích thấy kết quả ngay ở lần thử đầu (gu ở dự án Skyloom).

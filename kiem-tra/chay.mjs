@@ -192,6 +192,145 @@ await muc('Save hỏng và save của bản mới hơn: không sập, không b�
   can(await p2.evaluate(k => localStorage.getItem(k), KHOA_LUU) === moi, 'Save của bản mới hơn bị ghi đè'); sach(p2);
 });
 
+// ---------- Vọng Phong (vòng 1). Người máy chơi bằng đúng phím bấm: W để đi/lượn, Space để nhảy và mở cánh, F để tương tác.
+const nguoiMay = pg => pg.evaluate(() => {
+  const doi = () => new Promise(ok => requestAnimationFrame(ok)), phim = (type, key, code) => window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true }));
+  const cho = async (n, dk) => { for (let k = 0; k < n; k++) { if (dk()) return true; await doi(); } return !!dk(); };
+  const nhin = (x, z) => { cameraState.targetTheta = cameraState.currentTheta = Math.atan2(player.position.x - x, player.position.z - z); cameraState.currentFocus.copy(player.position); };
+  const nhay = async () => { phim('keydown', ' ', 'Space'); await doi(); phim('keyup', ' ', 'Space'); await doi(); };
+  const dat = (x, z, y) => { player.position.set(x, (y === undefined ? getInitialGroundY(x, z, .4, .4) : y) + player.height / 2 + .05, z); player.velocity.set(0, 0, 0); player.inputVelocity.set(0, 0, 0); player.fallStartY = player.position.y; if (player.isGliding) deactivateGlider(); };
+  const dao = id => SKY_ISLES_CONFIG.isles.find(i => i.id === id), tren = id => player.isGrounded && Math.hypot(player.position.x - dao(id).x, player.position.z - dao(id).z) < dao(id).r + .7 && Math.abs(player.position.y - player.height / 2 - dao(id).top) < .5;
+  // Đứng vào cột gió, nhảy, mở cánh, bay lên tới đỉnh rồi lượn thẳng tới đích. Trả về '' nếu đáp được.
+  const bay = async (cot, toi) => {
+    const o = SkyIsles.winds.find(w => w.def.id === cot); dat(o.def.x, o.def.z); player.stamina = player.maxStamina; let k = 0; await cho(20, () => player.isGrounded && ++k > 3);
+    for (let n = 0; n < 6 && !player.isGliding; n++) await nhay(); if (!player.isGliding) return 'không mở được cánh lượn trong ' + cot;
+    if (!await cho(140, () => player.position.y > o.top - 1.5)) return `${cot} chỉ nâng tới ${player.position.y.toFixed(1)}/${o.top.toFixed(1)}`;
+    const d = toi === 'dat_lien' ? { x: 16, z: -43 } : dao(toi), xong = () => toi === 'dat_lien' ? player.isGrounded && player.position.z > -50 : tren(toi);
+    phim('keydown', 'w', 'KeyW');
+    // Tới trên đảo thì thả W, để cánh lượn hạ dần như người chơi; trôi ra mép thì bay lại vào giữa.
+    let giu = true;
+    await cho(420, () => { const xa = Math.hypot(player.position.x - d.x, player.position.z - d.z), can = xa > (d.r || 2) * .45; nhin(d.x, d.z); if (can !== giu) { phim(can ? 'keydown' : 'keyup', 'w', 'KeyW'); giu = can; } return player.isGrounded; }); await cho(10, xong);
+    phim('keyup', 'w', 'KeyW'); return xong() ? '' : `từ ${cot} không đáp được xuống ${toi} (x ${player.position.x.toFixed(1)}, y ${player.position.y.toFixed(1)}, z ${player.position.z.toFixed(1)})`;
+  };
+  const sang = async id => { await cho(90, () => { if (Party.getActiveMember().id === id) return true; switchToCharacter(Party.getIds().indexOf(id)); return false; }); return Party.getActiveMember().id === id; };
+  const danh = async (t, n, cach) => { const k = cach || 1.6; dat(t.fixed.x, t.fixed.z + k, t.fixed.y - t.height / 2); await cho(n, () => { nhin(t.fixed.x, t.fixed.z); if (t.lit) return true; if (player.attackState === 'idle') { player.mesh.rotation.y = Math.PI; handleAttackDown(); handleAttackUp(); } return false; }); return t.lit; };
+  const den = id => SkyIsles.totems.filter(t => t.puzzle.id === id);
+  const bam = async () => { phim('keydown', 'f', 'KeyF'); await doi(); phim('keyup', 'f', 'KeyF'); await doi(); };
+  window.__may = { doi, cho, nhin, nhay, dat, dao, tren, bay, sang, danh, den, bam, phim };
+});
+
+await muc('Vọng Phong: bay được tới đủ 5 đảo và quay về', async () => {
+  const pg = await mo({ may: MAY_TINH }); await choTrong(pg); await nguoiMay(pg);
+  const r = await pg.evaluate(async () => {
+    const M = __may;
+    for (const [a, b] of [['cong_gio', 'ben_dieu'], ['gio_lon', 'mach_nuoc'], ['gio_lon', 'lo_gom'], ['gio_lon', 'cot_set'], ['gio_mach_nuoc', 'ben_dieu'], ['gio_lon', 'dat_lien']]) { const l = await M.bay(a, b); if (l) return l; }
+    if (!await M.bay('gio_lon', 'dai_vong_phong')) return 'chưa thắp đèn mà đã lên được Đài Vọng Phong';
+    M.dat(6, -64); SkyIsles.lampIds().forEach(id => WorldState.activate(id)); SkyIsles.syncFromState(); await M.cho(60, () => SkyIsles.winds.find(w => w.def.id === 'gio_lon').top > 48.5);
+    const l = await M.bay('gio_lon', 'dai_vong_phong'); if (l) return l;
+    const thieu = ['cong_gio', ...SKY_ISLES_CONFIG.isles.map(i => i.id)].filter(id => !WorldState.isDiscovered(id)); return thieu.length ? 'chưa ghi khám phá: ' + thieu : '';
+  });
+  can(!r, r); sach(pg);
+});
+
+await muc('Vọng Phong: trên điện thoại chạm Nhảy hai lần là bay lên', async () => {
+  const pg = await mo(); await choTrong(pg); await pg.evaluate(() => { player.position.set(6, getTerrainHeight(6, -44) + player.height / 2, -44); player.velocity.set(0, 0, 0); });
+  // Gửi sự kiện chạm ngay trong trang: chạm qua trình điều khiển trễ cả giây trên máy không GPU, lâu hơn cả cú nhảy.
+  await khung(pg, 5);
+  await pg.evaluate(async () => {
+    const e = document.getElementById('mobile-jump-btn'), b = e.getBoundingClientRect(), doi = () => new Promise(ok => requestAnimationFrame(ok));
+    const t = new Touch({ identifier: 7, target: e, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 });
+    const cham = () => { e.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t] })); e.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t] })); };
+    // Chạm lần hai khi đã thật sự rời đất, không đếm cứng số khung: máy chậm thì mỗi khung tiến một quãng khác nhau.
+    const cao = () => player.position.y - player.height / 2 - getGroundYForPosition(player.position);
+    cham(); for (let i = 0; i < 40 && (player.isGrounded || cao() < 0.6); i++) await doi(); cham(); await doi(); await doi();
+  });
+  can(await pg.evaluate(() => player.isGliding), 'Chạm Nhảy hai lần trong cột gió mà cánh lượn không mở');
+  // Chờ tới độ cao cần đạt thay vì đếm cứng số khung. Cột gió hỏng thì không bao giờ tới, vẫn bị bắt.
+  await pg.waitForFunction(() => player.position.y > 18, null, { timeout: 45000 }).catch(() => {}); const y = await pg.evaluate(() => player.position.y); can(y > 18, `Cột gió chỉ nâng tới ${y.toFixed(1)} m`); sach(pg); return `lên ${y.toFixed(0)} m`;
+});
+
+await muc('Vọng Phong: rơi thì được đưa về, đi bộ không ra khỏi mép đất', async () => {
+  const pg = await mo({ may: MAY_TINH }); await choTrong(pg); await nguoiMay(pg);
+  const r = await pg.evaluate(async () => {
+    const M = __may; M.dat(-15, -45); M.phim('keydown', 'w', 'KeyW'); await M.cho(40, () => { M.nhin(-15, -90); return player.position.z < -47.6; }); M.phim('keyup', 'w', 'KeyW');
+    if (player.position.z < -47.1) return 'đi bộ ra khỏi mép đất được (z ' + player.position.z.toFixed(1) + ')';
+    for (const id of ['mach_nuoc', 'dai_vong_phong']) {
+      const d = M.dao(id); M.dat(d.safe[0], d.safe[1]); await M.cho(6, () => false); const hp = player.stats.hp; M.dat(-40, -110, d.top);
+      await M.cho(60, () => player.position.y < 0); if (!await M.cho(120, () => player.isGrounded && player.position.y > 5)) return 'rơi khỏi ' + id + ' mà không được đưa về (y ' + player.position.y.toFixed(0) + ')';
+      await M.cho(4, () => false); if (!M.tren(id)) return 'rơi khỏi ' + id + ' nhưng bị đưa tới chỗ khác'; if (player.stats.hp < hp) return 'rơi khỏi đảo bị mất máu';
+    }
+    // Bấm Đánh giữa lúc lượn ngoài đảo = đâm xuống khoảng không; được đưa về rồi vẫn phải đánh tiếp được.
+    const d = M.dao('ben_dieu'); M.dat(d.safe[0], d.safe[1]); await M.cho(6, () => false); M.dat(-20, -60, 20); await M.cho(20, () => !player.isGrounded); activateGlider(); await M.cho(20, () => player.isGliding && !player.isGrounded); handleAttackDown(); handleAttackUp();
+    if (!await M.cho(20, () => player.isPlunging)) return 'bấm Đánh khi lượn mà không đâm xuống';
+    await M.cho(60, () => player.position.y < 0); if (!await M.cho(120, () => player.isGrounded && player.position.y > 5)) return 'đâm xuống ngoài đảo mà không được đưa về';
+    await M.cho(4, () => false); handleAttackDown(); handleAttackUp(); if (!await M.cho(10, () => player.attackState === 'windup' || player.attackState === 'active')) return 'đâm xuống ngoài đảo rồi kẹt, không đánh được nữa (' + player.attackState + ')';
+    return '';
+  });
+  can(!r, r); sach(pg);
+});
+
+await muc('Vọng Phong: đèn gió chỉ cháy bằng đúng nguyên tố, ba lò phải cùng cháy', async () => {
+  const pg = await mo({ may: MAY_TINH }); await choTrong(pg); await nguoiMay(pg);
+  const r = await pg.evaluate(async () => {
+    const M = __may, WS = WorldState, [thuy] = M.den('lamp_hydro'), lo = M.den('lamp_pyro'), [loi] = M.den('lamp_electro');
+    Party.commit(['traveler_hydro', 'archer_test', 'polearm_test', 'claymore_counter']); await M.cho(5, () => false);
+    await M.sang('claymore_counter'); if (await M.danh(thuy, 45)) return 'đòn không nguyên tố vẫn thắp được đèn Thủy';
+    await M.sang('archer_test'); if (await M.danh(thuy, 45)) return 'đòn Hỏa thắp được đèn Thủy';
+    await M.sang('traveler_hydro'); if (!await M.danh(thuy, 60) || !WS.isActivated('lamp_hydro')) return 'đòn Thủy không thắp được đèn Thủy';
+    await M.sang('archer_test'); if (!await M.danh(lo[0], 70, 3)) return 'tên Hỏa không thắp được lò';
+    if (WS.isActivated('lamp_pyro')) return 'mới cháy một lò đã tính xong';
+    if (!await M.cho(190, () => !lo[0].lit)) return 'lò không tắt sau khi hết giờ';
+    for (const t of lo) if (!await M.danh(t, 70, 3)) return 'không thắp được lò thứ ' + (lo.indexOf(t) + 1);
+    if (!WS.isActivated('lamp_pyro')) return 'ba lò cùng cháy mà đèn Hỏa chưa xong';
+    await M.sang('polearm_test'); M.dat(loi.fixed.x, loi.fixed.z + 2.6, M.dao('cot_set').top); await M.cho(40, () => { M.nhin(loi.fixed.x, loi.fixed.z); if (player.attackState === 'idle') { handleAttackDown(); handleAttackUp(); } return loi.lit; });
+    loi.takeDamage(1, new THREE.Vector3(0, 0, 1), false, withDamageSource(null, getActiveCharacterData()));   // đòn vùng / tầm xa từ dưới lên
+    if (loi.lit) return 'đứng dưới chân cột vẫn thắp được đèn Lôi';
+    // Leo lên đỉnh cột bằng phím W rồi mới đánh.
+    // Máy không GPU chạy rất ít khung/giây nên đôi khi hụt tay ở mép trên: cho thử lại như người chơi.
+    const dinh = M.dao('cot_set').top + 6; let len = false;
+    for (let n = 0; n < 3 && !len; n++) {
+      M.dat(loi.fixed.x - 1.1, loi.fixed.z + 2.5); player.stamina = player.maxStamina; M.phim('keydown', 'w', 'KeyW');
+      len = await M.cho(45, () => { M.nhin(player.position.x, loi.fixed.z - 5); return player.isGrounded && player.position.y > dinh; }); M.phim('keyup', 'w', 'KeyW');
+    }
+    if (!len) return 'không leo được lên đỉnh cột sét (y ' + player.position.y.toFixed(1) + ')';
+    if (!await M.danh(loi, 60, 1.2) || !WS.isActivated('lamp_electro')) return 'đòn Lôi không thắp được đèn Lôi';
+    // Rương mở đúng một lần
+    const c = SKY_ISLES_CONFIG.chests[0], ch = SkyIsles.chests[c.id]; M.dat(ch.position.x, ch.position.z + 1.3); if (!await M.cho(60, () => ch.state === 'unlocked')) return 'đèn đã cháy mà rương chưa mở khoá';
+    const a = player.primogem; await M.cho(10, () => { M.bam(); return ch.isOpened; }); await M.cho(4, () => false); const b = player.primogem; ch.onInteract(); return b - a === c.rewards[0].amount && player.primogem === b ? '' : `rương cho ${b - a} nguyên thạch`;
+  });
+  can(!r, r); sach(pg);
+});
+
+await muc('Vọng Phong: nhiệm vụ Gió Gọi Cánh Diều từ đầu tới cuối, tải lại còn nguyên', async () => {
+  const pg = await mo({ may: MAY_TINH }); await choTrong(pg); await nguoiMay(pg);
+  const r = await pg.evaluate(async () => {
+    const M = __may, Q = 'vong_phong_kites', buoc = () => (StoryQuest.currentObjective(Q) || {}).id, npc = SkyIsles.npc, chon = a => npc.onDialogueAction(a);
+    if (StoryQuest.getTrackerEntries().some(e => e.id === Q)) return 'nhiệm vụ 2 hiện ra khi chưa xong nhiệm vụ 1';
+    M.dat(npc.position.x + 1.2, npc.position.z + 1.2); if (!await M.cho(20, () => { M.bam(); return window.isDialogueOpen; })) return 'không nói chuyện được với Mộc Diên';
+    if (npc.getDialogueState() !== 'offer') return 'Mộc Diên không đưa nhiệm vụ'; chon('quest_accept'); if (buoc() !== 'light_lamps') return 'nhận nhiệm vụ nhưng bước đầu sai: ' + buoc();
+    const ids = SkyIsles.lampIds(), thap = id => M.den(id).forEach(t => t.takeDamage(1, new THREE.Vector3(0, 0, 1), false, withDamageSource(null, Object.values(CHARACTER_ROSTER).find(c => c.element === t.puzzle.element))));
+    const cot = M.dao('cot_set'); M.dat(M.den('lamp_electro')[0].fixed.x, M.den('lamp_electro')[0].fixed.z + 1.3);
+    thap(ids[0]); thap(ids[1]); if (buoc() !== 'light_lamps') return 'mới 2 đèn đã qua bước'; if (!/2\/3/.test(StoryQuest.getTrackerEntries().find(e => e.id === Q).line)) return 'tracker không đếm 2/3';
+    thap(ids[2]); if (buoc() !== 'reach_terrace') return 'đủ 3 đèn mà không qua bước 1';
+    M.dat(6, -117); if (!await M.cho(40, () => buoc() === 'clear_terrace')) return 'lên đài mà không qua bước 2';
+    if (!await M.cho(40, () => { M.bam(); return EncounterSystem.getState('vong_phong_trial') !== 'inactive'; })) return 'không kích hoạt được trận trên đài';
+    await M.cho(80, () => EncounterSystem.getState('vong_phong_trial') === 'active'); const song = EnemyFramework.liveEnemies.filter(e => e.alive); if (song.length !== 4) return 'trận có ' + song.length + ' quái, đúng phải là 4';
+    if (song.some(e => Math.abs(e.position.y - M.dao('dai_vong_phong').top) > 4)) return 'quái không đứng trên mặt đài';
+    const vang = song[0]; vang.position.set(6, 32, -141); const so = window.spawnDamageNumber; let to = 0; window.spawnDamageNumber = function (p, n) { to = Math.max(to, n); return so.apply(this, arguments); };
+    if (!await M.cho(60, () => !vang.alive)) return 'quái văng khỏi đảo mà không bị hạ'; window.spawnDamageNumber = so; if (to > 1e5) return 'quái văng khỏi đảo làm hiện số sát thương ' + to;
+    await M.cho(200, () => { EnemyFramework.liveEnemies.forEach(e => { if (e.alive) e.takeDamage(1e6, new THREE.Vector3(0, 0, 1), false, null); }); return buoc() === 'report_kites'; }); if (buoc() !== 'report_kites') return 'thắng trận mà không qua bước 3';
+    chon('quest_report'); if (StoryQuest.getState(Q).status !== 'completed') return 'báo tin mà chưa hoàn thành'; const a = player.primogem; chon('quest_claim'); const b = player.primogem; chon('quest_claim');
+    if (b - a !== 100 || player.primogem !== b) return `thưởng sai: ${b - a}, lần hai ${player.primogem - b}`;
+    const v = SkyIsles.shards[0]; M.dat(v.group.position.x, v.group.position.z, v.group.position.y - 1); await M.cho(10, () => v.taken); if (!v.taken) return 'chạm Vụn Gió mà không nhặt được';
+    M.dat(6, -117); window.skipOpeningEnabled = true; await M.cho(5, () => false); saveGameNow(); return '';
+  });
+  can(!r, r); sach(pg);
+  await pg.evaluate(() => { const k = 'genshinFanGame_saveData_v1', s = JSON.parse(localStorage.getItem(k)); s.settings.skipOpening = true; window.skipOpeningEnabled = true; });
+  await khung(pg, 2); await pg.evaluate(() => saveGameNow()); await pg.reload(); await choVaoGame(pg); await khung(pg, 8);
+  const s = await pg.evaluate(() => ({ z: Math.round(player.position.z), y: Math.round(player.position.y), den: SkyIsles.lampIds().every(id => WorldState.isActivated(id)), q: StoryQuest.getState('vong_phong_kites').status, vun: SkyIsles.shards[0].taken, tot: enemies.filter(e => e.isElementTotem).length, gio: Math.round(SkyIsles.winds.find(w => w.def.id === 'gio_lon').top) }));
+  can(s.z === -117 && s.y === 35, `Tải lại sai chỗ đứng: y ${s.y}, z ${s.z}`); can(s.den && s.q === 'rewarded' && s.vun && s.tot === 0 && s.gio > 31, 'Tải lại mất tiến trình: ' + JSON.stringify(s)); sach(pg);
+});
+
 for (const [ten, may] of [['844×390', DIEN_THOAI], ['640×360', DIEN_THOAI_NHO]])
   await muc(`HUD điện thoại ${ten}: nút đủ to, không chồng, không ra ngoài`, async () => {
     const pg = await mo({ may }); await khung(pg, 5);

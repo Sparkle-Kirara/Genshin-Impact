@@ -4,10 +4,10 @@
 ```
 npm ci
 npm run cai-trinh-duyet     # lần đầu
-npm test                    # khoảng 5 phút, phải đạt toàn bộ 12 mục
-npm run so-sanh             # khoảng 3 phút, ảnh trước/sau: bao-cao/truoc-sau.png
+npm test                    # khoảng 9 phút, phải đạt toàn bộ 17 mục
+npm run so-sanh             # khoảng 4 phút, ảnh trước/sau: bao-cao/truoc-sau.png
 ```
-`npm test` mở game trong trình duyệt thật và kiểm tra: file và cú pháp, đường vào game của người chơi mới, joystick và đổi nhân vật hai ngón, combo của 6 nhân vật, sát thương của đòn thường, Skill, Burst, nhiệm vụ chính, lưu và tải lại, save hỏng, bố cục nút trên điện thoại, Paimon Menu, độ nặng khi vẽ.
+`npm test` mở game trong trình duyệt thật và kiểm tra: file và cú pháp, đường vào game của người chơi mới, joystick và đổi nhân vật hai ngón, combo của 6 nhân vật, sát thương của đòn thường, Skill, Burst, nhiệm vụ chính, lưu và tải lại, save hỏng, bố cục nút trên điện thoại, Paimon Menu, độ nặng khi vẽ, vùng Vọng Phong (bay, rơi, đèn gió, nhiệm vụ).
 
 Chạy riêng một phần: `CHI="Combo|Save" npm test`
 

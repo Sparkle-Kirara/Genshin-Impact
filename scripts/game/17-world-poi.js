@@ -283,6 +283,8 @@
 
     // ------------------------------------------------------------------ API
     function getAnchor(id) {
+        const sky = window.SkyIsles && window.SkyIsles.ready ? window.SkyIsles.getAnchor(id) : null;   // điểm ở Vọng Phong (19)
+        if (sky) return sky;
         const r = ALPHA_REGION;
         if (id === r.scout.id && built.scout) return { x: built.scout.position.x, y: built.scout.position.y + 2.35, z: built.scout.position.z };
         if (id === r.tower.id) return { x: r.tower.x, y: built.towerTopY + 2.6, z: r.tower.z };

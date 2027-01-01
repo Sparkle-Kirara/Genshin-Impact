@@ -6,6 +6,7 @@
 //   reach      world:enter { id: zone }            (16-world-state — vùng quanh Tháp Canh)
 //   interact   world:interacted { id: target }     (17-world-poi — đọc xong bia đá)
 //   encounter  encounter:completed { id }          (15-encounter — thắng lượt Thử Thách Alpha)
+//   activate   world:activated { id } — xong khi ĐỦ mọi id trong `targets` đã kích hoạt, thứ tự tuỳ ý (19-sky-isles)
 //   talk       lựa chọn 'Báo cáo' trong hội thoại với NPC giao nhiệm vụ (qua handleNpcAction)
 // Chỉ mục tiêu ĐANG hoạt động mới nghe sự kiện -> mục tiêu tương lai không thể hoàn thành trước; sự kiện lặp lại
 // (đọc bia 2 lần, thắng encounter 2 lần) không cộng thêm gì vì chỉ số mục tiêu đã sang mục khác.
@@ -24,6 +25,7 @@
             title: 'Ngọn Lửa Tháp Canh',
             giver: 'scout_arin',
             giverName: 'Trinh sát Arin',
+            giverPlace: 'ở cửa Nam khu cắm trại',
             summary: 'Tinh thể trên Tháp Canh Cổ ở rìa Rừng Tây chập chờn từ đêm qua. Trinh sát Arin nhờ bạn tới xem và dẹp lũ quái đang tụ lại gần khu cắm trại.',
             objectives: [
                 { id: 'reach_tower', type: 'reach', zone: 'watchtower', anchor: 'watchtower',
@@ -40,12 +42,39 @@
                 { type: 'exp', amount: 80 },
                 { type: 'material', itemId: 'apple', amount: 3 }
             ]
+        },
+        // Vòng 1 — Vọng Phong. `after`: chỉ hiện trên tracker khi nhiệm vụ đó đã nhận thưởng (gặp NPC sớm vẫn nhận được).
+        vong_phong_kites: {
+            id: 'vong_phong_kites',
+            title: 'Gió Gọi Cánh Diều',
+            giver: 'kite_maker',
+            giverName: 'Thợ diều Mộc Diên',
+            giverPlace: 'trên Bến Diều, theo cột gió sau Tháp Canh Cổ',
+            after: 'alpha_watchtower',
+            skyRegion: true,
+            availableText: 'Theo cột gió sau Tháp Canh, gặp Mộc Diên',
+            summary: 'Ba ngọn đèn gió của Vọng Phong đã tắt, gió yếu dần và diều không còn lên được. Thắp lại đèn, rồi đuổi kẻ đang chiếm Đài Vọng Phong.',
+            objectives: [
+                { id: 'light_lamps', type: 'activate', targets: ['lamp_hydro', 'lamp_pyro', 'lamp_electro'], anchor: 'vong_phong_lamps',
+                  text: 'Thắp ba ngọn đèn gió', hint: 'Mỗi đèn chỉ cháy bằng đúng nguyên tố của nó: Thủy, Hỏa, Lôi' },
+                { id: 'reach_terrace', type: 'reach', zone: 'dai_vong_phong', anchor: 'dai_vong_phong',
+                  text: 'Bay lên Đài Vọng Phong', hint: 'Cột gió ở Bến Diều giờ đưa bạn lên cao hơn nhiều' },
+                { id: 'clear_terrace', type: 'encounter', encounter: 'vong_phong_trial', doneIf: 'vong_phong_cleared', anchor: 'vong_phong_trial',
+                  text: 'Đánh bại kẻ chiếm đài', hint: 'Kích hoạt cột sáng trên đài' },
+                { id: 'report_kites', type: 'talk', npc: 'kite_maker', anchor: 'kite_maker',
+                  text: 'Báo tin cho Mộc Diên', hint: 'Ông ấy ở Bến Diều' }
+            ],
+            rewards: [
+                { type: 'primogem', amount: 100 },
+                { type: 'exp', amount: 150 },
+                { type: 'material', itemId: 'sweet_flower', amount: 5 }
+            ]
         }
     };
     window.STORY_QUEST_DEFINITIONS = STORY_QUEST_DEFINITIONS;
 
     const STATUSES = ['available', 'active', 'completed', 'rewarded'];
-    const OBJECTIVE_TYPES = ['reach', 'interact', 'encounter', 'talk'];
+    const OBJECTIVE_TYPES = ['reach', 'interact', 'activate', 'encounter', 'talk'];
     const states = new Map();          // questId -> { status, objectiveIndex, rewardClaimed }
     const warnedMissing = new Set();
     let initialized = false;
@@ -77,6 +106,8 @@
         if (o.type === 'reach') return !!(window.WorldState && window.WorldState.getZone(o.zone));
         if (o.type === 'interact') return !!(window.WorldState && window.WorldState.knownIds('activated').indexOf(o.target) !== -1);
         if (o.type === 'encounter') return !!(window.ENCOUNTER_DEFINITIONS && window.ENCOUNTER_DEFINITIONS[o.encounter]);
+        if (o.type === 'activate') return !!window.WorldState && o.targets.every(t => window.WorldState.knownIds('activated').indexOf(t) !== -1);
+        if (o.type === 'talk' && window.SkyIsles && window.SkyIsles.hasNpc(o.npc)) return true;
         if (o.type === 'talk') return !!(window.WorldPoi && window.WorldPoi.scout && window.WorldPoi.scout.npcId === o.npc);
         return false;
     }
@@ -114,6 +145,14 @@
         return true;
     }
 
+    function activatedCount(o) { return o.targets.filter(t => window.WorldState.isActivated(t)).length; }
+    // Việc đã làm TRƯỚC khi nhận nhiệm vụ (thắp đèn, dọn đài) được tính luôn — không bắt làm lại.
+    function alreadyDone(o) {
+        if (!window.WorldState) return false;
+        if (o.type === 'activate') return activatedCount(o) === o.targets.length;
+        return !!(o.doneIf && window.WorldState.isActivated(o.doneIf));
+    }
+
     // Mục tiêu 'reach' vừa kích hoạt mà người chơi ĐANG đứng trong vùng -> tính là đã tới.
     function onObjectiveActivated(id) {
         const o = currentObjective(id);
@@ -122,7 +161,7 @@
             warnedMissing.add(id + ':' + o.id);
             console.warn('[StoryQuest] mục tiêu "' + o.id + '" của "' + id + '" chưa có trong thế giới — nhiệm vụ tạm dừng ở bước này.');
         }
-        if (o.type === 'reach' && window.WorldState && window.WorldState.isInsideZone(o.zone)) {
+        if (alreadyDone(o) || (o.type === 'reach' && window.WorldState && window.WorldState.isInsideZone(o.zone))) {
             Promise.resolve().then(() => completeObjective(id, o.id));   // sau khi thông báo "nhận/xong" hiện xong
         }
     }
@@ -153,6 +192,7 @@
             if (!o || !payload) return;
             if (type === 'world:enter' && o.type === 'reach' && payload.id === o.zone) completeObjective(id, o.id);
             else if (type === 'world:interacted' && o.type === 'interact' && payload.id === o.target) completeObjective(id, o.id);
+            else if (type === 'world:activated' && o.type === 'activate' && o.targets.indexOf(payload.id) !== -1) { if (alreadyDone(o)) completeObjective(id, o.id); else changed(); }
             else if (type === 'encounter:completed' && o.type === 'encounter' && payload.id === o.encounter) completeObjective(id, o.id);
         });
     }
@@ -185,7 +225,35 @@
                   choices: [{ text: 'Nhận thưởng', action: 'quest_claim' }] }
             ],
             done: [
-                { speaker: n, text: 'Cảm ơn lần nữa, lữ khách. Hẹn gặp lại trên đường phiêu lưu!', choices: [{ text: 'Tạm biệt', action: 'end' }] }
+                { speaker: n, text: 'Cảm ơn lần nữa, lữ khách. Mà này, sau Tháp Canh có một cột gió lạ. Mở cánh lượn trong đó xem nó đưa bạn tới đâu!', choices: [{ text: 'Tạm biệt', action: 'end' }] }
+            ]
+        });
+        const m = 'Thợ diều Mộc Diên';
+        data.kite_maker = Object.assign(data.kite_maker || {}, {
+            offer: [
+                { speaker: m, text: 'Ồ, có người bay được tới tận đây! Lâu lắm rồi Bến Diều mới có khách.' },
+                { speaker: m, text: 'Vọng Phong có ba ngọn đèn gió: Thủy, Hỏa và Lôi. Đèn tắt nên gió yếu, diều của tôi chẳng con nào lên nổi tới đài.' },
+                { speaker: m, text: 'Bạn thắp lại giúp tôi nhé? Đèn nào chỉ nhận nguyên tố đó thôi. Rồi lên đài xem kẻ nào đã thổi tắt chúng.',
+                  choices: [{ text: 'Nhận nhiệm vụ', action: 'quest_accept' }, { text: 'Để sau', action: 'end' }] }
+            ],
+            active_light_lamps: [
+                { speaker: m, text: 'Đảo có suối là đèn Thủy, đảo có lò gốm là đèn Hỏa, đảo có cột đá cao là đèn Lôi. Ba cái lò phải cháy cùng lúc mới được đấy.' },
+                { speaker: m, text: 'Thiếu nguyên tố nào thì vào Paimon Menu, mục Party mà đổi người.', choices: [{ text: 'Đã rõ', action: 'end' }] }
+            ],
+            active_reach_terrace: [
+                { speaker: m, text: 'Nghe tiếng gió kìa! Cột gió giữa bến giờ đưa bạn lên tới Đài Vọng Phong rồi đó.', choices: [{ text: 'Đi thôi', action: 'end' }] }
+            ],
+            active_clear_terrace: [
+                { speaker: m, text: 'Trên đài không có lan can đâu. Đứng gần mép thì cẩn thận, mà quái đứng gần mép thì... bạn hiểu ý tôi chứ?', choices: [{ text: 'Hiểu rồi', action: 'end' }] }
+            ],
+            report: [
+                { speaker: m, text: 'Bạn về rồi! Trên đài thế nào?', choices: [{ text: 'Báo tin', action: 'quest_report' }] }
+            ],
+            reward: [
+                { speaker: m, text: 'Gió về rồi, diều lại lên được rồi! Cầm lấy, đây là chút lòng của người thợ già.', choices: [{ text: 'Nhận thưởng', action: 'quest_claim' }] }
+            ],
+            done: [
+                { speaker: m, text: 'Còn mấy mảnh Vụn Gió lơ lửng quanh các đảo. Khéo lượn thì nhặt được cả tám.', choices: [{ text: 'Tạm biệt', action: 'end' }] }
             ]
         });
     }
@@ -282,16 +350,19 @@
     // ------------------------------------------------------------------ UI: tracker (ui.js vẽ, đọc từ đây)
     function trackerLine(id) {
         const d = def(id), s = st(id), o = currentObjective(id);
+        if (s.status === 'available' && d.availableText) return { text: d.availableText, anchor: d.giver };
         if (s.status === 'available') return { text: 'Gặp ' + d.giverName + ' để nhận nhiệm vụ', anchor: d.giver };
         if (s.status === 'completed') return { text: 'Nhận thưởng từ ' + d.giverName, anchor: d.giver };
         if (!o) return null;
-        return { text: o.text + (objectiveAvailable(o) ? '' : ' (tạm thời chưa khả dụng)'), anchor: o.anchor };
+        return { text: o.text + (o.type === 'activate' ? ' (' + activatedCount(o) + '/' + o.targets.length + ')' : '') + (objectiveAvailable(o) ? '' : ' (tạm thời chưa khả dụng)'), anchor: o.anchor };
     }
+    // Nhiệm vụ nối tiếp chưa tới lượt: không chiếm chỗ trên màn hình.
+    function isHidden(id) { const d = def(id); return !!d.after && st(id).status === 'available' && st(d.after).status !== 'rewarded'; }
     function getTrackerEntries() {
         const out = [];
         Object.keys(STORY_QUEST_DEFINITIONS).forEach(id => {
             const s = st(id);
-            if (s.status === 'rewarded') return;
+            if (s.status === 'rewarded' || isHidden(id)) return;
             const line = trackerLine(id);
             if (!line) return;
             out.push({ id: id, title: STORY_QUEST_DEFINITIONS[id].title, line: line.text, status: s.status,
@@ -308,6 +379,9 @@
         if (distTimer > 0) return;
         distTimer = 0.25;
         if (window.syncQuestTrackerVisibility) window.syncQuestTrackerVisibility();   // ui.js: ẩn tracker khi khung Thử Thách chiếm chỗ (cảm ứng)
+        // Save có việc đã xong mà chỉ số bước chưa theo kịp: qua bước luôn thay vì kẹt.
+        Object.keys(STORY_QUEST_DEFINITIONS).forEach(id => { const o = currentObjective(id); if (o && alreadyDone(o)) completeObjective(id, o.id); });
+        refreshMarkers();     // điểm đến ở Vọng Phong đổi theo chỗ đứng (dưới đất thì chỉ về Cổng Gió)
         const p = window.player;
         if (!p || !p.position) return;
         Object.keys(STORY_QUEST_DEFINITIONS).forEach(id => {
@@ -323,7 +397,7 @@
 
     // ------------------------------------------------------------------ UI: dấu mục tiêu 3D + dấu !/? trên NPC
     const marker = { group: null, diamond: null, beam: null, anchorKey: null, t: 0 };
-    const npcMarker = { sprite: null, textures: {}, symbol: null };
+    const npcMarker = { textures: {}, sprites: new Map() };   // questId -> { sprite, symbol }
 
     function ensureMarker() {
         if (marker.group || !window.scene) return;
@@ -353,35 +427,41 @@
         npcMarker.textures[symbol] = tex;
         return tex;
     }
-    function ensureNpcMarker() {
-        if (npcMarker.sprite || !window.scene) return;
+    function ensureNpcMarker(id) {
+        if (npcMarker.sprites.has(id) || !window.scene) return;
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: symbolTexture('!'), transparent: true, depthTest: false }));
         sp.scale.set(0.7, 0.7, 0.7);
         sp.renderOrder = 997;
         sp.visible = false;
         sp.raycast = function () {};
         window.scene.add(sp);
-        npcMarker.sprite = sp;
+        npcMarker.sprites.set(id, { sprite: sp, symbol: '!' });
     }
 
+    function giverAnchor(d) { return window.WorldPoi ? window.WorldPoi.getAnchor(d.skyRegion ? d.giver + '_self' : d.giver) : null; }
     function refreshMarkers() {
         if (!initialized) return;
-        ensureMarker(); ensureNpcMarker();
-        // Alpha có đúng 1 nhiệm vụ chính -> 1 bộ dấu; nhiều nhiệm vụ sau này thì lặp theo từng nhiệm vụ.
-        const id = Object.keys(STORY_QUEST_DEFINITIONS)[0], d = def(id), s = st(id);
-        // Dấu trên NPC: '!' = có nhiệm vụ để nhận, '?' = đang chờ báo cáo / nhận thưởng.
-        let symbol = null;
-        const o = currentObjective(id);
-        if (s.status === 'available') symbol = '!';
-        else if (s.status === 'completed' || (o && o.type === 'talk')) symbol = '?';
-        const giverAnchor = window.WorldPoi ? window.WorldPoi.getAnchor(d.giver) : null;
-        if (npcMarker.sprite) {
-            npcMarker.sprite.visible = !!(symbol && giverAnchor);
-            if (symbol && npcMarker.symbol !== symbol) { npcMarker.sprite.material.map = symbolTexture(symbol); npcMarker.sprite.material.needsUpdate = true; npcMarker.symbol = symbol; }
-            if (giverAnchor) npcMarker.sprite.position.set(giverAnchor.x, giverAnchor.y, giverAnchor.z);
-        }
-        // Dấu mục tiêu: chỉ khi đang làm nhiệm vụ (không hiện lúc chưa nhận — dấu '!' trên NPC đã đủ).
-        const line = (s.status === 'active' || s.status === 'completed') ? trackerLine(id) : null;
+        ensureMarker();
+        const ids = Object.keys(STORY_QUEST_DEFINITIONS);
+        // Dấu trên từng NPC: '!' = có nhiệm vụ để nhận, '?' = đang chờ báo cáo / nhận thưởng.
+        ids.forEach(id => {
+            ensureNpcMarker(id);
+            const mk = npcMarker.sprites.get(id), d = def(id), s = st(id), o = currentObjective(id);
+            if (!mk) return;
+            let symbol = null;
+            if (s.status === 'available') symbol = '!';
+            else if (s.status === 'completed' || (o && o.type === 'talk')) symbol = '?';
+            const at = giverAnchor(d);
+            mk.sprite.visible = !!(symbol && at);
+            if (symbol && mk.symbol !== symbol) { mk.sprite.material.map = symbolTexture(symbol); mk.sprite.material.needsUpdate = true; mk.symbol = symbol; }
+            if (at) mk.sprite.position.set(at.x, at.y, at.z);
+        });
+        // Dấu mục tiêu: 1 dấu cho nhiệm vụ đang theo. Làm 2 nhiệm vụ cùng lúc thì ưu tiên nhiệm vụ của vùng đang đứng.
+        // Nhiệm vụ nối tiếp vừa mở mà chưa nhận cũng được chỉ đường, vì NPC ở xa và ngoài tầm mắt.
+        const doing = ids.filter(id => st(id).status === 'active' || st(id).status === 'completed' || (!!def(id).after && !isHidden(id) && st(id).status === 'available'));
+        const inSky = !!(window.SkyIsles && window.player && window.player.position && window.SkyIsles.contains(window.player.position.x, window.player.position.z));
+        const id = doing.find(q => !!def(q).skyRegion === inSky) || doing[0];
+        const line = id ? trackerLine(id) : null;
         marker.anchorKey = line ? line.anchor : null;
         const a = marker.anchorKey && window.WorldPoi ? window.WorldPoi.getAnchor(marker.anchorKey) : null;
         if (marker.group) {
@@ -397,10 +477,11 @@
             marker.diamond.position.y = Math.sin(marker.t * 2.4) * 0.18;
             marker.diamond.rotation.y += dt * 1.6;
         }
-        if (npcMarker.sprite && npcMarker.sprite.visible) {
-            const a = window.WorldPoi && window.WorldPoi.getAnchor(STORY_QUEST_DEFINITIONS[Object.keys(STORY_QUEST_DEFINITIONS)[0]].giver);
-            if (a) npcMarker.sprite.position.y = a.y + Math.sin(marker.t * 2.0) * 0.08;
-        }
+        npcMarker.sprites.forEach((mk, id) => {
+            if (!mk.sprite.visible) return;
+            const a = giverAnchor(def(id));
+            if (a) mk.sprite.position.y = a.y + Math.sin(marker.t * 2.0) * 0.08;
+        });
         updateDistances(dt);
     }
 
@@ -465,6 +546,7 @@
         let html = '<div class="qj-title">Nhiệm Vụ</div><div class="qj-label">Nhiệm vụ chính</div>';
         Object.keys(STORY_QUEST_DEFINITIONS).forEach(id => {
             const d = def(id), s = st(id);
+            if (isHidden(id)) return;
             const steps = d.objectives.map((o, i) => {
                 const done = s.status === 'completed' || s.status === 'rewarded' || (s.status === 'active' && i < s.objectiveIndex);
                 const cur = s.status === 'active' && i === s.objectiveIndex;
@@ -475,7 +557,7 @@
             html += '<div class="qj-card" data-quest="' + esc(id) + '"><div class="qj-head"><span class="qj-name">' + esc(d.title) + '</span>' +
                 '<span class="qj-badge ' + s.status + '">' + BADGE[s.status] + '</span></div>' +
                 '<div class="qj-summary">' + esc(d.summary) + '</div>' +
-                (s.status === 'available' ? '<div class="qj-summary">Gặp <b>' + esc(d.giverName) + '</b> ở cửa Nam khu cắm trại để nhận nhiệm vụ.</div>' : '') +
+                (s.status === 'available' ? '<div class="qj-summary">Gặp <b>' + esc(d.giverName) + '</b> ' + esc(d.giverPlace) + ' để nhận nhiệm vụ.</div>' : '') +
                 '<ul class="qj-steps">' + steps + '</ul>' +
                 '<div class="qj-rewards">' + d.rewards.map(r => '<span>' + esc(rewardLabel(r)) + '</span>').join('') + '</div></div>';
         });
@@ -502,7 +584,7 @@
             st(id);
         });
         if (window.GameEvents) {
-            ['world:enter', 'world:interacted', 'encounter:completed'].forEach(type => {
+            ['world:enter', 'world:interacted', 'world:activated', 'encounter:completed'].forEach(type => {
                 const fn = function (payload) { onWorldEvent(type, payload); };
                 offFns.push(window.GameEvents.on(type, fn));
             });
@@ -533,8 +615,8 @@
         renderJournal: renderJournal,
         get markerAnchor() { return marker.anchorKey; },
         get markerVisible() { return !!(marker.group && marker.group.visible); },
-        get npcSymbol() { return npcMarker.sprite && npcMarker.sprite.visible ? npcMarker.symbol : null; },
+        get npcSymbol() { const mk = npcMarker.sprites.get(Object.keys(STORY_QUEST_DEFINITIONS)[0]); return mk && mk.sprite.visible ? mk.symbol : null; },
         get initialized() { return initialized; },
-        get sceneRoots() { return [marker.group, npcMarker.sprite].filter(Boolean); }
+        get sceneRoots() { return [marker.group].concat(Array.from(npcMarker.sprites.values()).map(m => m.sprite)).filter(Boolean); }
     };
 })();

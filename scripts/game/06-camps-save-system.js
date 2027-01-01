@@ -627,7 +627,7 @@
                     // --- player
                     if (isObj(d.player)) {
                         const p = {}, sp = d.player.position;
-                        if (isObj(sp) && num(sp.x, -50, 50) && num(sp.y, -20, 80) && num(sp.z, -50, 50)) p.position = { x: sp.x, y: sp.y, z: sp.z };
+                        if (isObj(sp) && num(sp.x, -50, 50) && num(sp.y, -20, 80) && num(sp.z, -145, 50)) p.position = { x: sp.x, y: sp.y, z: sp.z };
                         else if (sp !== undefined) w.push('player.position');
                         if (num(d.player.rotationY, -1e4, 1e4)) p.rotationY = d.player.rotationY;
                         if (num(d.player.primogem, 0, 1e9)) p.primogem = Math.floor(d.player.primogem);
@@ -1109,7 +1109,7 @@
 
             function playerRespawn() {
                 spawnDeathParticles(player.position);
-                player.hp = player.maxHp; player.position.copy(PLAYER_SPAWN_POSITION);
+                player.hp = player.maxHp; player.position.copy((window.SkyIsles && window.SkyIsles.respawnPoint()) || PLAYER_SPAWN_POSITION);
                 player.stamina = player.maxStamina; // Reset thể lực
                 player.velocity.set(0, 0, 0); player.inputVelocity.set(0, 0, 0);
                 sfx.playHit(); cameraState.shakeTimer = 0.5; cameraState.shakeIntensity = 0.5;

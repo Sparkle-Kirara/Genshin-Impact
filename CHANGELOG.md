@@ -3,6 +3,31 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
+## Chưa phát hành — Vòng 1: vùng đất Vọng Phong
+
+Test: các mục "Vọng Phong" trong `kiem-tra/chay.mjs` (`CHI="Vọng" npm test`).
+
+### Added
+
+- **Vọng Phong** (`scripts/game/19-sky-isles.js`): 5 đảo bay phía sau Tháp Canh Cổ (Bến Diều, Mạch Nước, Lò Gốm, Cột Sét,
+  Đài Vọng Phong). Tới bằng cột gió: mở cánh lượn trong cột thì được nâng lên.
+- Ba đèn gió chỉ cháy bằng đúng nguyên tố: Thủy; Hỏa (3 lò phải cùng cháy trong 15 giây); Lôi (trên đỉnh cột đá phải leo).
+  Thắp đủ thì cột gió lớn cao thêm, lên được Đài Vọng Phong.
+- Nhiệm vụ chính thứ hai "Gió Gọi Cánh Diều" (4 bước), NPC Thợ diều Mộc Diên, trận "Kẻ Chiếm Đài Gió" (4 quái), 4 rương,
+  8 Vụn Gió.
+- Rơi khỏi đảo được gió đưa về, không mất máu. Gục trên đảo thì hồi sinh ở Bến Diều. Quái văng khỏi đảo tính là hạ.
+
+### Improved
+
+- `StoryQuest` chạy được nhiều nhiệm vụ: loại mục tiêu `activate`, nhiệm vụ nối tiếp (`after`), dấu !/? riêng cho từng NPC.
+- Trong cột gió, mở cánh lượn được ngay khi rời đất (phím và cảm ứng). Ngoài cột gió giữ nguyên ngưỡng cũ.
+- Arin nhắc tới cột gió sau tháp khi đã xong nhiệm vụ đầu.
+
+### Save
+
+- Không đổi cấu trúc: tiến trình nằm trong `world.activated` / `world.opened` / `story` sẵn có. Chỉ nới khoảng z hợp lệ của vị trí
+  người chơi tới -145.
+
 ## Chưa phát hành — M7 Performance, bước P0 (đo)
 
 ### Added
