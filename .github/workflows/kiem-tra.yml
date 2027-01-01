@@ -1,0 +1,32 @@
+name: Kiểm tra
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run cai-trinh-duyet
+      - run: npm test
+      - name: Ảnh trước/sau
+        if: github.event_name == 'pull_request' && !cancelled()
+        run: node kiem-tra/so-sanh.mjs "origin/${{ github.base_ref }}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: bao-cao
+          path: |
+            bao-cao/*.png
+            bao-cao/*.md

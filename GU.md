@@ -1,0 +1,22 @@
+# Gu của chủ dự án
+
+Đọc trước khi nghĩ ý tưởng. Sau mỗi lần chủ dự án duyệt, sửa hoặc bỏ, thêm một dòng kèm lý do.
+
+## 1. Đã nói rõ là thích hoặc muốn
+- Đọc code trước khi phân tích. Đọc đúng trạng thái hiện tại của file trước mỗi lần sửa.
+- Gặp xung đột, lỗi hay chỗ mơ hồ thì dừng, báo cáo trước rồi mới sửa.
+- Chốt phạm vi trước khi viết code. Mỗi vòng một việc.
+- Combo chỉ dựa vào nhịp bấm, không phụ thuộc có đánh trúng hay không. Đòn 1, bấm trong Combo Window thì ra đòn 2, không lặp lại đòn 1.
+- Mọi con số nằm trong bảng cấu hình có tên (`STAMINA_CONFIG`, `COMBAT_FEEL_CONFIG`...).
+- Code nhiều chú thích tiếng Việt.
+
+## 2. Đã nói rõ là không thích hoặc đã bỏ
+- Vừa cân bằng số liệu vừa sửa kiến trúc trong cùng một vòng.
+- Sửa giá trị nằm ngoài phạm vi đã nêu.
+- Viết cứng cho một nhân vật hay nguyên tố cụ thể.
+- Vừa xoay kiếm vừa xoay tay khi đánh: nhìn mất tự nhiên.
+
+## 3. Phỏng đoán, chưa được xác nhận
+Dùng để chấm điểm, không dùng để loại ý tưởng.
+- Có lẽ quan tâm cảm giác đánh (phản ứng khi trúng đòn, hất tung, lực đẩy) hơn là thêm menu.
+- Có lẽ thích thấy kết quả ngay ở lần thử đầu (gu ở dự án Skyloom).
