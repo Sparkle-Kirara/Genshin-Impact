@@ -12,6 +12,8 @@
 - Vòng 1: "mình muốn bắt đầu một ý tưởng lớn, cập nhật mới với lần quay trở lại này". Trong 4 hướng (phản ứng nguyên tố, boss thế giới, vùng đất mới, Cầu Nguyện) chọn **vùng đất mới**, và chọn "làm luôn phần đầu chơi được" thay vì duyệt thiết kế trước.
 - Giao diện: gọn, trên điện thoại phải nhìn được màn hình đầy đủ. Học cách sắp xếp bố cục của Genshin, không cần chép y nguyên.
 - Sau khi gộp vòng 1, 2, 3 (Vọng Phong, giao diện gọn, màn mở đầu Cổng Gió): "Mọi thứ ổn".
+- Đồ họa: "ở phần opening mình thấy khá ổn về đồ hoạ và hiệu ứng, hoạt ảnh nên mình muốn nâng cấp về đồ hoạ cho phần đã có trước đó, bao gồm cả nhân vật và đòn đánh, skill". Màn mở đầu là chuẩn đồ họa cho cả game.
+- Giai đoạn: "alpha là hoàn thiện hệ thống cốt lõi trước khi đến beta là sửa lỗi". Đánh số 1.1, 1.2... tới 1.9 rồi mới tới Beta 1.0.
 
 ## 2. Đã nói rõ là không thích hoặc đã bỏ
 - Vừa cân bằng số liệu vừa sửa kiến trúc trong cùng một vòng.
