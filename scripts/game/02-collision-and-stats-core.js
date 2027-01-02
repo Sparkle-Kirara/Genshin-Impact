@@ -51,6 +51,57 @@
                 return { normal: detectedNormal, distance: minDistance === 0.25 ? Infinity : minDistance };
             }
 
+            // --- TRÈO QUA MÉP VÁCH (Vòng 5) ---
+            // detectClimbableWall() nhả vách khi chân còn thấp hơn mép tới 0,35 m. Trước đây chỗ đó chỉ cho một cú
+            // nhún cố định 5 m/s: cao nhất 5² / (2 x 38) = 0,33 m, thiếu đúng vài cm, nên lên được hay không là tùy nhịp
+            // khung hình (máy càng mượt càng rớt). Giờ cú nhún tính theo đúng khoảng còn thiếu tới mép.
+            const LEDGE_CONFIG = {
+                reach: 0.45,      // m — mép cao hơn chân tối đa bấy nhiêu thì trèo qua được (nhỉnh hơn 0,35 của detectClimbableWall)
+                clear: 0.16,      // m — chân vượt qua mép thêm chừng này ở đỉnh cú nhún
+                minRise: 2.0,     // m/s — khi chân chưa qua mép thì không đi lên chậm hơn mức này, kể cả lúc tụt khung hình
+                push: 3.5,        // m/s — đà tiến vào trong mép
+                inside: 0.5,      // m — tâm người vào quá mép chừng này thì thôi đẩy (cột hẹp: dừng ở giữa), khỏi trượt sang bên kia
+                timeout: 0.7      // s — quá lâu mà chưa đứng được thì thôi, trả lại cho trọng lực
+            };
+            // Vật có mép ngay trước mặt (hướng ngược normal) mà chân sắp với tới. null nếu không có, ví dụ khi
+            // người chơi leo ngang ra khỏi cạnh bên của vách.
+            function findLedge(normal) {
+                const bottom = player.position.y - player.height / 2;
+                const x = player.position.x - normal.x * (player.width / 2 + 0.2), z = player.position.z - normal.z * (player.depth / 2 + 0.2);
+                const halfX = normal.x ? 0.05 : player.width / 2, halfZ = normal.z ? 0.05 : player.depth / 2;
+                let found = null;
+                for (let i = 0; i < obstacles.length; i++) {
+                    const a = obstacles[i].aabb;
+                    if (x + halfX <= a.minX || x - halfX >= a.maxX || z + halfZ <= a.minZ || z - halfZ >= a.maxZ) continue;
+                    const rise = a.maxY - bottom;
+                    if (rise > -0.1 && rise <= LEDGE_CONFIG.reach && (found === null || a.maxY > found.maxY)) found = a;
+                }
+                return found;
+            }
+            function startLedge(box) {
+                const n = player.climbNormal, topY = box.maxY, deep = n.x ? box.maxX - box.minX : box.maxZ - box.minZ;
+                const rise = Math.max(0, topY - (player.position.y - player.height / 2));
+                // Quãng tâm người phải đi tính từ mặt vách vào trong.
+                const face = n.x ? (n.x > 0 ? box.maxX : -box.minX) : (n.z > 0 ? box.maxZ : -box.minZ);
+                player.ledge = { topY, stop: face - Math.min(deep / 2, LEDGE_CONFIG.inside), time: LEDGE_CONFIG.timeout };
+                player.velocity.y = Math.max(5.0, Math.sqrt(2 * player.gravity * (rise + LEDGE_CONFIG.clear)));
+            }
+            // Gọi mỗi khung, ngay trước khi cộng vận tốc vào vị trí.
+            function updateLedge(dt) {
+                if (!player.ledge) return;
+                const bottom = player.position.y - player.height / 2, topY = player.ledge.topY;
+                player.ledge.time -= dt;
+                if (player.ledge.time <= 0 || player.isGrounded || player.isClimbing || player.isGliding || player.isDashing || player.isPlunging || player.isSwimming || player.isDead || bottom < topY - 1) { player.ledge = null; return; }
+                if (bottom < topY + 0.02) player.velocity.y = Math.max(player.velocity.y, LEDGE_CONFIG.minRise);
+                // Chân còn dưới mép thì va chạm với vách xóa vận tốc ngang mỗi khung, nên phải đặt lại. Trên không input bị
+                // khóa, nên đặt cả inputVelocity: đó là đà và hướng mặt lúc chạm đất.
+                const left = player.position.x * player.climbNormal.x + player.position.z * player.climbNormal.z - player.ledge.stop;
+                const push = Math.max(0, Math.min(LEDGE_CONFIG.push, left / dt));
+                player.velocity.x = -player.climbNormal.x * push;
+                player.velocity.z = -player.climbNormal.z * push;
+                player.inputVelocity.set(player.velocity.x, 0, player.velocity.z);
+            }
+
             const obstacles = window.obstacles = [];
             const obstacleMeshes = [];
             // --- HỆ THỐNG MẶT NƯỚC (WATER PROTOTYPE) ---
@@ -517,6 +568,7 @@
                 climbNormal: new THREE.Vector3(),
                 wallContactNormal: null,
                 climbJumpTimer: 0, 
+                ledge: null,              // đang trèo qua mép vách: { topY, stop, time } — xem findLedge() và updateLedge()
                 
                 isInWater: false,
                 isSwimming: false,        // Hệ thống Bơi lội (Swimming state)
