@@ -494,6 +494,57 @@ await muc('Mở đầu: máy không dựng được cảnh 3D thì vẫn vào đ
   await pg.waitForSelector('#start-overlay.show', { timeout: 60000 }); await pg.tap('#btn-start-game'); await choVaoGame(pg, 120000); sach(pg);
 });
 
+// ---- Vòng 4: đồ họa thế giới. Hình đổi, luật chơi và chỗ chạm được thì không.
+await muc('Thế giới: vẽ nhẹ ở mọi khu, bóng nắng đi theo người chơi', async () => {
+  const pg = await mo({ truyVan: '?perf=1' }), nang = [], loi = [];
+  for (const [ten, x, z, th] of [['trại', 0, 3, .6], ['phía Đông', 14, 10, .9], ['Hồ Gương', -24, 30, -.9], ['Rừng Tây', -20, -22, 2.2], ['Cổng Gió', 5, -22, .15], ['Bến Diều', 9, -62.5, .5], ['Đài Vọng Phong', 6, -116, .1]]) {
+    await pg.evaluate(([x, z, th]) => { player.position.set(x, getInitialGroundY(x, z, .4, .4) + player.height / 2 + .05, z); player.velocity.set(0, 0, 0); Object.assign(cameraState, { targetTheta: th, currentTheta: th, targetPhi: .33, currentPhi: .33, targetDistance: 10.5, currentDistance: 10.5 }); perfHud.reset && perfHud.reset(); }, [x, z, th]);
+    await khung(pg, 14); await pg.waitForTimeout(1100); await khung(pg, 2);
+    const r = await pg.evaluate(() => { const s = perfHud.snapshot(), n = WorldLook.sun; return { v: Math.round(s.drawCalls.main + s.drawCalls.shadow), t: Math.round(s.triangles), d: n.target.position.distanceTo(player.position), co: scene.children.filter(o => o.name === 'look_grass' && o.visible).length }; });
+    nang.push(`${ten} ${r.v}/${Math.round(r.t / 1000)}k`);
+    if (r.v > NGUONG.lenhVe) loi.push(`${ten}: ${r.v} lệnh vẽ`); if (r.t > NGUONG.tamGiac) loi.push(`${ten}: ${r.t} tam giác`); if (r.d > 1.5) loi.push(`${ten}: bóng nắng không đi theo (${r.d.toFixed(1)} m)`); if (!r.co) loi.push(`${ten}: không có cỏ quanh người`); if (r.co > 45) loi.push(`${ten}: cỏ xa vẫn vẽ (${r.co} mảng)`);
+  }
+  can(!loi.length, loi.join('; ')); sach(pg); return nang.join(', ');
+});
+
+await muc('Thế giới: hình nhìn thấy khớp với chỗ chạm được', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const l = [], rc = new THREE.Raycaster(), D = new THREE.Vector3(0, -1, 0), b = new THREE.Box3(), dat = []; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.name === 'look_ground') dat.push(o); });
+    // Cả lưới dày (ô đang đứng) lẫn lưới thưa (ô ở xa) đều phải kín và bám địa hình.
+    dat.forEach(o => { o.__r = [o.geometry.drawRange.start, o.geometry.drawRange.count]; });
+    for (const thua of [false, true]) { const sai = thua ? .6 : .22; dat.forEach(o => { const t = WorldLook.tileRange(o); o.geometry.setDrawRange(...(thua ? [t.full, t.thin] : [0, t.full])); });
+      for (let i = 0; i < 240; i++) { const x = ((i * 37.13) % 99) - 49.5, z = ((i * 53.71) % 99) - 49.5; rc.set(new THREE.Vector3(x, 30, z), D); const h = rc.intersectObjects(dat)[0], k = thua ? 'lưới thưa: ' : ''; if (!h) l.push(`${k}không có đất ở ${x.toFixed(0)},${z.toFixed(0)}`); else if (Math.abs(h.point.y - getTerrainHeight(x, z)) > sai) l.push(`${k}đất lệch ${(h.point.y - getTerrainHeight(x, z)).toFixed(2)} m ở ${x.toFixed(0)},${z.toFixed(0)}`); } }
+    dat.forEach(o => { o.geometry.setDrawRange(...o.__r); });
+    // Vách leo: bề mặt chỉ được lõm vào trong hộp va chạm, và không lõm quá sâu.
+    let vach = 0; obstacles.forEach(o => { if (!o.mesh || o.mesh.position.z < -45 || !obstacleMeshes.includes(o.mesh) || o.mesh.material !== WorldLook.look({ vc: true, brush: .42 })) return; vach++; b.setFromObject(o.mesh); const a = o.aabb; for (const k of ['X', 'Y', 'Z']) { const q = k.toLowerCase(), lo = b.min[q] - a['min' + k], hi = a['max' + k] - b.max[q]; if (lo < -.02 || hi < -.02) l.push('vách lồi ra ngoài hộp va chạm'); if (k !== 'Y' && Math.max(lo, hi) > .7) l.push('vách lõm quá sâu'); } });
+    const w = waterAreas[0], m = scene.children.filter(o => o.name === 'look_water').sort((a, b) => a.position.distanceTo(player.position) - b.position.distanceTo(player.position))[0]; if (!m || Math.abs(m.position.y - w.aabb.maxY) > .15) l.push('mặt nước lệch với vùng bơi');
+    return { l: [...new Set(l)].slice(0, 4), vach }; });
+  can(r.vach >= 17, 'Thiếu vách đá: ' + r.vach); can(!r.l.length, r.l.join('; ')); sach(pg); return r.vach + ' vách';
+});
+
+await muc('Thế giới: vật nhặt và chướng ngại đúng chỗ cũ, nhặt một món không hỏng món khác', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const I = interactables.filter(i => i instanceof WorldItem && !i.isLootDrop), dem = {}; let tong = 0, hop = 0; I.forEach(i => { dem[i.itemId] = (dem[i.itemId] || 0) + 1; tong += i.position.x * 3 + i.position.z * 7; }); obstacles.forEach(o => { const a = o.aabb; hop += a.minX * 2 + a.minY * 3 + a.minZ * 4 + a.maxX * 5 + a.maxY * 6 + a.maxZ * 7; });
+    window.__nam = I.filter(i => i.itemId === 'mushroom'); return { dem, tong: Math.round(tong), so: obstacles.length, hop: Math.round(hop) }; });
+  can(JSON.stringify(r.dem) === '{"mushroom":10,"berry":10,"apple":14,"sweet_flower":14}' && Math.abs(r.tong + 7436) <= 2, 'Vật nhặt được đổi chỗ hoặc đổi số: ' + JSON.stringify(r)); can(r.so === 65 && Math.abs(r.hop + 34766) <= 2, 'Chướng ngại đổi chỗ: ' + JSON.stringify(r));
+  await pg.evaluate(() => { const n = __nam[0]; player.position.set(n.position.x + .6, getInitialGroundY(n.position.x + .6, n.position.z, .4, .4) + player.height / 2, n.position.z); }); await khung(pg, 4);
+  const s = await pg.evaluate(() => { let huy = 0; const con = __nam.slice(1).map(i => i.mesh), g = new Set(); con.forEach(m => m.traverse(o => { if (o.geometry) { g.add(o.geometry); } })); g.forEach(x => x.addEventListener('dispose', () => huy++)); __nam[0].onInteract(); const mat = !__nam[0].mesh || !__nam[0].mesh.visible; __nam[0].respawnTimer = .01; return { huy, mat, con: con.every(m => m && m.parent) }; });
+  can(s.mat, 'Nhặt nấm xong hình vẫn còn'); can(s.con && !s.huy, 'Nhặt một cây nấm làm hỏng hình của các cây khác'); await pg.waitForFunction(() => __nam[0].mesh && __nam[0].mesh.visible && __nam[0].mesh.parent, null, { timeout: 30000 }); sach(pg);
+});
+
+await muc('Thế giới: cỏ không mọc trên đường, tán cây không che nhân vật', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const m = new THREE.Matrix4(), v = new THREE.Vector3(); let co = 0, duong = 0; scene.children.filter(o => o.name === 'look_grass').forEach(o => { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); co++; if (Math.hypot(v.x, v.z) < 2.6) duong++; } });
+    return { co, duong }; });
+  can(r.co > 5000, 'Quá ít cỏ: ' + r.co); can(!r.duong, r.duong + ' cụm cỏ mọc giữa sân trại');
+  // Đặt một cây giữa máy quay và nhân vật, so màu quanh nhân vật khi có và không có cây.
+  const k = await pg.evaluate(async () => { const c = WorldLook.CONFIG.seeThrough, cay = []; scene.traverse(o => { if (/^look_(tree|forestTree|appleTree|bush)$/.test(o.name)) cay.push(o); }); const m = new THREE.Matrix4(); cay[0].getMatrixAt(0, m); const p = new THREE.Vector3().setFromMatrixPosition(m); return { n: cay.length, x: p.x, z: p.z, c: !!c }; });
+  const dem = async an => pg.evaluate(an => { const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, n = 24, b = new Uint8Array(n * n * 4); scene.traverse(o => { if (/^look_(tree|forestTree|appleTree|bush)$/.test(o.name)) { o.__v = o.__v === undefined ? o.visible : o.__v; o.visible = an ? false : o.__v; } }); renderer.render(scene, camera); gl.readPixels(W / 2 - n / 2, H / 2 - n / 2, n, n, gl.RGBA, gl.UNSIGNED_BYTE, b); return [...b]; }, an);
+  await pg.evaluate(k => { player.position.set(k.x, getInitialGroundY(k.x, k.z - 3, .4, .4) + player.height / 2, k.z - 3); Object.assign(cameraState, { targetTheta: 0, currentTheta: 0, targetPhi: .9, currentPhi: .9, targetDistance: 10, currentDistance: 10 }); }, k); await khung(pg, 8);
+  const [a, b] = [await dem(false), await dem(true)]; let khac = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 90) khac++;
+  can(khac < 24 * 24 * .35, `Tán cây che ${Math.round(khac / 5.76)}% vùng quanh nhân vật`); sach(pg); return `${r.co} cụm cỏ, cây che ${Math.round(khac / 5.76)}%`;
+});
+
 await muc('Độ nặng khi vẽ: không vượt ngưỡng', async () => {
   const pg = await mo({ truyVan: '?perf=1' }); await khung(pg, 25);
   const s = await pg.evaluate(() => perfHud.snapshot()), v = Math.round(s.drawCalls.main + s.drawCalls.shadow), t = Math.round(s.triangles);

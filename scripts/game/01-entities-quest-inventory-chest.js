@@ -801,7 +801,7 @@
 
                 // Vòng phong ấn (Locked) — torus xoay quanh trục Y, bao quanh Chest theo chiều ngang.
                 const sealMat = new THREE.MeshBasicMaterial({ color: sealColor, transparent: true, opacity: 0.85 });
-                const sealGeo = new THREE.TorusGeometry(0.75, 0.035, 8, 32);
+                const sealGeo = new THREE.TorusGeometry(0.75, 0.035, 4, 28);
                 const seal = new THREE.Mesh(sealGeo, sealMat);
                 seal.rotation.x = Math.PI / 2;
                 seal.position.y = 0.4;

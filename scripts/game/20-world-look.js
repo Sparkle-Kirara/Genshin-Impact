@@ -18,15 +18,15 @@
         grass: ['#6f9f55', '#8db662', '#b3c674', '#5a8f5c'],     // thường, sáng, nắng, râm
         dirt: '#cfac78', sand: '#e0cfa4', mud: '#4f8f8c',
         rock: ['#a59e96', '#8e8887', '#bdb6aa'], moss: '#7fb257',
-        blades: { cell: 10, perCell: 165, fadeFrom: 17, fadeTo: 25, near: 7, push: 1.0 },       // cỏ: m, cụm / ô, m, m, m, m (ô xa hơn near chỉ vẽ 3 trong 5 lá mỗi cụm)
+        blades: { cell: 10, perCell: 140, fadeFrom: 16, fadeTo: 23, near: [6, 11], push: 1.0 },       // cỏ: m, cụm / ô, m, m, [m, m] (ngoài mốc 1 vẽ 3 trong 5 lá mỗi cụm, ngoài mốc 2 vẽ 2 lá)
         clouds: { ring: 74, high: 15 }, motes: 46,
-        cell: 25, lodFrom: 26, lodKeep: 0.34, hide: { flower: 30, reed: 50, bush: 70 },     // m — cây ngoài lodFrom chỉ giữ 34% số thẻ lá
+        cell: 16, lodFrom: 14, lodKeep: 0.26, lodShade: 0.25, groundFrom: 11, hide: { flower: 26, reed: 50, bush: 70 },     // m — cây ngoài lodFrom chỉ giữ 26% số thẻ lá, bóng đổ chỉ cần 25%, ô đất ngoài groundFrom vẽ lưới thưa
         seeThrough: { radius: [0.16, 0.5], near: 2.6 }           // tán cây giữa máy quay và nhân vật thì thưa đi
     };
     const col = c => new THREE.Color(c), clamp01 = t => Math.max(0, Math.min(1, t)), smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
     function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     const U = { t: { value: 0 }, noise: { value: null }, pl: { value: null }, near: { value: 9 }, res: { value: null } };
-    const S = { ready: false, batch: new Map(), spins: [], flags: [], sun: null, sky: null, clouds: null, motes: null, grass: [], cells: [], wait: 0 };
+    const S = { ready: false, batch: new Map(), spins: [], flags: [], sun: null, sky: null, clouds: null, motes: null, grass: [], cells: [], tiles: [], wait: 0 };
 
     // ---------------------------------------------------------------- nhiễu lặp kín mép: R = mảng lớn, G = nét nhỏ
     function noiseTex() {
@@ -144,7 +144,8 @@
         const sky = S.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: col(LOOK.sky[0]) }, b: { value: col(LOOK.sky[1]) }, c: { value: col(LOOK.sky[2]) }, f: { value: col(LOOK.fog) }, d: { value: d }, e: { value: col(L.disc) } },
             vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
             fragmentShader: 'varying vec3 v; uniform vec3 a, b, c, d, e, f; void main(){ vec3 n = normalize(v); float h = n.y; vec3 m = mix(f, c, smoothstep(-0.05, 0.05, h)); m = mix(m, b, smoothstep(0.02, 0.3, h)); m = mix(m, a, smoothstep(0.22, 0.8, h)); float g = acos(clamp(dot(n, d), -1.0, 1.0)) * 57.3; m += e * (0.3 * exp(-g * 0.13) + 0.14 * exp(-g * 0.04)); m = mix(m, e, 1.0 - smoothstep(2.4, 2.6, g)); gl_FragColor = vec4(m, 1.0); }' }));
-        sky.renderOrder = -10; sky.frustumCulled = false; sky.raycast = function () {}; scene.add(sky);
+        // Trời và đất vẽ sau cùng trong lớp đặc: chỗ đã bị cây, đá che thì không phải tô màu nữa.
+        sky.renderOrder = 10; sky.frustumCulled = false; sky.raycast = function () {}; scene.add(sky);
         buildClouds(scene); buildMotes(scene);
     }
     function buildClouds(scene) {
@@ -189,9 +190,16 @@
         return look({ vc: true, splat: true, double: true });
     }
     // Mặt đất một khối nghĩa là lúc nào cũng vẽ trọn. Chia thành ô dùng chung đỉnh, mỗi ô một đoạn chỉ số, phần sau lưng tự được bỏ qua.
+    // Lưới thưa của ô đất ở xa: gộp 2 x 2 ô vuông làm một, riêng mép giữ đủ đỉnh để không hở với ô bên cạnh.
+    function thin(ix, X, Y, s, w) {
+        for (let y = 0; y < s; y += 2) for (let x = 0; x < s; x += 2) {
+            const at = (a, b) => (Y + y + b) * w + X + x + a, P = [at(0, 0)]; if (x === 0) P.push(at(0, 1)); P.push(at(0, 2)); if (y + 2 === s) P.push(at(1, 2)); P.push(at(2, 2)); if (x + 2 === s) P.push(at(2, 1)); P.push(at(2, 0)); if (y === 0) P.push(at(1, 0));
+            const k = P.length === 4 ? 0 : (x === 0 ? (y === 0 ? P.indexOf(at(2, 2)) : P.indexOf(at(2, 0))) : (y === 0 ? P.indexOf(at(0, 2)) : 0)); for (let q = 1; q < P.length - 1; q++) ix.push(P[k], P[(k + q) % P.length], P[(k + q + 1) % P.length]);
+        }
+    }
     function groundTiles(geo, mat, n) {
         const g = new THREE.Group(), seg = geo.parameters.widthSegments, s = seg / n, src = geo.index.array, a = geo.attributes.position, v = new THREE.Vector3();
-        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const ix = []; for (let y = j * s; y < (j + 1) * s; y++) for (let x = i * s; x < (i + 1) * s; x++) { const k = (y * seg + x) * 6; for (let q = 0; q < 6; q++) ix.push(src[k + q]); } const b = new THREE.Box3(); ix.forEach(k => b.expandByPoint(v.fromBufferAttribute(a, k))); const t = shareGeo(geo, b.getBoundingSphere(new THREE.Sphere())); t.index = new THREE.BufferAttribute(new Uint16Array(ix), 1); const m = new THREE.Mesh(t, mat); m.receiveShadow = true; m.name = 'look_ground'; g.add(m); }
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const ix = []; for (let y = j * s; y < (j + 1) * s; y++) for (let x = i * s; x < (i + 1) * s; x++) { const k = (y * seg + x) * 6; for (let q = 0; q < 6; q++) ix.push(src[k + q]); } const full = ix.length; thin(ix, i * s, j * s, s, seg + 1); const b = new THREE.Box3(); ix.forEach(k => b.expandByPoint(v.fromBufferAttribute(a, k))); const t = shareGeo(geo, b.getBoundingSphere(new THREE.Sphere())); t.index = new THREE.BufferAttribute(new Uint16Array(ix), 1); const m = new THREE.Mesh(t, mat); m.receiveShadow = true; m.renderOrder = 5; m.name = 'look_ground'; g.add(m); t.setDrawRange(0, full); const c = t.boundingSphere.center; S.tiles.push({ mesh: m, geo: t, full, thin: ix.length - full, mid: new THREE.Vector3(c.x, 0, -c.y), rad: s * geo.parameters.width / seg * 0.71 }); }
         return g;
     }
     // Rìa bản đồ: vách đá đổ xuống biển mây, để khu trại cũng là một hòn đảo bay như Vọng Phong.
@@ -209,7 +217,7 @@
         const isle = (x, y, z, q, tint) => {
             const wob = Array.from({ length: N }, () => 0.84 + r() * 0.28), R = R0.map(([h, k], i) => wob.map((w, a) => { const t = a / N * 6.2832, j = i > 1 ? 0.86 + r() * 0.28 : 1; return [x + Math.cos(t) * q * k * w * j, y + h * q * (i > 2 ? 0.8 + r() * 0.4 : 1), z + Math.sin(t) * q * k * w * j]; }));
             for (let i = 0; i < N; i++) { const n = (i + 1) % N; s.tri([x, y + q * 0.07, z], R[0][n], R[0][i], tint, 0.94 + r() * 0.12); for (let k = 0; k < R0.length - 1; k++) { const g = 0.86 + r() * 0.24; s.tri(R[k][i], R[k][n], R[k + 1][i], cs[k] || tint, g); s.tri(R[k][n], R[k + 1][n], R[k + 1][i], cs[k] || tint, g * 0.96); } }
-            for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = q * Math.sqrt(r()) * 0.7, k = q * (0.07 + r() * 0.06), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; s.add(cone(k * 0.2, k * 2.4, 3), '#8a6242', X, y + k, Z); [[0.2, 2.4, 0, 1.15], [-0.6, 2, -0.2, 0.85]].forEach(([u, v, w, c]) => s.add(new THREE.IcosahedronGeometry(k * c, 0), i % 4 ? '#79b257' : '#dcb455', X + u * k, y + v * k, Z + w * k, { s: [1, 0.8, 1], ry: r() * 3, shade: (p, b) => 0.72 + 0.36 * clamp01((b - y - k) / (k * 2)) })); }
+            for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = q * Math.sqrt(r()) * 0.7, k = q * (0.07 + r() * 0.06), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; s.add(cone(k * 0.2, k * 2.4, 3), '#8a6242', X, y + k, Z); [[0, 2.3, 0, 1.25]].forEach(([u, v, w, c]) => s.add(new THREE.IcosahedronGeometry(k * c, 0), i % 4 ? '#79b257' : '#dcb455', X + u * k, y + v * k, Z + w * k, { s: [1, 0.8, 1], ry: r() * 3, shade: (p, b) => 0.72 + 0.36 * clamp01((b - y - k) / (k * 2)) })); }
         };
         [[-142, 10, -46, 15, '#9dc274'], [-124, -6, 66, 11, '#a9c97a'], [140, 24, -40, 16, '#9dc274'], [150, 0, 52, 13, '#b3cc7c'], [-84, 30, 148, 14, '#9dc274'], [74, 8, 152, 17, '#a9c97a'], [-132, 34, -176, 17, '#9dc274'], [158, 30, -182, 16, '#b3cc7c'], [-40, 4, -262, 20, '#9dc274'], [70, 44, -270, 15, '#a9c97a'], [-172, 42, 14, 12, '#a9c97a']].forEach(a => isle(...a));
         for (const [x, z, h, q] of [[-112, -112, 34, 4.5], [118, -104, 42, 5], [-118, 112, 30, 4.5], [124, 104, 36, 5], [12, 138, 26, 4]]) { let y = -14; for (let i = 0; i < 4; i++) { const k = h / 4 * (0.8 + r() * 0.4); s.add(cyl(q * (1 - i * 0.08), q * (1 - i * 0.05), k, 10), '#c3c0bd', x + (r() - 0.5), y + k / 2, z, { shade: () => 0.9 + r() * 0.14, rz: (r() - 0.5) * 0.05 }); s.add(cyl(q * 1.05 * (1 - i * 0.05), q * 1.05 * (1 - i * 0.05), 0.6, 10), '#d9ac58', x, y + k * 0.8, z); y += k + 1.6; } }
@@ -226,8 +234,10 @@
             const K = KINDS[b.kind] || (KINDS[b.kind] = KIND_BUILD[b.kind]()), L = b.list, mid = new THREE.Vector3(); L.forEach(a => mid.add(new THREE.Vector3(a[0], a[1], a[2]))); mid.multiplyScalar(1 / L.length); let rad = 0; L.forEach(a => { rad = Math.max(rad, mid.distanceTo(new THREE.Vector3(a[0], a[1], a[2]))); });
             const m = new THREE.InstancedMesh(shareGeo(K.geo, new THREE.Sphere(mid, rad + K.size)), K.mat, L.length);
             L.forEach((a, i) => { const s = Array.isArray(a[4]) ? a[4] : [a[4], a[4], a[4]]; o.position.set(a[0], a[1], a[2]); o.rotation.set(0, a[3], 0); o.scale.set(...s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(a[5] || '#ffffff')); });
-            m.castShadow = K.cast !== false; m.receiveShadow = !!K.recv; if (K.depth) m.customDepthMaterial = K.depth; m.raycast = function () {}; m.name = 'look_' + b.kind; scene.add(m);
-            S.cells.push({ m, mid, rad, kind: b.kind, full: K.geo.attributes.position.count, far: K.core ? K.core + Math.round((K.geo.attributes.position.count - K.core) * LOOK.lodKeep / 6) * 6 : 0, cast: m.castShadow });
+            m.castShadow = K.cast !== false; m.receiveShadow = !!K.recv; const full = K.geo.attributes.position.count, part = k => K.core ? K.core + Math.round((full - K.core) * k / 6) * 6 : full, cell = { m, mid, rad, kind: b.kind, full, far: part(LOOK.lodKeep), now: full, cast: m.castShadow };
+            // Lượt vẽ bóng chạy trước lượt vẽ hình và không gọi onBeforeRender, nên một khối dùng được hai số lá khác nhau.
+            if (K.core) { const shade = part(LOOK.lodShade); m.geometry.setDrawRange(0, shade); m.onBeforeRender = () => m.geometry.setDrawRange(0, cell.now); m.onAfterRender = () => m.geometry.setDrawRange(0, shade); } if (K.depth) m.customDepthMaterial = K.depth; m.raycast = function () {}; m.name = 'look_' + b.kind; scene.add(m);
+            S.cells.push(cell);
         });
         S.batch.clear();
     }
@@ -266,15 +276,15 @@
     function rockGeo(seed) { const r = seeded(seed), g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position, memo = {}; for (let i = 0; i < a.count; i++) { const k = [a.getX(i), a.getY(i), a.getZ(i)].map(v => v.toFixed(2)).join(); const f = memo[k] || (memo[k] = 0.78 + r() * 0.38); a.setXYZ(i, a.getX(i) * f * 1.1, Math.max(-0.45, a.getY(i) * f * 0.82), a.getZ(i) * f); }
         const s = new Shape(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), c = new THREE.Color(), cs = LOOK.rock.map(col), moss = col(LOOK.moss); for (let i = 0; i < a.count; i += 3) { A.fromBufferAttribute(a, i); B.fromBufferAttribute(a, i + 1); C.fromBufferAttribute(a, i + 2); N.crossVectors(B.clone().sub(A), C.clone().sub(A)).normalize(); c.copy(cs[Math.floor(r() * 3)]).lerp(cs[0], 0.4); if (N.y > 0.62) c.lerp(moss, 0.7); s.tri(A.toArray(), B.toArray(), C.toArray(), c, 0.82 + 0.2 * clamp01(N.y + 0.5) + r() * 0.06); } return s.geo(); }
     const KIND_BUILD = {
-        tree: () => leafy((p, r) => { p.tube([[0, -0.3, 0], [0.05, 0.5, 0], [0.16, 2, 0.06], [0.06, 3.6, 0.12], [-0.05, 5.2, 0]], [0.42, 0.27, 0.2, 0.17, 0.1], '#8a6242', 7); p.tube([[0.1, 3.3, 0.1], [0.7, 4.3, 0.5], [1.1, 5, 0.8]], [0.1, 0.07, 0.03], '#8a6242', 5); p.tube([[0.08, 3.7, 0.1], [-0.6, 4.6, -0.4], [-1.1, 5.2, -0.6]], [0.1, 0.07, 0.03], '#8a6242', 5); p.canopy([[0, 6.5, 0, 1.75], [1.35, 5.7, 0.5, 1.3], [-1.2, 5.8, -0.6, 1.35], [0.3, 5.6, -1.4, 1.2], [-0.4, 5.5, 1.35, 1.2]], 78, 0.78, r, 1); }, 8, 0.07),
-        forestTree: () => leafy((p, r) => { p.tube([[0, -0.3, 0], [0.04, 0.6, 0.02], [-0.12, 2.6, 0.1], [0.05, 5, 0], [0, 8.5, 0]], [0.62, 0.4, 0.31, 0.26, 0.1], '#77543b', 7); p.tube([[-0.05, 4.6, 0], [1, 5.9, 0.4], [1.8, 6.6, 0.7]], [0.15, 0.1, 0.04], '#77543b', 5); p.tube([[0, 5.2, 0], [-1.1, 6.2, 0.6], [-1.7, 7, 0.9]], [0.14, 0.09, 0.04], '#77543b', 5); p.canopy([[0, 10.2, 0, 1.9], [0.3, 8.5, -0.4, 2.3], [1.9, 7.4, 0.9, 1.75], [-1.8, 7.6, 0.8, 1.8], [0.1, 7.2, -2, 1.75], [-0.3, 7, 2.1, 1.6]], 96, 1.0, r, 1); }, 12, 0.09),
-        appleTree: () => leafy((p, r) => { p.tube([[0, -0.3, 0], [0.04, 0.4, 0], [-0.1, 1.8, 0.05], [0, 3.9, 0]], [0.4, 0.25, 0.19, 0.1], '#8a6242', 7); p.tube([[-0.06, 2.6, 0], [0.8, 3.7, 0.3], [1.2, 4.3, 0.4]], [0.1, 0.07, 0.03], '#8a6242', 5); p.canopy([[0, 5.5, 0, 1.55], [1, 4.7, 0.5, 1.25], [-0.95, 4.8, 0.55, 1.25], [0.05, 4.7, -1.1, 1.25]], 80, 0.62, r, 1); }, 7, 0.06),
+        tree: () => leafy((p, r) => { p.tube([[0, -0.3, 0], [0.05, 0.5, 0], [0.16, 2, 0.06], [0.06, 3.6, 0.12], [-0.05, 5.2, 0]], [0.42, 0.27, 0.2, 0.17, 0.1], '#8a6242', 6); p.tube([[0.1, 3.3, 0.1], [0.7, 4.3, 0.5], [1.1, 5, 0.8]], [0.1, 0.07, 0.03], '#8a6242', 3); p.tube([[0.08, 3.7, 0.1], [-0.6, 4.6, -0.4], [-1.1, 5.2, -0.6]], [0.1, 0.07, 0.03], '#8a6242', 3); p.canopy([[0, 6.5, 0, 1.75], [1.35, 5.7, 0.5, 1.3], [-1.2, 5.8, -0.6, 1.35], [0.3, 5.6, -1.4, 1.2], [-0.4, 5.5, 1.35, 1.2]], 78, 0.78, r, 1); }, 8, 0.07),
+        forestTree: () => leafy((p, r) => { p.tube([[0, -0.3, 0], [0.04, 0.6, 0.02], [-0.12, 2.6, 0.1], [0.05, 5, 0], [0, 8.5, 0]], [0.62, 0.4, 0.31, 0.26, 0.1], '#77543b', 6); p.tube([[-0.05, 4.6, 0], [1, 5.9, 0.4], [1.8, 6.6, 0.7]], [0.15, 0.1, 0.04], '#77543b', 3); p.tube([[0, 5.2, 0], [-1.1, 6.2, 0.6], [-1.7, 7, 0.9]], [0.14, 0.09, 0.04], '#77543b', 3); p.canopy([[0, 10.2, 0, 1.9], [0.3, 8.5, -0.4, 2.3], [1.9, 7.4, 0.9, 1.75], [-1.8, 7.6, 0.8, 1.8], [0.1, 7.2, -2, 1.75], [-0.3, 7, 2.1, 1.6]], 96, 1.0, r, 1); }, 12, 0.09),
+        appleTree: () => leafy((p, r) => { p.tube([[0, -0.3, 0], [0.04, 0.4, 0], [-0.1, 1.8, 0.05], [0, 3.9, 0]], [0.4, 0.25, 0.19, 0.1], '#8a6242', 6); p.tube([[-0.06, 2.6, 0], [0.8, 3.7, 0.3], [1.2, 4.3, 0.4]], [0.1, 0.07, 0.03], '#8a6242', 3); p.canopy([[0, 5.5, 0, 1.55], [1, 4.7, 0.5, 1.25], [-0.95, 4.8, 0.55, 1.25], [0.05, 4.7, -1.1, 1.25]], 80, 0.62, r, 1); }, 7, 0.06),
         bush: () => leafy((p, r) => { p.canopy([[0, 0.62, 0, 0.66], [0.55, 0.45, 0.2, 0.5], [-0.5, 0.48, 0.15, 0.52], [0.05, 0.42, -0.5, 0.48]], 40, 0.34, r, 0.5); }, 2, 0.05),
         rock0: () => ({ geo: rockGeo(3), size: 2, recv: true, mat: look({ vc: true, brush: 0.42 }) }), rock1: () => ({ geo: rockGeo(19), size: 2, recv: true, mat: look({ vc: true, brush: 0.42 }) }), rock2: () => ({ geo: rockGeo(41), size: 2, recv: true, mat: look({ vc: true, brush: 0.42 }) }),
         stump: () => { const s = new Shape(); s.add(cyl(0.33, 0.46, 0.62, 9), '#8a6242', 0, 0.3, 0, { shade: (x, y) => 0.8 + y * 0.4 }); s.add(cyl(0.29, 0.29, 0.03, 9), '#e2bd86', 0, 0.62, 0); s.add(cyl(0.15, 0.15, 0.034, 9), '#c99d66', 0, 0.622, 0); [0.4, 2.3, 4.2].forEach(a => s.add(box(0.5, 0.16, 0.18), '#77543b', Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45, { ry: -a, rz: -0.25 })); return { geo: s.geo(), size: 1, recv: true, mat: look({ vc: true, brush: 0.4 }) }; },
         flower: () => { const p = new Plant(), up = [0, 1, 0], st = [0.36, 0.6, 0.27]; for (const a of [0, 1.57]) { const c = Math.cos(a) * 0.016, s = Math.sin(a) * 0.016; [[-c, 0, -s], [c, 0, s], [0, 0.3, 0]].forEach(q => p.v(q, up, [0, 0], st, [q[1], 0])); } [[0.09, 0.1, 0.02], [-0.08, 0.14, -0.03]].forEach(q => { p.v([0, 0.03, 0], up, [0, 0], st, [0, 0]); p.v([q[0], q[1], q[2] - 0.03], up, [0, 0], st, [0.1, 0]); p.v([q[0], q[1], q[2] + 0.03], up, [0, 0], st, [0.1, 0]); });
             for (let i = 0; i < 5; i++) { const a = i * 1.2566, q = (b, d, h) => [Math.cos(a + b) * d, 0.3 + h, Math.sin(a + b) * d], A = [0, 0.3, 0], B = q(-0.46, 0.125, 0.022), D = q(0.46, 0.125, 0.022); [[A, 0.82], [B, 1.04], [D, 1.04]].forEach(([v, f]) => p.v(v, up, [0, 0], [f, f, f], [0.3, 1])); } for (let i = 0; i < 4; i++) { const a = i * 1.57; [[0, 0.34, 0], [Math.cos(a) * 0.032, 0.315, Math.sin(a) * 0.032], [Math.cos(a + 1.57) * 0.032, 0.315, Math.sin(a + 1.57) * 0.032]].forEach(v => p.v(v, up, [0, 0], [1, 0.85, 0.35], [0.3, 0])); }
-            return { geo: p.geo(), size: 1, cast: false, recv: true, mat: look({ vc: true, double: true, wind: 0.22, push: true, brush: 0.05, shrink: [24, 34] }) }; },
+            return { geo: p.geo(), size: 1, cast: false, recv: true, mat: look({ vc: true, double: true, wind: 0.22, push: true, brush: 0.05, shrink: [21, 30] }) }; },
         reed: () => { const p = new Plant(), r = seeded(4), up = [0, 1, 0]; for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = r() * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.9 + r() * 0.8, l = 0.16 + r() * 0.2; [[x - 0.03, 0, z], [x + 0.03, 0, z], [x + Math.cos(a) * l, h, z + Math.sin(a) * l]].forEach((q, j) => p.v(q, up, [0, 0], j === 2 ? [0.72, 0.84, 0.42] : [0.3, 0.52, 0.34], [q[1] * 0.6, 0])); if (i < 3) { const X = x + Math.cos(a) * l, Z = z + Math.sin(a) * l; [[X - 0.035, h - 0.05, Z], [X + 0.035, h - 0.05, Z], [X, h + 0.28, Z]].forEach(q => p.v(q, up, [0, 0], [0.62, 0.4, 0.24], [h * 0.6, 0])); } } return { geo: p.geo(), size: 2, cast: false, recv: true, mat: look({ vc: true, double: true, wind: 0.12, brush: 0.05 }) }; }
     };
 
@@ -377,11 +387,12 @@
         const k = L.range * 2 / L.map * 8, fx = Math.round(p.x / k) * k, fy = Math.round(p.y / k) * k, fz = Math.round(p.z / k) * k; S.sun.target.position.set(fx, fy, fz); S.sun.position.set(fx + L.dir[0], fy + L.dir[1], fz + L.dir[2]); S.sun.target.updateMatrixWorld();
         S.sky.position.copy(cam.position); S.clouds.wait -= dt; if (S.clouds.wait <= 0) { S.clouds.wait = 0.4; sortClouds(cam.position.x, cam.position.y, cam.position.z); }
         S.wait -= dt; if (S.wait <= 0) { S.wait = 0.25; S.cells.forEach(c => {       // cây, đá, hoa: bóng chỉ tính ở gần, xa thì bớt lá hoặc ẩn
-            const d = Math.hypot(c.mid.x - p.x, c.mid.y - p.y, c.mid.z - p.z) - c.rad; c.m.castShadow = c.cast && d < L.range; if (LOOK.hide[c.kind]) c.m.visible = d < LOOK.hide[c.kind]; if (c.far) c.m.geometry.setDrawRange(0, d > LOOK.lodFrom ? c.far : c.full); }); }
-        S.grass.forEach(g => { const d = Math.hypot(g[1].x - p.x, g[1].z - p.z); g[0].visible = d < g[2] && Math.abs(g[1].y - p.y) < 30; g[0].geometry.setDrawRange(0, d - g[3] * 0.7 > LOOK.blades.near ? 27 : 45); });
+            const d = Math.hypot(c.mid.x - p.x, c.mid.y - p.y, c.mid.z - p.z) - c.rad; c.m.castShadow = c.cast && d < L.range; if (LOOK.hide[c.kind]) c.m.visible = d < LOOK.hide[c.kind]; c.now = d > LOOK.lodFrom ? c.far : c.full; });
+            S.tiles.forEach(q => { const d = Math.hypot(q.mid.x - p.x, q.mid.z - p.z) - q.rad; if (d > LOOK.groundFrom) q.geo.setDrawRange(q.full, q.thin); else q.geo.setDrawRange(0, q.full); }); }
+        S.grass.forEach(g => { const d = Math.hypot(g[1].x - p.x, g[1].z - p.z); g[0].visible = d < g[2] && Math.abs(g[1].y - p.y) < 30; const e = d - g[3] * 0.7; g[0].geometry.setDrawRange(0, e > LOOK.blades.near[1] ? 18 : e > LOOK.blades.near[0] ? 27 : 45); });
         S.spins.forEach(a => { a[0].rotation.z -= dt * a[1]; });
     }
-    window.WorldLook = {
+    window.WorldLook = { tileRange: m => S.tiles.find(t => t.mesh === m),
         CONFIG: LOOK, look, paint, Shape, rockBox, paintCloud, canvasTex, atmosphere, ground, groundTiles, cliffs, farIsles, plant, flush, grassPatch, meadow, grassTint, water, lakeside, bricks, brickBox, flag, pinwheel, windGate, item, seeded, update,
         ready() { S.ready = true; }, get sun() { return S.sun; }, get time() { return U.t; }
     };
