@@ -18,7 +18,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Ý tưởng: làm lại màn mở đầu thành một cảnh 3D thật: đường đá nổi trên biển mây dẫn tới Cổng Gió, chạm một lần thì bay qua cổng vào game. Nguồn: ảnh màn tiêu đề Genshin chủ dự án gửi, chỉ học bố cục. Cổng, cột, diều, cờ, hoa văn đều tự dựng bằng mã.
 - Vì sao chọn: chủ dự án yêu cầu: "mình muốn mô phỏng lại hoạt cảnh giống Genshin", "không cần copy y chang, nhưng học cách sắp xếp bố cục theo cho hợp".
 - Nhánh: `vong-3-mo-dau`
-- Kiểm tra máy: @@KQ@@. Cố tình cài 15 lỗi ở màn mở đầu: bắt được cả 15.
+- Kiểm tra máy: 28/28 đạt. Cố tình cài 15 lỗi ở màn mở đầu: bắt được cả 15.
 - Người đánh giá: SỬA. Lỗi nặng: ai bật "Bỏ qua mở đầu" rồi thoát về màn hình chính thì kẹt cứng trên điện thoại, vì màn chữ giới thiệu không được gỡ. Kèm Enter ở ô tên không tác dụng, chuột bị khóa ở tiêu đề (có từ trước), nhân vật đi được trong lúc màn nạp còn che, một mẹo nói sai luật chơi, chữ chân màn hình khó đọc. Đã sửa các điểm đó và thêm bài kiểm tra. Chưa nhờ đánh giá lại lần hai.
 - Quyết định cần chủ dự án xem: trời đổi theo giờ trên máy; màn chữ đầu tiên ghi rõ đây là game người hâm mộ tự làm; bỏ màn logo "CELESTIAL STUDIOS", nút Đăng xuất, server, ping và thẻ "Entering Game" (đều là đồ giả); không còn phát 5 video mở đầu (kho không có các file này); nhạc nền mới do Claude viết bằng mã.
 - Điểm còn nghi ngờ: chưa nghe nhạc bằng tai thật, chưa thử trên điện thoại thật (độ mượt, bàn phím ảo có che ô tên không). Sau khi thoát về tiêu đề, máy giữ hai ngữ cảnh WebGL cùng lúc cho tới khi chơi tiếp.
