@@ -21,7 +21,6 @@ export const LUU_VAO_THANG = { [KHOA_LUU]: JSON.stringify({ version: 2, savedAt:
 // Lỗi đã biết, chưa sửa: vẫn in ra ở cuối mỗi lần chạy nhưng không tính là hỏng. Sửa xong thì XOÁ dòng tương ứng.
 // Không thêm dòng mới để cho qua một thay đổi của chính mình (xem KIEM_TRA.md phần B).
 export const LOI_DA_BIET = [
-  { mau: /camera is not defined .*07-input-handlers\.js/, ghi: 'Xoay màn hình khi còn ở màn tiêu đề: camera is not defined (07-input-handlers.js, sự kiện resize)' },
 ];
 export const daGapLoiCu = new Set();
 

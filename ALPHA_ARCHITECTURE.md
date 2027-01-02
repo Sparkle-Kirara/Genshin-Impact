@@ -50,7 +50,8 @@ scripts/
   combat.js                     damage formula, hit reaction, NA/CA/plunge, bow, cooldown, Thunder State
   ui.js                         HUD, touch controls, menu, inventory/quest UI, #thunder-hud
   giao-dien.js                  Vòng 2 — ẩn/mờ HUD theo ngữ cảnh, chân dung, trang Nhân vật (đi kèm style/giao-dien.css)
-  opening.js                    Intro → Title → Door → Loading → enterGameplay / return to title
+  opening-scene.js              Vòng 3 — cảnh 3D màn tiêu đề: Cổng Gió, trời theo giờ (window.OpeningScene: open / fly / close)
+  opening.js                    Vòng 3 — luồng: giới thiệu → tiêu đề → bay qua cổng → nạp → vào game / thoát về tiêu đề, kèm nhạc
 ```
 
 **Không có** bundler, module system hay asset loader 3D. Toàn bộ hình học là procedural (THREE primitives).
@@ -61,7 +62,7 @@ Three.js r128 từ CDN. Bộ test (test-only, game không nạp) nằm ở `tool
 ```
 comic → vfx → enemies → 10-roster → 11-skills → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08
       → 09-character-system → 12-energy → 13-enemy-definitions → 14-enemy-framework → 15-encounter-system
-      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → combat → ui → giao-dien → inline <script> (index.html) → opening
+      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
 ```
 13–18 (M2–M6) bọc trong IIFE (không thêm tên global nào ngoài các `window.*` export có chủ đích). 15 cần
 `Interactable` (01) và được `initThree()` (04) gọi qua `window.initEncounters()` sau `createInteractables()`;
@@ -74,18 +75,18 @@ Nhiều hàm được gọi chéo qua `window.xxx` với guard `if (window.xxx)`
 
 ```
 window.onload → runOpeningFlow() (opening.js)
-  Logo → Title (Start) → [Name popup nếu chưa có save] → Door intro → Open door → Loading (giả lập)
-  → enterGameplay() → window.startGameplay() (index.html, chạy 1 lần)
+  Giới thiệu → cảnh Cổng Gió → [nhập tên nếu chưa có save] → chạm → bay qua cổng (OpeningScene.fly) → màn nạp
+  → OpeningScene.close() → enterGame() → window.startGameplay() (index.html, chạy 1 lần)
        → initThree(): scene, world, camps, chests, quest board, initParty(), encounter, vùng Alpha (M4), nhiệm vụ (M6)
        → loadGameData() → applySaveData()   (SAU khi world đã dựng xong) → SaveSystem.reportLoadIssue() (M5)
        → animate() loop
-Skip Opening (setting đã lưu) → thẳng enterGameplay()
+Skip Opening (setting đã lưu) → thẳng enterGame()
 Pause: Paimon/Esc → togglePauseMenu()  (chặn update; KHÔNG render — M1; huỷ input chiến đấu đang giữ)
 Main loop: animate() lấy 1 dt duy nhất = min(clock.getDelta(), MAX_FRAME_DELTA = 0.1) cho MỌI hệ thống (M1)
   trong `if (dt > 0)`: physics → combat → effects → camps → vòng enemies[] (update; gỡ quái chết/`pendingRemoval`)
   → updateEnemyProjectiles(dt) → updateEncounters(dt) (M2/M3) → updateWorld(dt) (M4/M6) → nhạc combat
   updatePhysics: sau va chạm ngang → clampPlayerToPlayArea (M4, biên ±47) → snap mặt đất
-Return to title: confirmQuitToTitle() → saveGameNow() → runReturnToTitleFlow() (không reload trang)
+Return to title: confirmQuitToTitle() → saveGameNow() → returnToTitle() (không reload trang, game giữ nguyên trong bộ nhớ)
 Death: enterDeadState() → death screen → confirmRevive() → playerRespawn()
 ```
 

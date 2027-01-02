@@ -235,7 +235,7 @@
                 // tồn tại chưa, vì đây là lỗi CRASH cụ thể (không chỉ "input rò rỉ" như các handler
                 // khác): camera/renderer là undefined cho tới khi initThree() chạy xong, dù Opening đã
                 // kết thúc hay chưa (fallback an toàn 2 lớp).
-                if (!camera || !renderer) return;
+                if (!window.camera || !window.renderer) return;      // phải qua window.: trước khi vào game hai biến này chưa khai báo, đọc thẳng là lỗi
                 camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 // Alpha M1 (BUG-07): animate() không render khi pause, mà setSize() xoá trắng canvas -> vẽ lại

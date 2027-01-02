@@ -1,6 +1,6 @@
 // Chụp bảng ảnh: npm run chup   -> bao-cao/moi-canh.png
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-import { GOC, moTrinhDuyet, moGame, DIEN_THOAI, DIEN_THOAI_NHO, MAY_TINH } from './chung.mjs';
+import { GOC, KHOA_LUU, moTrinhDuyet, moGame, DIEN_THOAI, DIEN_THOAI_NHO, MAY_TINH } from './chung.mjs';
 
 const khung = async (pg, n) => { const a = await pg.evaluate(() => __khung); await pg.waitForFunction(b => __khung >= b, a + n, { timeout: 60000 }); };
 /** Trả về danh sách {ten, anh(Buffer)} cho một bản game. */
@@ -8,6 +8,13 @@ export async function chupGame(tb, goc = GOC) {
   const ra = [], chup = async (pg, ten) => { ra.push({ ten, anh: await pg.screenshot({ type: 'jpeg', quality: 80 }) }); };
   for (const [ten, may] of [['Vào game · điện thoại 844×390', DIEN_THOAI], ['Vào game · điện thoại 640×360', DIEN_THOAI_NHO], ['Vào game · máy tính', MAY_TINH]]) {
     const pg = await moGame(tb, { goc, may }); await khung(pg, 12); await chup(pg, ten); await pg.context().close();
+  }
+  // Màn mở đầu: chờ tới lúc mời chạm. Bản cũ đi qua màn logo nên chờ lâu hơn.
+  for (const [ten, may, gio] of [['Mở đầu · sáng', DIEN_THOAI, 11], ['Mở đầu · hoàng hôn', DIEN_THOAI, 17], ['Mở đầu · đêm', MAY_TINH, 22]]) {
+    const pg = await moGame(tb, { goc, may, vaoGame: false, luu: { [KHOA_LUU]: JSON.stringify({ version: 2, savedAt: 1, player: { characterName: 'KiemTra' }, settings: { skipOpening: false } }) } });
+    await pg.addInitScript(g => { Date.prototype.getHours = () => g; }, gio); await pg.reload(); await pg.waitForSelector('#start-overlay.show', { timeout: 90000 }); await pg.waitForTimeout(2500); await chup(pg, ten);
+    if (gio === 17 && await pg.evaluate(() => !!window.OpeningScene)) { await pg.click('#btn-start-game'); await pg.waitForFunction(() => OpeningScene.openness > .3, null, { timeout: 60000 }); await chup(pg, 'Mở đầu · cổng mở'); }
+    await pg.context().close();
   }
   const pg = await moGame(tb, { goc });
   await pg.evaluate(() => { const f = () => { player.stats.hp = player.stats.maxHp; for (const e of enemies) if (e.isSlime) e.position.set(44, e.position.y, 44); requestAnimationFrame(f); }; f(); });
