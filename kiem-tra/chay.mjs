@@ -130,11 +130,15 @@ await muc('Chiến đấu: đòn thường, Skill, Burst của 6 nhân vật đ�
         await cho(80, () => { if (st > 0) return true; if (player.attackState === 'idle') { handleAttackDown(); handleAttackUp(); } return false; }); kq.thuong = st; kq.ntThuong = nt.slice();
         await ranh(); st = 0; nt = [];
         const m = () => Party.getActiveMember();
+        // Kỹ năng ngắm theo máy quay (tia nước của Traveler) có lúc sượt qua quái ở lần đầu: trượt thì hồi chiêu và bắn lại đúng một lần.
+        for (let lan = 0; lan < 2 && !(kq.skill > 0); lan++) {
+        if (lan) { await ranh(); m().skillCooldownTimer = 0; st = 0; nt = []; }
         await cho(60, () => { if (m().skillCooldownTimer > 0) return true; handleSkillKeyDown(); return false; }) ;
         if (!(m().skillCooldownTimer > 0)) { await cho(6, () => false); handleSkillKeyUp(); await cho(20, () => m().skillCooldownTimer > 0); }
         kq.hoi = m().skillCooldownTimer; // Skill của Polearm chỉ gây sát thương ké khi có đòn khác trúng: vẫn đánh thường, nhưng chỉ tính phần ké.
         if (window.activeElectroEffects && activeElectroEffects.length) { await cho(160, () => { if (stPhu > 0) return true; if (player.attackState === 'idle') { handleAttackDown(); handleAttackUp(); } return false; }); kq.skill = stPhu; }
         else { await cho(160, () => st > 0); kq.skill = st; }
+        }
         kq.ntSkill = nt.slice(); await ranh(); st = 0; nt = []; player.energy = player.maxEnergy;
         await cho(60, () => { if (player.energy < player.maxEnergy) return true; handleBurstKeyDown(); return false; });
         kq.nl = player.energy < player.maxEnergy; await cho(110, () => st > 0); kq.burst = st; kq.ntBurst = nt.slice(); const R = Object.values(CHARACTER_ROSTER).find(r => r.id === id); kq.he = ELEMENTS[R.element] ? R.element : null; kq.phep = (R.weapon || {}).type === 'catalyst';
