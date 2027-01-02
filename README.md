@@ -1,4 +1,4 @@
-# Genshin Impact (fan-made) — Alpha v1.0
+# Genshin Impact (fan-made) — Alpha v1.1
 
 Game web 3D thuần HTML/CSS/JavaScript + Three.js r128, **ưu tiên điện thoại (màn hình ngang)**, có hỗ trợ PC.
 Không có bước build: **thư mục này chính là bản chạy**. Phiên bản ghi trong file `VERSION`; thay đổi xem `CHANGELOG.md`.

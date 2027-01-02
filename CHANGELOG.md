@@ -3,7 +3,24 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
-## Chưa phát hành — Vòng 5: leo qua mép vách
+## Chưa phát hành — Vòng 6: luật phản ứng nguyên tố (bản 1.2, phần 1)
+
+Test: `CHI="Nguyên tố|Chiến đấu" npm test`. Máu quái, sát thương gốc của nhân vật và save giữ nguyên.
+
+### Added
+
+- `scripts/game/21-elements.js`: nguyên tố bám trên quái và bốn phản ứng **Bốc Hơi**, **Quá Tải**, **Điện Cảm**, **Khuếch Tán**, theo luật KQM TCL
+  (đơn vị nguyên tố, thời gian tan, nhịp bám 2,5 giây / 3 đòn). Mỗi nguyên tố, mỗi phản ứng là một dòng trong `ELEMENTS` / `REACTIONS`.
+- Biểu tượng nguyên tố trên đầu quái, nhấp nháy khi sắp tan; số sát thương theo màu nguyên tố; tên phản ứng hiện lên khi kích hoạt.
+
+### Changed
+
+- `withDamageSource(impact, nhân vật, loại đòn)`: thêm loại đòn để biết đòn có mang nguyên tố không. Kỹ năng và Nộ mang nguyên tố của nhân vật,
+  chém và bắn thường là vật lý, pháp khí thì đòn nào cũng mang nguyên tố, mũi tên vận đầy mang Hỏa.
+- Sát thương phản ứng nhân với `ELEMENT_CONFIG.reactionScale` = 0,5 (1 là đúng Genshin) vì máu quái chưa cân lại.
+- Số phiên bản trong game: Alpha v1.1.
+
+## Alpha v1.1 (2027-01-02) — Vòng 5: leo qua mép vách
 
 Test: `CHI="Leo vách" npm test`. Tốc độ leo, thể lực, save và vị trí vách giữ nguyên.
 
@@ -14,7 +31,7 @@ Test: `CHI="Leo vách" npm test`. Tốc độ leo, thể lực, save và vị tr
   giữ đà tiến vào cho tới khi đứng hẳn trong mép (`findLedge`, `startLedge`, `updateLedge` trong `02`).
 - Bấm Nhảy hoặc Đánh dồn dập lúc trèo qua mép không còn bung cánh diều hay đâm thẳng xuống chân vách.
 
-## Chưa phát hành — Vòng 4: đồ họa thế giới
+## Alpha v1.1 (2027-01-02) — Vòng 4: đồ họa thế giới
 
 Test: `CHI="Thế giới|Độ nặng" npm test`. Chỉ đổi hình: vị trí vật nhặt, chướng ngại, vách leo, vùng bơi giữ nguyên.
 
@@ -34,7 +51,7 @@ Test: `CHI="Thế giới|Độ nặng" npm test`. Chỉ đổi hình: vị trí 
 - Vật nhặt được có hình đúng tên (nấm, quả mọng, táo, hoa) và đốm sáng bốn cánh thay cho viên ngọc xanh.
 - Lệnh vẽ ở trại 1103 còn khoảng 390, ở Hồ Gương 2591 còn khoảng 570. Số tam giác ở các khu không vượt 150 nghìn (bản cũ có chỗ 202 nghìn).
 
-## Chưa phát hành — Vòng 3: màn mở đầu Cổng Gió
+## Alpha v1.1 (2027-01-02) — Vòng 3: màn mở đầu Cổng Gió
 
 Test: `CHI="Mở đầu|Người chơi mới" npm test`.
 
@@ -63,7 +80,7 @@ Test: `CHI="Mở đầu|Người chơi mới" npm test`.
 
 - Màn logo, màn cửa hai bước, nút Đăng xuất, thẻ "Entering Game", và đường phát 5 video mở đầu (các file này không có trong kho).
 
-## Chưa phát hành — Vòng 2: giao diện gọn
+## Alpha v1.1 (2027-01-02) — Vòng 2: giao diện gọn
 
 Test: `CHI="HUD|Bố cục|Hội thoại|Các trang|Trang Nhân vật|Paimon" npm test`.
 
@@ -96,7 +113,7 @@ Test: `CHI="HUD|Bố cục|Hội thoại|Các trang|Trang Nhân vật|Paimon" np
 - Trang Kỹ năng cũ (hai mục tiếng Anh viết sẵn, chỉ nói về nhân vật đầu). Mục Kỹ năng nay mở thẻ Kỹ năng ở trang Nhân vật.
 - Các ô và nút khóa trong menu (chưa làm gì, kể cả thư và chụp ảnh ở dải trái) gom thành dòng "Sắp có".
 
-## Chưa phát hành — Vòng 1: vùng đất Vọng Phong
+## Alpha v1.1 (2027-01-02) — Vòng 1: vùng đất Vọng Phong
 
 Test: các mục "Vọng Phong" trong `kiem-tra/chay.mjs` (`CHI="Vọng" npm test`).
 

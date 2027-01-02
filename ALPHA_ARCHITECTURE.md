@@ -48,6 +48,7 @@ scripts/
                                   trang Nhiệm Vụ trong Paimon Menu
   game/19-sky-isles.js          Vòng 1 — vùng Vọng Phong: đảo bay, cột gió, đèn gió, vụn gió (SKY_ISLES_CONFIG, SkyIsles)
   game/20-world-look.js         Vòng 4 — hình thức thế giới: trời, mây, bóng nắng, cỏ, cây, đá, nước (LOOK, window.WorldLook); không va chạm, không luật chơi
+  game/21-elements.js           Bản 1.2 — ELEMENTS, REACTIONS, REACTION_KINDS, biểu tượng trên đầu quái (window.Elements)
   combat.js                     damage formula, hit reaction, NA/CA/plunge, bow, cooldown, Thunder State
   ui.js                         HUD, touch controls, menu, inventory/quest UI, #thunder-hud
   giao-dien.js                  Vòng 2 — ẩn/mờ HUD theo ngữ cảnh, chân dung, trang Nhân vật (đi kèm style/giao-dien.css)
@@ -63,7 +64,7 @@ Three.js r128 từ CDN. Bộ test (test-only, game không nạp) nằm ở `tool
 ```
 comic → vfx → enemies → 10-roster → 11-skills → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08
       → 09-character-system → 12-energy → 13-enemy-definitions → 14-enemy-framework → 15-encounter-system
-      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → 20-world-look → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
+      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → 20-world-look → 21-elements → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
 ```
 13–18 (M2–M6) bọc trong IIFE (không thêm tên global nào ngoài các `window.*` export có chủ đích). 15 cần
 `Interactable` (01) và được `initThree()` (04) gọi qua `window.initEncounters()` sau `createInteractables()`;
@@ -203,8 +204,10 @@ Input → attack/skill state (windup → active → recovery)  [animation, KHÔN
 - **DAMAGE EVENT CONTRACT**: mọi vật nhận sát thương phải gọi `window.recordDamageEvent(this, amount, impact)`
   ở đầu `takeDamage` (tăng `damageEventSeq`). Các cơ chế "proc" (Coordinated Attack #3, hạt năng lượng)
   đọc sequence này, **không** đọc HP.
-- **Nguyên tố**: chỉ ở mức định danh (`element` trong roster/skill, `vfxElement`). Damage event mang cờ
-  `isHydro` (boolean, chỉ đổi màu flash). Không có aura/status/reaction.
+- **Nguyên tố** (bản 1.2, `game/21-elements.js`): `withDamageSource(impact, character, hitKind)` ghi `impact.element` {id, gauge, tag} theo bảng
+  `ELEMENT_HITS`. `takeDamage` được bọc: bám nguyên tố + Bốc Hơi TRƯỚC khi trừ máu; Quá Tải, Điện Cảm, Khuếch Tán SAU khi trừ máu. Trạng thái nằm ở
+  `enemy.elementState`, xóa khi quái chết. Sát thương phản ứng có `source.sourceType = 'reaction'`, không đổi `damageEventSeq` / `lastDamageSource`.
+  Cờ `isHydro` cũ vẫn chỉ đổi màu flash.
 - **Player nhận damage** (M2): `window.applyEnemyAttackToPlayer(attacker, opts)` (enemies.js) là đường DUY NHẤT
   cho đòn của Slime và quái M2: đã gục → `'ignored'`; `invulnTimer > 0` → `'invulnerable'`; Counter #5
   (`interceptIncomingAttack`) → `'countered'`; còn lại `calculateFinalDamage(opts.atk ?? attacker.stats.atk, def)`

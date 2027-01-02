@@ -29,7 +29,7 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | Hết báo lỗi khi xoay máy ở màn tiêu đề | đã duyệt | `07-input-handlers.js`: `camera is not defined`. Làm chung trong Vòng 3 |
 | Vật phẩm đã nhặt được nhớ sau khi tải lại | chờ | KI-201. Đụng tới save, phải hỏi trước |
 | Trận đấu nhiều đợt quái | chờ | TD-14, nhiều công |
-| **Bản 1.2, vòng 6: luật phản ứng nguyên tố** (Bốc Hơi, Điện Cảm, Quá Tải, Khuếch Tán), biểu tượng trên đầu quái, số sát thương có màu | chờ | Chủ dự án chốt 02/01/2027. Máu quái giữ nguyên, chơi thử rồi mới cân |
+| **Bản 1.2, vòng 6: luật phản ứng nguyên tố** (Bốc Hơi, Điện Cảm, Quá Tải, Khuếch Tán), biểu tượng trên đầu quái, số sát thương có màu | chờ duyệt | Chủ dự án chốt 02/01/2027. Máu quái giữ nguyên, chơi thử rồi mới cân |
 | **Bản 1.2, vòng 7: hiệu ứng nguyên tố**, làm đẹp đòn đánh, kỹ năng, Nộ của 6 nhân vật | chờ | Chủ dự án chốt 02/01/2027 |
 | **Bản 1.2, vòng 8: thế giới phản ứng lại** (ướt ở Hồ Gương, đốt bụi gai, thử thách ở Vọng Phong, nhiệm vụ ngắn) | chờ | Chủ dự án chốt 02/01/2027. Có thể dời sang 1.3 nếu hai vòng trước đã đủ |
 | Nguyên tố đợt 2: Băng, Nham, Thảo | chờ | Khoảng 1.4 đến 1.5, đi cùng nhân vật slime mới và quái có nguyên tố |
