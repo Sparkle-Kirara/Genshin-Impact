@@ -548,6 +548,8 @@ window.closeBurstStateIfPending = closeBurstStateIfPending;
                     player.fallStartY = player.position.y;
                 }
 
+                updateLedge(dt);
+
                 // Cập nhật vị trí Y và Va chạm mặt đất / vật cản
                 player.position.y += player.velocity.y * dt;
                 let currentAABB = getPlayerAABBAt(player.position);
@@ -732,8 +734,12 @@ window.closeBurstStateIfPending = closeBurstStateIfPending;
                     if (!wallDetection.normal) {
                         player.isClimbing = false;
                         if (player.velocity.y > 0) {
-                            player.velocity.y = 5.0;
-                            player.velocity.addScaledVector(player.climbNormal, -3.5); 
+                            const ledgeTop = findLedge(player.climbNormal);
+                            if (ledgeTop !== null) startLedge(ledgeTop);
+                            else {
+                                player.velocity.y = 5.0;
+                                player.velocity.addScaledVector(player.climbNormal, -3.5); 
+                            }
                         }
                     } else {
                         player.climbNormal.copy(wallDetection.normal);

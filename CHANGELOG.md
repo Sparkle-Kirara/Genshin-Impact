@@ -3,6 +3,17 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
+## Chưa phát hành — Vòng 5: leo qua mép vách
+
+Test: `CHI="Leo vách" npm test`. Tốc độ leo, thể lực, save và vị trí vách giữ nguyên.
+
+### Fixed
+
+- Leo gần tới đỉnh vách thì hay bị rớt xuống. Cú nhún qua mép trước đây cố định 5 m/s, cao nhất 0,33 m, trong khi mép còn cách chân
+  tới 0,35 m, nên lên được hay không tùy nhịp khung hình (máy càng mượt càng rớt). Giờ cú nhún tính theo khoảng còn thiếu và
+  giữ đà tiến vào cho tới khi đứng hẳn trong mép (`findLedge`, `startLedge`, `updateLedge` trong `02`).
+- Bấm Nhảy hoặc Đánh dồn dập lúc trèo qua mép không còn bung cánh diều hay đâm thẳng xuống chân vách.
+
 ## Chưa phát hành — Vòng 4: đồ họa thế giới
 
 Test: `CHI="Thế giới|Độ nặng" npm test`. Chỉ đổi hình: vị trí vật nhặt, chướng ngại, vách leo, vùng bơi giữ nguyên.

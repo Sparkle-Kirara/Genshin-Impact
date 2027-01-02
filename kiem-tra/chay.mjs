@@ -410,7 +410,9 @@ await muc('Trang Nhân vật: xem đủ 6 người, đóng lại trả đúng c�
 });
 
 await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập không kẹt', async () => {
-  const pg = await mo({ may: DIEN_THOAI }), cham = async id => { const r = await pg.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id); await pg.touchscreen.tap(...r); };
+  const pg = await mo({ may: DIEN_THOAI }), cham = async id => {
+    // Nút còn đang trượt vào thì người chơi cũng chưa bấm trúng: đợi nó đứng yên và không bị che (tối đa 10 s, quá thì cứ chạm để bài báo hỏng).
+    const r = await pg.evaluate(async id => { const e = document.getElementById(id); let cu = '', k = 0, r; for (let i = 0; i < 160 && k < 4; i++) { r = e.getBoundingClientRect(); const m = [r.x, r.y, r.width].map(Math.round).join(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); k = m === cu && r.width && t && e.contains(t) ? k + 1 : 0; cu = m; await new Promise(ok => setTimeout(ok, 60)); } return [r.x + r.width / 2, r.y + r.height / 2]; }, id); await pg.touchscreen.tap(...r); };
   const tt = () => pg.evaluate(() => ({ dung: isGamePaused, trang: activeWindow, bang: document.getElementById('menu-left-panel').getBoundingClientRect().right > 5, menu: +getComputedStyle(document.getElementById('game-menu')).opacity }));
   // Kẹt thật thì đứng yên mãi ở trạng thái sai; chỉ chậm vẽ thì tự tới nơi -> chờ tối đa 5 s.
   const toi = async (dk, loi) => { for (let i = 0; ; i++) { const s = await tt(); if (dk(s)) return; if (i > 20) can(false, loi + ' ' + JSON.stringify(s)); await pg.waitForTimeout(250); } };
@@ -494,6 +496,41 @@ await muc('Mở đầu trên máy tính: Enter ở ô tên, chuột không kẹt
 await muc('Mở đầu: máy không dựng được cảnh 3D thì vẫn vào được game', async () => {
   const pg = await mo({ luu: LUU_DO, vaoGame: false }); await pg.addInitScript(() => { let v; Object.defineProperty(window, 'OpeningScene', { get: () => v, set: o => { v = o; o.open = () => false; } }); }); await pg.reload();
   await pg.waitForSelector('#start-overlay.show', { timeout: 60000 }); await pg.tap('#btn-start-game'); await choVaoGame(pg, 120000); sach(pg);
+});
+
+// ---- Vòng 5: leo vách
+await muc('Leo vách: mặt nào cũng trèo lên được đỉnh, ở mọi tốc độ khung hình', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    // Dừng vòng lặp của game rồi tự bước vật lý, để thử đúng nhịp của máy nhanh mà máy kiểm tra không chạy nổi.
+    window.requestAnimationFrame = () => 0; enemies.length = 0; const P = player, hw = P.width / 2, hd = P.depth / 2, hh = P.height / 2, mat = [];
+    const vuong = (x, y, z, tru) => obstacles.some(o => o !== tru && x + hw > o.aabb.minX && x - hw < o.aabb.maxX && z + hd > o.aabb.minZ && z - hd < o.aabb.maxZ && y + hh > o.aabb.minY && y - hh < o.aabb.maxY);
+    obstacles.forEach((o, i) => { const a = o.aabb; if (a.maxY - a.minY < 1.2) return; for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const f of [.3, .7]) {
+      const x = nx ? (nx > 0 ? a.maxX + hw + .01 : a.minX - hw - .01) : a.minX + (a.maxX - a.minX) * f, z = nz ? (nz > 0 ? a.maxZ + hd + .01 : a.minZ - hd - .01) : a.minZ + (a.maxZ - a.minZ) * f, y = a.maxY - 1.2 + hh;
+      if (getTerrainHeight(x, z) > a.maxY - .9 || vuong(x, y, z, o) || clampPlayerToPlayArea({ position: new THREE.Vector3(x, y, z), velocity: new THREE.Vector3() })) continue; mat.push({ i, a, nx, nz, x, y, z }); } });
+    let c = 0; const thu = (m, hz, kieu, lech) => { Object.assign(P, { isDead: false, isDrowning: false, isSwimming: false, isGrounded: false, isGliding: false, isPlunging: false, isDashing: false, coyoteTimer: 0, wasGrounded: false, jumpRequested: false, stamina: 100, hp: P.maxHp, fallStartY: -1e3 });
+      P.position.set(m.x, m.y - lech, m.z); P.mesh.position.copy(P.position); startClimbing(new THREE.Vector3(m.nx, 0, m.nz)); joystickActive = true; joystickDelta.x = 0; joystickDelta.y = -1; let nhay = 0;
+      for (let t = 0, d; t < 1.6; t += d) { d = 1 / hz * (.85 + ((++c * 104729) % 100) / 100 * .3); const b = P.position.y - hh;
+        if (kieu === 'nhảy' && !nhay && b > m.a.maxY - .9) { P.jumpRequested = true; nhay = 1; }
+        if (kieu === 'bấm dồn' && !P.isClimbing) { P.jumpRequested = true; activateGlider(); }
+        if (kieu === 'bấm Đánh' && P.ledge) handleAttackInput();
+        updatePhysics(d); if (!P.isClimbing && t > .1) { joystickActive = false; joystickDelta.y = 0; } if (P.isGrounded && !P.isClimbing) break; }
+      joystickActive = false; joystickDelta.y = 0; if (P.isGliding) deactivateGlider(); 
+      for (let i = 0; i < 18; i++) updatePhysics(1 / 60);      // buông tay 0,3 giây: phải đứng yên được
+      // Đứng trên đỉnh, và tâm người đã vào trong mép chứ không chênh vênh ở rìa (trừ khi bậc trên đã chặn ngay sau mép, hoặc đã lên luôn bậc trên).
+      const vao = m.nx ? (m.nx > 0 ? m.a.maxX - P.position.x : P.position.x - m.a.minX) : (m.nz > 0 ? m.a.maxZ - P.position.z : P.position.z - m.a.minZ), chan = vuong(P.position.x - m.nx * .3, P.position.y + .4, P.position.z - m.nz * .3, null); return P.position.y - hh > m.a.maxY - .1 && (vao > .05 || chan || P.position.y - hh > m.a.maxY + .3); };
+    const hong = {}; let n = 0; for (const hz of [60, 45, 30, 12]) for (const kieu of ['leo', 'nhảy', 'bấm dồn', 'bấm Đánh']) mat.forEach((m, k) => { n++; if (!thu(m, hz, kieu, (k % 3) * .11)) { const q = `${kieu} ${hz} fps`; hong[q] = (hong[q] || 0) + 1; } });
+    return { n, mat: mat.length, vat: new Set(mat.map(m => m.i)).size, hong }; });
+  can(r.vat >= 30, 'Quá ít vách để thử: ' + r.vat); can(!Object.keys(r.hong).length, `Rớt ${Object.entries(r.hong).map(([k, v]) => `${k}: ${v}/${r.mat}`).join(', ')}`); sach(pg); return `${r.vat} vật, ${r.n} lần leo`;
+});
+
+await muc('Leo vách: trên điện thoại kéo joystick từ chân vách lên tới đỉnh, buông tay vẫn đứng yên', async () => {
+  const pg = await mo(); await choTrong(pg); const cdp = await pg.context().newCDPSession(pg), cham = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  // Vách thấp ở Camp A, tiến vào từ phía Đông (máy quay nhìn thẳng vào vách).
+  const a = await pg.evaluate(() => { enemies.length = 0; const a = obstacles.find(o => Math.abs(o.aabb.minX - 29.7) < .1 && Math.abs(o.aabb.maxX - 33.3) < .1).aabb, x = a.maxX + 1.4, z = -15.4; player.position.set(x, getInitialGroundY(x, z, .4, .4) + player.height / 2 + .05, z); player.velocity.set(0, 0, 0); Object.assign(cameraState, { targetTheta: Math.PI / 2, currentTheta: Math.PI / 2, targetPhi: .3, currentPhi: .3 }); return { top: a.maxY, minX: a.minX, maxX: a.maxX }; }); await khung(pg, 6);
+  const j = await pg.locator('#joystick-container').boundingBox(), x = j.x + j.width / 2, y = j.y + j.height / 2; await cham('touchStart', [{ x, y, id: 1 }]); await cham('touchMove', [{ x, y: y - 45, id: 1 }]);
+  can(await pg.waitForFunction(() => player.isClimbing, null, { timeout: 40000 }).catch(() => null), 'Kéo joystick vào vách mà không bám');
+  const len = await pg.waitForFunction(() => !player.isClimbing, null, { timeout: 60000 }).catch(() => null); await cham('touchEnd', []); can(len, 'Leo mãi không hết vách');
+  await khung(pg, 14); const r = await pg.evaluate(() => ({ b: player.position.y - player.height / 2, x: player.position.x, dat: player.isGrounded, hp: player.hp === player.maxHp })); can(r.b > a.top - .1 && r.dat && r.x < a.maxX && r.hp, `Lên tới mép rồi vẫn rớt: chân ${r.b.toFixed(2)} m, mép ${a.top.toFixed(2)} m`); sach(pg);
 });
 
 // ---- Vòng 4: đồ họa thế giới. Hình đổi, luật chơi và chỗ chạm được thì không.

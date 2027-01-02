@@ -28,6 +28,7 @@ Kho này công khai: không ghi thông tin cá nhân hay khóa bí mật vào fi
 - `combat.js`: `triggerAttack`, `handleAttackDown/Up` (combo), `getCurrentAttackAnim()` và `getCurrentAttackTiming()` là nguồn duy nhất cho đòn đang đánh.
 - `08`: vòng lặp `animate()`, một `dt` kẹp tối đa 0,1 giây.
 - `06`: save. Thêm trường mới phải sửa cả `collectSaveData`, `SaveSchema.sanitize` và chỗ khôi phục.
+- Leo vách: `detectClimbableWall()` nhả vách khi chân còn cách mép 0,35 m, sau đó `player.ledge` lo phần trèo qua mép (`02`, số ở `LEDGE_CONFIG`). Trên không input bị khóa, nên đà ngang phải tự đặt.
 - X dương nằm bên **trái** màn hình khi nhìn từ sau lưng nhân vật.
 - Sát thương làm tròn bằng `Math.round`. Lực đẩy ngang và hất tung dọc là hai hệ số riêng.
 - Lao tới, giật lùi, đẩy lùi: lưu hướng, quãng còn lại, thời gian, rồi áp dụng trong phần cập nhật vật lý.

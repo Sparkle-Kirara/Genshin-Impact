@@ -1209,6 +1209,7 @@
             window.triggerDrowningSequence = triggerDrowningSequence;
 
             function activateGlider() {
+                if (player.ledge) return; // Vòng 5: bấm Nhảy dồn dập lúc trèo qua mép vách thì không bung cánh, kẻo tuột khỏi mép
                 if (player.isPlunging || player.isGrounded || player.isSwimming) return;
                 player.isGliding = true;
                 player.isSprinting = false;

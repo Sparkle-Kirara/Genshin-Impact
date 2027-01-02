@@ -14,6 +14,18 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Bài học cho vòng sau:
 ```
 
+## Vòng 5 · 02/01/2027
+- Ý tưởng: sửa lỗi leo gần tới đỉnh vách thì rớt xuống. Không tham khảo trang web nào.
+- Vì sao chọn: chủ dự án báo: "khi gần đến vách để nhảy lên thì đôi lúc sẽ bị rớt xuống", và chọn sửa trước 1.2. Nhân vật dời sang vòng 6, đòn đánh và kỹ năng sang vòng 7.
+- Nguyên nhân: cú nhún qua mép cố định 5 m/s, cao nhất 0,33 m, trong khi mép còn cách chân tới 0,35 m; va chạm với vách lại xóa đà ngang, còn input trên không thì bị khóa. Lên được hay không tùy nhịp khung hình: trên bản cũ, leo thẳng ở 60 fps rớt 221/228 lần, ở 12 fps rớt 28/228.
+- Nhánh: `vong-5-leo-vach`
+- Kiểm tra máy: 35/35 đạt (thêm 2 bài: 3648 lần leo trên 39 vật ở 4 nhịp khung hình, và một lần leo bằng joystick cảm ứng). Cố tình cài 5 lỗi: bắt được cả 5.
+- Người đánh giá: ĐẠT. Chỉ ra bấm Đánh đúng lúc nhả vách thì đâm thẳng xuống: đã sửa và thêm vào bài kiểm tra.
+- Điểm còn nghi ngờ: leo chéo ở góc mép đảo bay có lúc nhân vật giật ngang khoảng 0,6 m rồi vẫn lên được (6/590). Slime đứng sát mép thì chưa trèo qua được. Trên cột hẹp ở Đài Vọng Phong mà cứ giữ joystick thì đi luôn qua bên kia. Bài leo bằng joystick cảm ứng chạy khoảng 5 fps nên bản cũ cũng đạt, chỉ bài bước vật lý mới bắt được lỗi này.
+- Có từ trước, chưa sửa: kẹt dưới phần đá nhô ra ở hai cụm đá ở trại; máy quay ngược hướng mà giữ joystick thì lên đỉnh xong đi lùi ra khỏi mép.
+- Chủ dự án: chờ duyệt.
+- Bài học: máy kiểm tra chạy 5 fps giấu được lỗi chỉ có ở 60 fps. Chuyện di chuyển phải thử bằng cách tự bước vật lý ở nhiều nhịp khung hình.
+
 ## Vòng 4 · 02/01/2027
 - Ý tưởng: nâng đồ họa vùng đất đã có (trại, Rừng Tây, Hồ Gương, núi, Tháp Canh Cổ, Vọng Phong) cho ngang màn mở đầu. Chỉ đổi hình, không đổi luật chơi. Không tham khảo trang web nào.
 - Vì sao chọn: chủ dự án yêu cầu: "trước khi qua 1.2, mình muốn hoàn thiện một chút về mặt đồ hoạ cho các bản cập nhật trước (vùng đất đã có trước đó), ở phần opening mình thấy khá ổn về đồ hoạ và hiệu ứng, hoạt ảnh". Nhân vật là vòng 5, đòn đánh và kỹ năng là vòng 6.
