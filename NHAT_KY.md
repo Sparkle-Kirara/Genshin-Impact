@@ -22,7 +22,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Người đánh giá: SỬA. Lỗi nặng: Cổng Gió mất vòng đá vì dùng 6.2832 thay cho 2π. Lỗi vừa: tia ngắm xuyên qua cây và đá, đứng trên cột ở Đài Vọng Phong bị lún. Cùng các điểm nhẹ: cây cắm trong núi, HUD khó đọc trên nền sáng, vật nhặt khó nhận ra, dây leo xấu, hoa mọc giữa đường. Đã sửa hết và thêm bài kiểm tra cho ba lỗi đầu. Chưa nhờ đánh giá lại lần hai.
 - Quyết định cần chủ dự án xem: rìa khu trại thành vách đá giữa biển mây; đường đất nối trại tới Tháp Canh và Cổng Gió; cây che nhân vật thì tự thưa đi; vật nhặt đổi từ viên ngọc xanh sang hình thật.
 - Điểm còn nghi ngờ: lệnh vẽ còn khoảng một phần ba và tam giác ngang bản cũ, nhưng trên máy kiểm tra không có GPU mỗi khung lâu hơn khoảng 1,4 lần vì màu từng điểm ảnh tính nhiều hơn. Chưa đo trên điện thoại thật, nhất là trong Rừng Tây (`?perf=1`). Có từ trước, chưa sửa: góc thấp thì máy quay chui xuống đất; đi xuyên được cây và đá rời.
-- Chủ dự án: chờ duyệt.
+- Chủ dự án: duyệt (gộp pull request #5 ngày 02/01/2027). Báo thêm một lỗi có sẵn: "khi gần đến vách để nhảy lên thì đôi lúc sẽ bị rớt xuống", đồng ý sửa trước 1.2 thành vòng riêng.
 - Bài học: hình đổi cách dựng có thể kéo theo luật chơi (tia ngắm bỏ qua hình gieo theo khối). Đổi hình thì phải tìm xem ai đang đọc hình đó. Ngưỡng độ nặng tính cả lượt vẽ bóng, đo thiếu sẽ tưởng là đạt.
 
 ## Vòng 3 · 02/01/2027
