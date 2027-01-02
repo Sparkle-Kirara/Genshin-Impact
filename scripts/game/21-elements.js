@@ -47,6 +47,7 @@
         electroCharged: {
             name: 'Điện Cảm', kind: 'shock', fx: 'pulse', flash: 0.04, fill: '#d6bcff', stroke: '#4338ca', mult: 0.65, damageAs: 'Electro',
             // Genshin: mỗi giây một nhịp hệ số 2, thường được 2 nhịp. Ở đây chia thành khoảng 6 nhịp nhỏ, tổng tương đương, để thành giật liên tục.
+            push: false,                    // giật tại chỗ: không đẩy, cũng không làm khựng quái đang bị hất văng
             interval: 0.4, minGap: 0.3, drain: 0.1, chainAura: 'Hydro', chainRadius: 4.5, limit: { hits: 1, window: 0.3 },
             pairs: [{ trigger: 'Electro', aura: 'Hydro', coexist: true }, { trigger: 'Hydro', aura: 'Electro', coexist: true }]
         },
@@ -74,6 +75,7 @@
         // Núm cân bằng chung cho Quá Tải, Điện Cảm, Khuếch Tán. 1 = đúng Genshin. Ở cấp 1, Genshin để một phát Quá Tải gần đủ
         // hạ một slime nhỏ; để 0,5 cho trận đấu hiện tại (máu quái giữ nguyên) không kết thúc quá nhanh.
         reactionScale: 0.5,
+        throwTime: 0.65,                // s — bị Quá Tải hất thì trong lúc này đòn yếu hơn không đổi được hướng bay
         label: { gap: 0.7, above: 0.85, mergeTime: 0.35, mergeDist: 5, top: 0.34, row: 0.15 },   // top: chữ không lên cao hơn mức này trên màn hình (1 = mép trên, 0 = giữa), chỗ đó là HUD; row: hai phản ứng cùng lúc thì xếp hàng dưới nhau
         icon: { size: 0.44, above: 0.34, gap: 0.5, blinkBelow: 2, refDistance: 8, maxScale: 2.1 }
     };
@@ -137,6 +139,7 @@
             source: { sourceType: 'reaction', sourceCharacterId: owner, canTriggerReactiveEffects: false }
         };
         if (R.force) { impact.forceLevel = R.force.level; impact.knockback = R.force.knockback; impact.minWeight = R.force.minWeight; }
+        if (R.push === false) impact.keepPush = true;
         if (opts.element) impact.element = { id: opts.element, gauge: R.gauge || 1, tag: null };
         // Coordinated Attack và hạt năng lượng đọc hai trường này ở khung sau: giữ nguyên như chưa có gì.
         const src = target.lastDamageSource, seq = target.damageEventSeq;
@@ -155,7 +158,8 @@
         return (window.enemies || []).filter(e => e !== skip && e.alive && takesElements(e) && Math.hypot(e.position.x - center.x, e.position.z - center.z) <= radius + (e.width || 1) / 2 && Math.abs(e.position.y - center.y) < 4);
     }
     const away = (from, to, alt) => { const d = new THREE.Vector3(to.x - from.x, 0, to.z - from.z); return d.lengthSq() > 1e-4 ? d.normalize() : (alt ? alt.clone().setY(0).normalize() : new THREE.Vector3(0, 0, 1)); };
-    const draw = (R, o) => { if (window.ElementFx) window.ElementFx.play(R.fx, Object.assign({ radius: R.radius, damageAs: R.damageAs }, o)); };
+    const FX_OF_KIND = { amplify: 'steam', blast: 'plasma', shock: 'pulse', spread: 'vortex' };       // phản ứng mới quên khai fx thì lấy theo kiểu
+    const draw = (R, o) => { if (window.ElementFx) window.ElementFx.play(R.fx || FX_OF_KIND[R.kind], Object.assign({ radius: R.radius, damageAs: R.damageAs }, o)); };
 
     // Mỗi kiểu phản ứng một hàm. before(c): trước khi trừ máu, sửa c.amount. after(c): sau khi trừ máu.
     // c = { enemy, id, R, pair, owner, dir, amount, trigger, aura }
@@ -206,7 +210,7 @@
             s.next = clock + R.interval; s.last = clock;
             drainAura(enemy, x, R.drain); drainAura(enemy, y, R.drain);
             const d = away(window.player.position, enemy.position), lan = around(enemy.position, R.chainRadius, enemy).filter(e => e.elementState && e.elementState.auras[R.chainAura]);
-            s.links = lan; draw(R, { pos: enemy.position, enemy, targets: lan });
+            s.links = lan; draw(R, { pos: enemy.position, enemy, targets: lan, trigger: x, aura: y });
             [enemy].concat(lan).forEach(e => dealReaction(e, id, s.owner, d));
         });
     }
@@ -227,10 +231,19 @@
     }
     function wrap(Cls) {
         if (!Cls || Cls.prototype.takeDamage.__elements) return; const goc = Cls.prototype.takeDamage;
+        // Quái đang bay vì một đòn ép mức (Quá Tải) thì đòn yếu hơn không được ghi đè lực đẩy. Nếu không, một đòn vùng trúng cả bầy
+        // sẽ làm khựng mọi con đã bị vụ nổ ở con đầu tiên hất đi.
+        const danh = function (e, amount, direction, isHydro, impact) {
+            const ep = !!(impact && impact.forceLevel), bay = e.thrownUntil > clock, giu = e.knockback && !ep && (bay || (impact && impact.keepPush)) ? [e.knockback.clone(), e.knockbackDecay, e.knockbackDecayRate] : null;
+            const r = goc.call(e, amount, direction, isHydro, impact); if (!e.alive) return r;
+            if (ep) e.thrownUntil = clock + ELEMENT_CONFIG.throwTime;
+            else if (giu && ((impact && impact.keepPush) || giu[0].lengthSq() > e.knockback.lengthSq())) { e.knockback.copy(giu[0]); e.knockbackDecay = giu[1]; e.knockbackDecayRate = giu[2]; }
+            return r;
+        };
         const moi = function (amount, direction, isHydro, impact) {
-            const r = this.alive === false ? null : before(this, amount, direction, impact); if (!r) return goc.call(this, amount, direction, isHydro, impact);
+            const r = this.alive === false ? null : before(this, amount, direction, impact); if (!r) return danh(this, amount, direction, isHydro, impact);
             const ngoai = inside; if (!inside) inside = this;
-            try { goc.call(this, r.amount, direction, isHydro, r.amplified ? Object.assign({}, impact, { amplified: true }) : impact); r.run.forEach(f => f()); } finally { inside = ngoai; }
+            try { danh(this, r.amount, direction, isHydro, r.amplified ? Object.assign({}, impact, { amplified: true }) : impact); r.run.forEach(f => f()); } finally { inside = ngoai; }
             if (!this.alive) clear(this);
         };
         moi.__elements = true; Cls.prototype.takeDamage = moi;

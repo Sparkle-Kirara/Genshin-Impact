@@ -31,7 +31,7 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | Vật phẩm đã nhặt được nhớ sau khi tải lại | chờ | KI-201. Đụng tới save, phải hỏi trước |
 | Trận đấu nhiều đợt quái | chờ | TD-14, nhiều công |
 | **Bản 1.2, vòng 6: luật phản ứng nguyên tố** (Bốc Hơi, Điện Cảm, Quá Tải, Khuếch Tán), biểu tượng trên đầu quái, số sát thương có màu | đã duyệt | Chủ dự án chốt 02/01/2027. Máu quái giữ nguyên, chơi thử rồi mới cân |
-| **Bản 1.2, vòng 7: hiệu ứng phản ứng và nguyên tố bám trên quái** (Điện Cảm giật liên tục, Quá Tải nổ điện lửa và hất văng mạnh nhất, Khuếch Tán, Bốc Hơi) | đang làm | Chủ dự án góp ý 03/01/2027 sau khi chơi vòng 6 |
+| **Bản 1.2, vòng 7: hiệu ứng phản ứng và nguyên tố bám trên quái** (Điện Cảm giật liên tục, Quá Tải nổ điện lửa và hất văng mạnh nhất, Khuếch Tán, Bốc Hơi) | chờ duyệt | Chủ dự án góp ý 03/01/2027 sau khi chơi vòng 6 |
 | **Bản 1.2, vòng 8: làm đẹp đòn đánh, kỹ năng, Nộ** của 6 nhân vật | chờ | Tách ra từ vòng hiệu ứng, dùng lại hệ hạt của vòng 7 |
 | **Bản 1.2, vòng 9: thế giới phản ứng lại** (quái đi trong Hồ Gương thì dính Thủy, đốt bụi gai, thử thách ở Vọng Phong, nhiệm vụ ngắn) | chờ | Chủ dự án chốt 02/01/2027. Có thể dời sang 1.3 nếu hai vòng trước đã đủ |
 | Nguyên tố đợt 2: Băng, Nham, Thảo | chờ | Khoảng 1.4 đến 1.5, đi cùng nhân vật slime mới và quái có nguyên tố |

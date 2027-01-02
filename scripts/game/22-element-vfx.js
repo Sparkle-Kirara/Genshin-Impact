@@ -52,17 +52,20 @@ void main() { vec2 q = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); q = 
     function emit(o) {
         if (!ready) return; const i = head * ST; head = (head + 1) % FX_CONFIG.particles; col.set(o.color); const v = o.vel || [0, 0, 0], O = o.orbit || [0, 0, 0, 0], p = o.pos;
         arr.set([p.x, p.y, p.z, v[0], v[1], v[2], time + (o.delay || 0), o.life, o.size[0], o.size[1], col.r, col.g, col.b, Math.round((o.alpha === undefined ? 1 : o.alpha) * 100) + Math.min(0.99, o.add || 0), KIND[o.kind] || 0, o.g || 0, o.drag || 0, o.rot || 0, O[0], O[1], O[2]], i);
-        orb[head ? head - 1 : FX_CONFIG.particles - 1] = O[3]; if (dirtyA < 0) { dirtyA = i; dirtyB = i + ST; } else { dirtyA = Math.min(dirtyA, i); dirtyB = Math.max(dirtyB, i + ST); } het = Math.max(het, time + (o.delay || 0) + o.life);
+        orb[i / ST] = O[3]; if (dirtyA < 0) { dirtyA = i; dirtyB = i + ST; } else { dirtyA = Math.min(dirtyA, i); dirtyB = Math.max(dirtyB, i + ST); } het = Math.max(het, time + (o.delay || 0) + o.life);
+        // Gửi ngay ở đây chứ không đợi update(): lúc dừng hình game vẽ mà không gọi update(), đợi thì mất hạt.
+        buf.updateRange.offset = dirtyA; buf.updateRange.count = dirtyB - dirtyA; buf.needsUpdate = true; orbAttr.needsUpdate = true; points.visible = true;
     }
     let orb = null, orbAttr = null, het = 0;
     const V = (x, y, z) => new THREE.Vector3(x, y, z), many = n => Math.max(1, Math.round(n * (window.isMobile ? FX_CONFIG.mobileRate : 1)));
 
     // ------------------------------------------------------------------ tia điện
     let bMesh = null, bPos = null, bUv = null, bCol = null; const bolts = [];
-    const BVS = 'attribute vec2 aU; attribute vec4 aC; varying vec2 vU; varying vec4 vC; void main() { vU = aU; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    const BVS = 'attribute vec2 aU; attribute vec4 aC; varying vec2 vU; varying vec4 vC; void main() { vU = aU; vC = aC; vec4 m = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * m; vec4 g = projectionMatrix * vec4(m.xyz * max(0.05, 1.0 - aU.y / length(m.xyz)), 1.0); gl_Position.z = g.z / g.w * gl_Position.w; }';
     const BFS = 'varying vec2 vU; varying vec4 vC; void main() { float d = abs(vU.x), e = smoothstep(1.0, 0.1, d), c = smoothstep(0.34, 0.12, d); float a = e * vC.a; gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), c) * a, a * mix(0.55, 0.9, c)); }';
+    // o.near: mét kéo về phía máy quay khi so độ sâu, để tia không lút vào thân quái mà vẫn nằm sau nhân vật.
     // a, b: Vector3 hoặc hàm trả về Vector3 (để tia bám theo quái đang chạy)
-    function bolt(a, b, o) { if (!ready) return; o = o || {}; if (bolts.length >= FX_CONFIG.bolts) bolts.shift(); bolts.push({ a, b, color: new THREE.Color(o.color || 0xb47bff), w: o.width || 0.09, life: o.life || 0.16, max: o.life || 0.16, wait: o.delay || 0, jag: o.jag === undefined ? 0.2 : o.jag, next: 0, off: [] }); het = Math.max(het, time + 1); }
+    function bolt(a, b, o) { if (!ready) return; o = o || {}; if (bolts.length >= FX_CONFIG.bolts) bolts.shift(); bolts.push({ a, b, color: new THREE.Color(o.color || 0xb47bff), w: o.width || 0.09, life: o.life || 0.16, max: o.life || 0.16, wait: o.delay || 0, jag: o.jag === undefined ? 0.2 : o.jag, near: o.near === undefined ? 0.35 : o.near, next: 0, off: [] }); het = Math.max(het, time + 1); }
     const diem = p => (typeof p === 'function' ? p() : p);
     function updateBolts(dt) {
         const N = FX_CONFIG.boltSegments, cam = window.camera; let n = 0; const d = V(), nhin = V(), side = V(), p = V();
@@ -73,7 +76,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); q = 
             d.subVectors(C, A).normalize(); const al = Math.min(1, B.life / B.max * 2) * rnd(0.75, 1); let truoc = -1;
             for (let k = 0; k <= N; k++) {
                 const t = k / N; p.lerpVectors(A, C, t); p.x += B.off[k * 3]; p.y += B.off[k * 3 + 1]; p.z += B.off[k * 3 + 2]; nhin.subVectors(cam.position, p).normalize(); side.crossVectors(d, nhin).normalize().multiplyScalar(B.w * (0.35 + Math.sin(Math.PI * t) * 0.65));
-                const v = n * (N + 1) * 2 + k * 2; for (const s of [0, 1]) { const q = v + s, g = s ? 1 : -1; bPos.setXYZ(q, p.x + side.x * g, p.y + side.y * g, p.z + side.z * g); bUv.setXY(q, g, t); bCol.setXYZW(q, B.color.r, B.color.g, B.color.b, al); } truoc = v;
+                const v = n * (N + 1) * 2 + k * 2; for (const s of [0, 1]) { const q = v + s, g = s ? 1 : -1; bPos.setXYZ(q, p.x + side.x * g, p.y + side.y * g, p.z + side.z * g); bUv.setXY(q, g, B.near); bCol.setXYZW(q, B.color.r, B.color.g, B.color.b, al); } truoc = v;
             }
             n++;
         }
@@ -103,10 +106,11 @@ v *= smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.7, 1.0, y)); float al = v * s
         at('position', 3); at('aVel', 3); at('aTime', 2); at('aSize', 2); at('aCol', 4); at('aMisc', 4); g.setAttribute('aOrb3', new THREE.InterleavedBufferAttribute(buf, 3, o)); orb = new Float32Array(N); orbAttr = new THREE.BufferAttribute(orb, 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aOrbW', orbAttr);
         const pre = { transparent: true, premultipliedAlpha: true, depthWrite: false };
         points = new THREE.Points(g, new THREE.ShaderMaterial(Object.assign({ uniforms: { uT: { value: 0 }, uH: { value: 400 }, uM: { value: atlas() } }, vertexShader: VS.replace('aCol, aMisc, aOrb;', 'aCol, aMisc; attribute vec3 aOrb3; attribute float aOrbW;').replace('void main() {', 'void main() { vec4 aOrb = vec4(aOrb3, aOrbW);'), fragmentShader: FS }, pre)));
+        // Đoạn đã đổi chỉ được xóa dấu sau khi thật sự vẽ: có khung sinh hạt mà không vẽ thì khung sau vẫn gửi đủ.
         points.onAfterRender = () => { dirtyA = dirtyB = -1; };
         const M = FX_CONFIG.bolts, S = FX_CONFIG.boltSegments, bg = new THREE.BufferGeometry(), ix = []; bPos = new THREE.BufferAttribute(new Float32Array(M * (S + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage); bUv = new THREE.BufferAttribute(new Float32Array(M * (S + 1) * 4), 2).setUsage(THREE.DynamicDrawUsage); bCol = new THREE.BufferAttribute(new Float32Array(M * (S + 1) * 8), 4).setUsage(THREE.DynamicDrawUsage);
         for (let b = 0; b < M; b++) for (let k = 0; k < S; k++) { const v = (b * (S + 1) + k) * 2; ix.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } bg.setIndex(ix); bg.setAttribute('position', bPos); bg.setAttribute('aU', bUv); bg.setAttribute('aC', bCol);
-        bMesh = new THREE.Mesh(bg, new THREE.ShaderMaterial(Object.assign({ vertexShader: BVS, fragmentShader: BFS, side: THREE.DoubleSide, depthTest: false }, pre))); bMesh.visible = false;
+        bMesh = new THREE.Mesh(bg, new THREE.ShaderMaterial(Object.assign({ vertexShader: BVS, fragmentShader: BFS, side: THREE.DoubleSide }, pre))); bMesh.visible = false;
         const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI / 2);
         for (let i = 0; i < FX_CONFIG.rings; i++) { const m = new THREE.Mesh(pg, new THREE.ShaderMaterial(Object.assign({ uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uK: { value: 0 }, uS: { value: 0 }, uZ: { value: 0 } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: RFS, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, pre))); m.visible = false; m.renderOrder = 6; rings.push(m); }
         const cg = new THREE.CylinderGeometry(1, 0.28, 1, 28, 6, true); cg.translate(0, 0.5, 0);
@@ -116,7 +120,7 @@ v *= smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.7, 1.0, y)); float al = v * s
 
     // ------------------------------------------------------------------ màu và hình của từng nguyên tố
     const C = id => { const E = (window.ELEMENTS || {})[id], v = window.getElementVfx ? window.getElementVfx(E ? E.vfx : null) : { main: 0xffffff, light: 0xffffff, core: 0xffffff }; return v; };
-    const bit = id => { const a = ((window.ELEMENTS || {})[id] || {}).ambient; return a === 'burn' ? 'flame' : a === 'drip' ? 'drop' : a === 'spark' ? 'zap' : 'wind'; };
+    const bit = id => { const a = ((window.ELEMENTS || {})[id] || {}).ambient; return a === 'burn' ? 'flame' : a === 'drip' ? 'drop' : a === 'spark' ? 'zap' : ((window.ELEMENTS || {})[id] || {}).sticks ? 'glow' : 'wind'; };
     const onBody = (e, k) => { const a = rnd(0, TAU), y = rnd(-0.42, 0.46), r = (e.width || 1) * 0.5 * Math.sqrt(Math.max(0.15, 1 - y * y * 2.6)) * (k || 1); return V(e.position.x + Math.cos(a) * r, e.position.y + y * (e.height || 1), e.position.z + Math.sin(a) * r); };
 
     // Quái đang dính nguyên tố: mỗi kiểu một hàm, gọi mỗi khung với dt.
@@ -134,16 +138,16 @@ v *= smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.7, 1.0, y)); float al = v * s
             for (let i = 0; i < n(16); i++) bodyArc(e, c, 0.16, 0.085);
         }
     };
-    function bodyArc(e, c, life, w) { const a = onBody(e, 1.12).sub(e.position), b = onBody(e, 1.12).sub(e.position), noi = o => () => (e.alive === false ? null : V(e.position.x + o.x, e.position.y + o.y, e.position.z + o.z)); bolt(noi(a), noi(b), { color: Math.random() < 0.3 ? c.light : c.main, width: w, life, jag: 0.16 }); }
+    function bodyArc(e, c, life, w) { const a = onBody(e, 1.12).sub(e.position), b = onBody(e, 1.12).sub(e.position), noi = o => () => (e.alive === false ? null : V(e.position.x + o.x, e.position.y + o.y, e.position.z + o.z)); bolt(noi(a), noi(b), { color: Math.random() < 0.3 ? c.light : c.main, width: w, life, jag: 0.16, near: (e.width || 1) * 0.55 }); }
 
     // Phản ứng: o = { pos, enemy, trigger, aura, damageAs, radius, targets, strong }
     const PRESETS = {
         // Nước gặp lửa: hơi nước trắng bung ra và bốc cao.
         steam(o) {
-            const w = C('Hydro'), f = C('Pyro'), h = o.enemy.height || 1, r = (o.enemy.width || 1) * 0.5, k = o.strong ? 1.35 : 1;
-            emit({ kind: 'glow', pos: o.pos, life: 0.22, size: [1.2 * k, 3.6 * k], color: o.trigger === 'Pyro' ? f.light : w.light, add: 0.95, alpha: 0.85 }); ring(o.pos, 2.1 * k, 0xffffff, w.light, { life: 0.5 });
-            for (let i = 0, n = many(18 * k); i < n; i++) { const a = rnd(0, TAU), v = rnd(1.2, 3.2) * k; emit({ kind: 'puff', pos: V(o.pos.x + Math.cos(a) * r * 0.6, o.pos.y + rnd(-0.3, 0.3) * h, o.pos.z + Math.sin(a) * r * 0.6), vel: [Math.cos(a) * v, rnd(1.6, 3.6), Math.sin(a) * v], drag: 2.2, life: rnd(0.8, 1.35), size: [0.55 * k, 1.9 * k], color: i % 4 ? 0xffffff : w.core, alpha: 0.72, rot: rnd(0, TAU) }); }
-            for (let i = 0, n = many(12); i < n; i++) { const a = rnd(0, TAU), v = rnd(2, 4.5); emit({ kind: i % 3 ? 'drop' : 'flame', pos: o.pos, vel: [Math.cos(a) * v, rnd(2.5, 5), Math.sin(a) * v], g: 11, life: rnd(0.45, 0.7), size: [0.34, 0.16], color: i % 3 ? w.main : f.main, add: 0.3 }); }
+            const nong = bit(o.aura) === 'flame' ? o.aura : o.trigger, lanh = nong === o.aura ? o.trigger : o.aura, w = C(lanh), f = C(nong), kw = bit(lanh), kf = bit(nong), h = o.enemy.height || 1, r = (o.enemy.width || 1) * 0.5, k = o.strong ? 1.35 : 1;
+            emit({ kind: 'glow', pos: o.pos, life: 0.22, size: [1.2 * k, 3.6 * k], color: o.trigger === nong ? f.light : w.light, add: 0.95, alpha: 0.85 }); ring(o.pos, 2.1 * k, 0xffffff, w.light, { life: 0.5 });
+            for (let i = 0, n = many(30 * k); i < n; i++) { const a = rnd(0, TAU), v = rnd(1.2, 3.4) * k; emit({ kind: 'puff', pos: V(o.pos.x + Math.cos(a) * r * 0.6, o.pos.y + rnd(-0.3, 0.3) * h, o.pos.z + Math.sin(a) * r * 0.6), vel: [Math.cos(a) * v, rnd(1.6, 3.6), Math.sin(a) * v], drag: 2.2, life: rnd(0.8, 1.35), size: [0.8 * k, 2.5 * k], color: [0xffffff, 0xd3e6f5, 0xa9cbe4, 0xffe6cf][i % 4], alpha: 0.95, rot: rnd(0, TAU) }); }
+            for (let i = 0, n = many(12); i < n; i++) { const a = rnd(0, TAU), v = rnd(2, 4.5); emit({ kind: i % 3 ? kw : kf, pos: o.pos, vel: [Math.cos(a) * v, rnd(2.5, 5), Math.sin(a) * v], g: 11, life: rnd(0.45, 0.7), size: [0.34, 0.16], color: i % 3 ? w.main : f.main, add: 0.3 }); }
         },
         // Lửa gặp điện: chớp trắng tím, tia sét xé ra mọi hướng trên mặt đất, lưỡi lửa phóng theo. Không khói, không hình cầu.
         plasma(o) {
@@ -166,30 +170,30 @@ v *= smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.7, 1.0, y)); float al = v * s
             (o.targets || []).slice(0, 6).forEach(e => { const q = e.position, dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, tt = 0.42; for (let i = 0, n = many(9); i < n; i++) { const s = rnd(-0.35, 0.35); emit({ kind: i % 3 === 0 ? 'wind' : k, pos: V(p.x + dz * s * 0.2, p.y + rnd(-0.2, 0.3), p.z - dx * s * 0.2), vel: [dx / tt, dy / tt + 1.6, dz / tt], g: 2 * 1.6 / tt, delay: 0.14 + i * 0.035, life: tt + 0.06, size: [0.55, 0.38], color: i % 3 === 0 ? w.light : c.main, add: 0.5 }); } for (let i = 0; i < many(7); i++) { const a = rnd(0, TAU); emit({ kind: k, pos: q, vel: [Math.cos(a) * 2.6, rnd(1.5, 3.4), Math.sin(a) * 2.6], g: 8, delay: 0.58, life: 0.5, size: [0.42, 0.12], color: c.main, add: 0.4, rot: rnd(-0.5, 0.5) }); } ring(q, 1.3, c.light, c.main, { life: 0.4, delay: 0.56 }); });
         },
         // Mỗi nhịp Điện Cảm: chớp trên người và tia nối sang quái ướt. Phần giật liên tục giữa hai nhịp nằm ở shocked().
-        pulse(o) { const c = C(o.damageAs), w = C('Hydro'); [o.enemy].concat(o.targets || []).slice(0, 7).forEach((e, i) => { emit({ kind: 'glow', pos: e.position, life: 0.16, size: [(e.width || 1) * 1.3, (e.width || 1) * 2.1], color: c.light, add: 0.95, alpha: 0.75 }); for (let k = 0; k < many(4); k++) { const a = rnd(0, TAU); emit({ kind: k % 2 ? 'drop' : 'zap', pos: onBody(e, 1), vel: [Math.cos(a) * 2.2, rnd(1.5, 3), Math.sin(a) * 2.2], g: 10, life: 0.45, size: [0.3, 0.14], color: k % 2 ? w.light : c.light, add: 0.5 }); } }); }
+        pulse(o) { const c = C(o.damageAs), phu = o.aura === o.damageAs ? o.trigger : o.aura, w = C(phu), kw = bit(phu); [o.enemy].concat(o.targets || []).slice(0, 7).forEach((e, i) => { emit({ kind: 'glow', pos: e.position, life: 0.16, size: [(e.width || 1) * 1.3, (e.width || 1) * 2.1], color: c.light, add: 0.95, alpha: 0.75 }); for (let k = 0; k < many(4); k++) { const a = rnd(0, TAU); emit({ kind: k % 2 ? kw : 'zap', pos: onBody(e, 1), vel: [Math.cos(a) * 2.2, rnd(1.5, 3), Math.sin(a) * 2.2], g: 10, life: 0.45, size: [0.3, 0.14], color: k % 2 ? w.light : c.light, add: 0.5 }); } }); }
     };
     function play(name, o) { init(); if (!ready) return; if (window.camera && window.camera.position.distanceTo(o.pos) > 60) return; (PRESETS[name] || PRESETS.plasma)(Object.assign({}, o, { pos: o.pos.clone() })); }
 
     // Quái đang bị Điện Cảm: tia chạy quanh người không ngừng, người co giật, dây điện nối sang quái ướt.
-    function shocked(e, links, dt) {
-        const c = C('Electro'), s = e.__zap || (e.__zap = { body: 0, link: 0 }); s.body -= dt; s.link -= dt;
-        if (s.body <= 0) { s.body = FX_CONFIG.bodyArc; bodyArc(e, c, 0.16, 0.13); bodyArc(e, c, 0.11, 0.08); (links || []).slice(0, 5).forEach(x => { if (x.alive) bodyArc(x, c, 0.14, 0.11); }); emit({ kind: 'glow', pos: e.position, life: 0.15, size: [(e.width || 1) * 1.5, (e.width || 1) * 1.9], color: c.main, add: 0.5, alpha: 0.42 }); emit({ kind: 'zap', pos: onBody(e, 1.15), life: 0.12, size: [0.75, 0.5], color: c.light, add: 0.5, rot: rnd(0, TAU) }); }
-        if (links && links.length && s.link <= 0) { s.link = FX_CONFIG.linkArc; links.forEach(x => { if (x.alive) bolt(() => e.position, () => x.position, { color: c.main, width: 0.14, life: 0.18, jag: 0.1 }); }); }
+    // Mỗi con chỉ nối dây tới hai con gần nhất, mỗi cặp vẽ một dây, và đông quái thì thưa nhịp: tổng số tia gần như không đổi.
+    function shocked(e, id, links, dt, dong) {
+        const c = C((window.REACTIONS[id] || {}).damageAs), dangGiat = x => !!(x.elementState && x.elementState.shock[id]), s = e.__zap || (e.__zap = { body: 0, link: 0 }); s.body -= dt; s.link -= dt;
+        const gan = s.noi = (links || []).filter(x => x.alive).sort((a, b) => a.position.distanceToSquared(e.position) - b.position.distanceToSquared(e.position)).slice(0, 2);
+        if (s.body <= 0) { s.body = FX_CONFIG.bodyArc * dong; bodyArc(e, c, 0.16, 0.13); if (dong < 1.5) bodyArc(e, c, 0.11, 0.08); gan.forEach(x => { if (!dangGiat(x)) bodyArc(x, c, 0.14, 0.11); }); emit({ kind: 'glow', pos: e.position, life: 0.15, size: [(e.width || 1) * 1.5, (e.width || 1) * 1.9], color: c.main, add: 0.5, alpha: 0.42 }); emit({ kind: 'zap', pos: onBody(e, 1.15), life: 0.12, size: [0.75, 0.5], color: c.light, add: 0.5, rot: rnd(0, TAU) }); }
+        if (gan.length && s.link <= 0) { s.link = FX_CONFIG.linkArc * dong; gan.forEach(x => { if (dangGiat(x) && x.__zap && x.__zap.noi && x.__zap.noi.includes(e) && window.enemies.indexOf(x) < window.enemies.indexOf(e)) return; bolt(() => e.position, () => x.position, { color: c.main, width: 0.14, life: 0.18, jag: 0.1, near: Math.max(e.width || 1, x.width || 1) * 0.5 }); }); }
         if (e.mesh) { const j = FX_CONFIG.twitch; e.mesh.position.x += rnd(-j, j); e.mesh.position.z += rnd(-j, j); }
     }
 
     // Gọi SAU khi quái đã cập nhật trong khung (file 08): phần co giật chỉ dời hình, khung sau quái tự đặt lại.
     function update(dt) {
-        init(); if (!ready) return; time += dt; const L = window.enemies || [], cam = window.camera; let k = 0;
+        init(); if (!ready) return; time += dt; const L = window.enemies || [], cam = window.camera, dong = Math.max(1, L.filter(e => e.alive && e.elementState && Object.keys(e.elementState.shock).length).length / 3); let k = 0;
         for (let i = 0; i < L.length; i++) {
             const e = L[i], S = e.alive && e.elementState; if (!S || (e.mesh && !e.mesh.visible)) continue; if (cam.position.distanceTo(e.position) > FX_CONFIG.ambientRange || k >= FX_CONFIG.ambientMax) continue;
             const giat = Object.keys(S.shock), ids = Object.keys(S.auras); if (!ids.length) continue; k++;
-            const n = nhip => { const x = nhip * Math.min(dt, 0.1) * Math.min(2, Math.max(0.8, e.width || 1)) * (window.isMobile ? FX_CONFIG.mobileRate : 1); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
-            ids.forEach(id => { const f = AMBIENT[(window.ELEMENTS[id] || {}).ambient]; if (f) f(e, C(id), n); }); giat.forEach(id => shocked(e, S.shock[id].links, dt));
+            const n = nhip => { const x = nhip * Math.min(dt, 0.1) * Math.min(3, Math.max(0.8, e.width || 1)) * (window.isMobile ? FX_CONFIG.mobileRate : 1); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
+            ids.forEach(id => { const f = AMBIENT[(window.ELEMENTS[id] || {}).ambient]; if (f) f(e, C(id), n); }); giat.forEach(id => shocked(e, id, S.shock[id].links, dt, dong));
         }
         const con = time < het; points.visible = con; points.material.uniforms.uT.value = time; if (window.renderer) points.material.uniforms.uH.value = window.renderer.domElement.height / 2;
-        // Đoạn đã đổi chỉ được xóa dấu sau khi thật sự vẽ (onAfterRender): có khung cập nhật mà không vẽ thì vẫn gửi đủ.
-        if (dirtyA >= 0) { buf.updateRange.offset = dirtyA; buf.updateRange.count = dirtyB - dirtyA; buf.needsUpdate = true; orbAttr.needsUpdate = true; }
         updateBolts(dt); rings.forEach(r => { if (!r.visible) return; const u = r.userData; u.t += dt; const x = u.t / u.life; r.material.uniforms.uK.value = Math.max(0, x); if (x >= 1) r.visible = false; });
         funnels.forEach(f => { if (!f.visible) return; const u = f.userData; u.t += dt; const x = u.t / u.life, n = 0.45 + 0.55 * (1 - Math.pow(1 - Math.min(1, x * 1.6), 3)); f.scale.set(u.r * n * (1 + x * 0.35), u.h * n, u.r * n * (1 + x * 0.35)); f.rotation.y = -u.t * 5; f.material.uniforms.uK.value = x; f.material.uniforms.uT.value = u.t; if (x >= 1) f.visible = false; });
     }

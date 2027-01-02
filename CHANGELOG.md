@@ -16,8 +16,9 @@ Test: `CHI="Hiệu ứng nguyên tố|Nguyên tố" npm test`.
 ### Changed
 
 - **Điện Cảm giật liên tục** khoảng 2,5 giây: 6 nhịp nhỏ cách nhau 0,4 giây thay cho 2 nhịp lớn, tổng sát thương tương đương; tia điện chạy quanh người,
-  quái co giật, dây điện nối sang quái ướt.
-- **Quá Tải luôn hất văng ở mức cao nhất**, mạnh hơn mọi đòn trọng kiếm, kể cả quái nặng và quái đang ra đòn (`force` trong `REACTIONS`, `forceLevel` trong
+  quái co giật, dây điện nối sang quái ướt. Giữ Thủy và Lôi liên tục thì tổng cao hơn bản cũ khoảng 26%.
+- **Quá Tải luôn hất văng ở mức cao nhất**, mạnh hơn mọi đòn trọng kiếm, kể cả quái nặng và quái đang ra đòn. Quái đang bay thì đòn yếu hơn không làm khựng lại
+  (`force` trong `REACTIONS`, `throwTime` trong `ELEMENT_CONFIG`, `forceLevel` trong
   `resolveHitReaction`).
 
 ## Chưa phát hành — Vòng 6: luật phản ứng nguyên tố (bản 1.2, phần 1)

@@ -374,7 +374,7 @@
                 this.attackCooldown = this.def.attack.recovery + this.def.attack.cooldown;
             } else if (next === 'stagger') {
                 this.velocity.set(0, 0, 0);
-                if (prev === 'telegraph') this.attackCooldown = Math.max(this.attackCooldown, 0.6);
+                if (prev === 'telegraph' || prev === 'attack') this.attackCooldown = Math.max(this.attackCooldown, 0.6);
             }
             return true;
         }
