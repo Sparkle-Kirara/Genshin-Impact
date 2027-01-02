@@ -40,26 +40,8 @@
 
     // ---------------------------------------------------------------- tranh vẽ bằng canvas
     function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
-    // Mây: kênh đỏ = độ sáng (shader pha giữa màu sáng và tối), alpha = hình. Mỗi cuộn chỉ sáng ở vành trên rồi tan vào khối bên
-    // dưới, nên các cuộn liền thành mảng chứ không thành từng viên bi.
-    function cloudTex(seed) {
-        const r = seeded(seed);
-        return canvasTex(640, 360, (x, w, h) => {
-            const puff = (px, py, k, hi, soft) => {
-                const g = x.createLinearGradient(px - k * 0.3, py - k, px + k * 0.25, py + k * 0.9), v = q => Math.round(255 * q);
-                g.addColorStop(0, `rgba(${v(hi)},0,0,1)`); g.addColorStop(0.2, `rgba(${v(hi * 0.86)},0,0,1)`); g.addColorStop(0.5, `rgba(${v(hi * 0.5 + 0.06)},0,0,${soft ? 0.75 : 1})`); g.addColorStop(1, `rgba(${v(0.2)},0,0,${soft ? 0 : 1})`);
-                x.fillStyle = g; x.beginPath(); x.arc(px, py, k, 0, 7); x.fill();
-            };
-            const top = u => h * 0.66 - Math.pow(Math.sin(Math.PI * u), 0.8) * h * 0.33 * (0.62 + 0.38 * Math.sin(u * 9 + seed)), ds = [];
-            for (let i = 0; i < 26; i++) { const u = (i + 0.5) / 26, k = 17 + Math.sin(Math.PI * u) * 30 * (0.5 + r() * 0.7); ds.push([w * (0.1 + 0.8 * u), top(u) + k * 0.7 + r() * 8, k, 1, 0]); }        // đường viền trên
-            for (let i = 0; i < 46; i++) { const u = 0.08 + r() * 0.84, d = r(), k = 16 + r() * 26; ds.push([w * (0.1 + 0.8 * u), top(u) + k + d * h * 0.3, k, 0.95 - d * 0.42, 1]); }                          // khối bên trong
-            x.fillStyle = 'rgb(66,0,0)'; x.beginPath(); x.moveTo(w * 0.08, h); for (let i = 0; i <= 40; i++) { const u = i / 40; x.lineTo(w * (0.1 + 0.8 * u), top(u) + 34); } x.lineTo(w * 0.92, h); x.fill();
-            ds.sort((a, b) => a[1] - b[1]).forEach(q => puff(...q));
-            x.globalCompositeOperation = 'destination-out';
-            const f = x.createLinearGradient(0, h * 0.6, 0, h * 0.97); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = f; x.fillRect(0, 0, w, h);
-            for (const s of [0, 1]) { const e = x.createLinearGradient(s ? w : 0, 0, s ? w * 0.84 : w * 0.16, 0); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = e; x.fillRect(0, h * 0.5, w, h * 0.5); }
-        });
-    }
+    // Mây: dùng chung hàm vẽ với thế giới trong game (20-world-look.js). Kênh đỏ = độ sáng, alpha = hình.
+    function cloudTex(seed) { return canvasTex(640, 360, (x, w, h) => window.WorldLook.paintCloud(x, w, h, seed)); }
     // Hoa văn cánh cổng: con diều ở giữa, gió cuộn đối xứng hai bên. Chỉ có nét, dùng cho cả lớp chạm vàng lẫn lớp phát sáng.
     function doorLines(x, w, color) {
         const c = w / 2; x.strokeStyle = color; x.fillStyle = color; x.lineCap = 'round'; x.lineJoin = 'round';

@@ -47,6 +47,7 @@ scripts/
   game/18-story-quest.js        M6 — nhiệm vụ chính nhiều bước (StoryQuest), tracker/đánh dấu 3D/dấu !/? trên NPC,
                                   trang Nhiệm Vụ trong Paimon Menu
   game/19-sky-isles.js          Vòng 1 — vùng Vọng Phong: đảo bay, cột gió, đèn gió, vụn gió (SKY_ISLES_CONFIG, SkyIsles)
+  game/20-world-look.js         Vòng 4 — hình thức thế giới: trời, mây, bóng nắng, cỏ, cây, đá, nước (LOOK, window.WorldLook); không va chạm, không luật chơi
   combat.js                     damage formula, hit reaction, NA/CA/plunge, bow, cooldown, Thunder State
   ui.js                         HUD, touch controls, menu, inventory/quest UI, #thunder-hud
   giao-dien.js                  Vòng 2 — ẩn/mờ HUD theo ngữ cảnh, chân dung, trang Nhân vật (đi kèm style/giao-dien.css)
@@ -62,7 +63,7 @@ Three.js r128 từ CDN. Bộ test (test-only, game không nạp) nằm ở `tool
 ```
 comic → vfx → enemies → 10-roster → 11-skills → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08
       → 09-character-system → 12-energy → 13-enemy-definitions → 14-enemy-framework → 15-encounter-system
-      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
+      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → 20-world-look → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
 ```
 13–18 (M2–M6) bọc trong IIFE (không thêm tên global nào ngoài các `window.*` export có chủ đích). 15 cần
 `Interactable` (01) và được `initThree()` (04) gọi qua `window.initEncounters()` sau `createInteractables()`;

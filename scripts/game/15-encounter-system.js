@@ -382,16 +382,15 @@
         buildMesh(gy) {
             const g = new THREE.Group();
             g.position.set(this.position.x, gy, this.position.z);
-            const stone = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.95 });
-            const stoneLight = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
-            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 0.45, 8), stone);
-            base.position.y = 0.225; base.castShadow = true; base.receiveShadow = true; g.add(base);
-            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.5, 0.38), stoneLight);
-            pillar.position.y = 1.2; pillar.castShadow = true; g.add(pillar);
+            const WL = window.WorldLook, s = new WL.Shape();
+            s.add(new THREE.CylinderGeometry(0.78, 0.95, 0.2, 8), '#857f86', 0, 0.1, 0); s.add(new THREE.CylinderGeometry(0.6, 0.72, 0.26, 8), '#a8a3a4', 0, 0.32, 0); s.add(new THREE.CylinderGeometry(0.63, 0.63, 0.05, 8), '#d9ac58', 0, 0.43, 0);
+            s.add(new THREE.BoxGeometry(0.4, 1.45, 0.4), '#a8a3a4', 0, 1.18, 0); s.add(new THREE.BoxGeometry(0.52, 0.12, 0.52), '#857f86', 0, 0.52, 0); s.add(new THREE.BoxGeometry(0.54, 0.14, 0.54), '#857f86', 0, 1.9, 0); s.add(new THREE.BoxGeometry(0.46, 0.05, 0.46), '#d9ac58', 0, 1.8, 0);
+            for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; s.add(new THREE.ConeGeometry(0.08, 0.42, 4), '#d9ac58', Math.cos(a) * 0.3, 2.12, Math.sin(a) * 0.3, { rz: -Math.cos(a) * 0.3, rx: Math.sin(a) * 0.3 }); }
+            g.add(s.mesh());
             this.runeMat = new THREE.MeshBasicMaterial({ color: BEACON_COLORS.ready });
             [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(a => {
                 const rune = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.02), this.runeMat);
-                rune.position.set(Math.sin(a) * 0.2, 1.2, Math.cos(a) * 0.2); rune.rotation.y = a; g.add(rune);
+                rune.position.set(Math.sin(a) * 0.205, 1.18, Math.cos(a) * 0.205); rune.rotation.y = a; g.add(rune);
             });
             this.crystalMat = new THREE.MeshStandardMaterial({ color: BEACON_COLORS.ready, emissive: BEACON_COLORS.ready, emissiveIntensity: 0.9, roughness: 0.3 });
             this.crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), this.crystalMat);

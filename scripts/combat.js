@@ -2670,7 +2670,8 @@ window.triggerThunderFinisher = triggerThunderFinisher;
                 // đầu tiên) vẫn tốn chi phí tính toán ray-instance cho toàn bộ cỏ mỗi frame trong lúc
                 // Aim dù kết quả bị vứt bỏ ngay sau đó. Lọc TRƯỚC giúp Three.js không bao giờ phải chạm
                 // tới InstancedMesh này trong quá trình raycast.
-                const raycastTargets = scene.children.filter(obj => !obj.isInstancedMesh);
+                // Vòng 4: cây, bụi, đá cũng gieo theo khối, nên chắn tia bằng vật thay thế không vẽ (WorldLook.aimTargets).
+                const raycastTargets = scene.children.filter(obj => !obj.isInstancedMesh).concat(window.WorldLook ? window.WorldLook.aimTargets : []);
                 const hits = crosshairRaycaster.intersectObjects(raycastTargets, true);
 
                 let closestDist = CROSSHAIR_RAYCAST_MAX_DISTANCE;

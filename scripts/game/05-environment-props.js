@@ -10,161 +10,43 @@
             // hưởng logic climbableWall vốn chỉ nên áp dụng cho vách đá thật sự.
             const propObstacles = [];
 
-            // Mỗi prop type có 1 hàm factory riêng, trả về 1 THREE.Group đã dựng xong (chưa add vào
-            // scene, chưa set position) — cluster placement gọi factory rồi mới định vị + add scene.
+            // Vòng 4: factory không dựng mesh nữa mà trả về "phiếu gieo" { plant(x, y, z, ry) }; hình thật do WorldLook dựng và gộp
+            // (InstancedMesh). Số lần gọi rng() của từng loại GIỮ NGUYÊN như bản trước: cây, nấm, táo trong rừng dùng chung một dãy số
+            // ngẫu nhiên, gọi lệch một lần là mọi thứ phía sau đổi chỗ.
+            const skipRng = (rng, n) => { for (let i = 0; i < n; i++) rng(); };
             const PROP_FACTORIES = {
                 tree(rng) {
-                    const group = new THREE.Group();
-                    const trunkH = 5.0 + rng() * 1.2;
-                    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.24, trunkH, 7);
-                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1.0 });
-                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-                    trunk.position.y = trunkH / 2;
-                    trunk.castShadow = true; trunk.receiveShadow = true;
-                    group.add(trunk);
-
-                    const leavesColors = [0x4d7c4a, 0x5b8c52, 0x3f6b3d];
-                    const leavesMat = new THREE.MeshStandardMaterial({ color: leavesColors[Math.floor(rng() * leavesColors.length)], roughness: 0.95 });
-                    const leafCount = 3 + Math.floor(rng() * 2);
-                    for (let i = 0; i < leafCount; i++) {
-                        const r = 2.0 + rng() * 0.5 - i * 0.15;
-                        const leafGeo = new THREE.SphereGeometry(Math.max(0.5, r), 8, 6);
-                        const leaf = new THREE.Mesh(leafGeo, leavesMat);
-                        leaf.position.set((rng() - 0.5) * 0.6, trunkH + i * 0.7, (rng() - 0.5) * 0.6);
-                        leaf.castShadow = true;
-                        group.add(leaf);
-                    }
-                    return group;
+                    const trunkH = 5.0 + rng() * 1.2, pick = rng(), tint = pick > 0.93 ? '#e3b64e' : ['#6fb04e', '#86bd55', '#5a9e4f'][Math.floor(pick * 3)];
+                    skipRng(rng, (3 + Math.floor(rng() * 2)) * 3);
+                    return { plant: (x, y, z, ry) => WorldLook.plant('tree', x, y, z, ry, trunkH / 5.3, tint) };
                 },
                 rock(rng) {
-                    const scale = 0.9 + rng() * 0.9;
-                    const geo = new THREE.DodecahedronGeometry(scale, 0);
-                    const mat = new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 1.0 });
-                    const rock = new THREE.Mesh(geo, mat);
-                    rock.position.y = scale * 0.4;
-                    rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-                    rock.castShadow = true; rock.receiveShadow = true;
-                    const group = new THREE.Group();
-                    group.add(rock);
-                    return group;
+                    const s = 0.9 + rng() * 0.9, kind = 'rock' + Math.floor(rng() * 2.999), k = rng(), q = rng();
+                    return { plant: (x, y, z, ry) => WorldLook.plant(kind, x, y + s * 0.16, z, ry + k * 6, [s * (0.9 + q * 0.3), s * (0.85 + k * 0.35), s], ['#ffffff', '#f2eee6', '#e6e4ea'][Math.floor(q * 2.999)]) };
                 },
                 bush(rng) {
-                    const group = new THREE.Group();
-                    const mat = new THREE.MeshStandardMaterial({ color: 0x5a8a4e, roughness: 0.95 });
-                    const clumps = 3 + Math.floor(rng() * 2);
-                    for (let i = 0; i < clumps; i++) {
-                        const r = 0.75 + rng() * 0.2;
-                        const geo = new THREE.SphereGeometry(r, 7, 5);
-                        const mesh = new THREE.Mesh(geo, mat);
-                        mesh.position.set((rng() - 0.5) * 0.5, r * 0.75, (rng() - 0.5) * 0.5);
-                        mesh.castShadow = true; mesh.receiveShadow = true;
-                        group.add(mesh);
-                    }
-                    return group;
+                    const n = 3 + Math.floor(rng() * 2), k = rng(); skipRng(rng, n * 3 - 1);
+                    return { plant: (x, y, z, ry) => WorldLook.plant('bush', x, y, z, ry, 0.95 + k * 0.35, ['#74b352', '#8fc35a', '#62a650'][Math.floor(k * 2.999)]) };
                 },
                 flowerPatch(rng) {
-                    const group = new THREE.Group();
-                    const petalColors = [0xf472b6, 0xfbbf24, 0xf87171, 0xa78bfa];
-                    const count = 30 + Math.floor(rng() * 6);
-                    for (let i = 0; i < count; i++) {
-                        const color = petalColors[Math.floor(rng() * petalColors.length)];
-                        const stemMat = new THREE.MeshStandardMaterial({ color: 0x4d7c4a, roughness: 1.0 });
-                        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.28, 4), stemMat);
-                        stem.position.set((rng() - 0.5) * 0.8, 0.14, (rng() - 0.5) * 0.8);
-                        group.add(stem);
-
-                        const bloomMat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
-                        const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), bloomMat);
-                        bloom.position.set(stem.position.x, 0.3, stem.position.z);
-                        group.add(bloom);
-                    }
-                    return group;
+                    const petals = ['#ff9fc4', '#ffd35c', '#ff8a6b', '#c3a6ff', '#ffffff'], n = 30 + Math.floor(rng() * 6), list = [];
+                    for (let i = 0; i < n; i++) { const c = rng(), a = rng(), b = rng(); list.push([petals[Math.floor(c * petals.length)], (a - 0.5) * 3.4, (b - 0.5) * 3.4, 0.85 + ((a * 7 + b * 3) % 1) * 0.5]); }
+                    return { plant: (x, y, z, ry) => list.forEach(([c, dx, dz, s], i) => { const X = x + dx * Math.cos(ry) - dz * Math.sin(ry), Z = z + dx * Math.sin(ry) + dz * Math.cos(ry); if (WorldLook.dirtAt(X, Z) < 0.3) WorldLook.plant('flower', X, getTerrainHeight(X, Z), Z, i, s, c); }) };
                 },
-                stump(rng) {
-                    const group = new THREE.Group();
-                    const h = 0.6 + rng() * 0.15;
-                    const geo = new THREE.CylinderGeometry(0.32, 0.36, h, 10);
-                    const mat = new THREE.MeshStandardMaterial({ color: 0x7a5738, roughness: 1.0 });
-                    const stump = new THREE.Mesh(geo, mat);
-                    stump.position.y = h / 2;
-                    stump.castShadow = true; stump.receiveShadow = true;
-                    group.add(stump);
-
-                    const ringMat = new THREE.MeshStandardMaterial({ color: 0x9c7a52, roughness: 0.9 });
-                    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.02, 10), ringMat);
-                    ring.position.y = h + 0.01;
-                    group.add(ring);
-                    return group;
-                },
-                // --- FOREST TREE (v0.6 Wilderness) — cây rừng: CAO HƠN, tán LỚN HƠN, dày hơn hẳn cây
-                // 'tree' thường (mục 3 spec: "Cây cao hơn hiện tại, tán cây lớn"). Màu lá đậm/tối hơn
-                // (ít phản chiếu ánh sáng hơn — roughness cao + màu xanh rêu sẫm) để góp phần tạo cảm
-                // giác "không gian bên trong rừng tối hơn". castShadow TRÊN CẢ THÂN LẪN TÁN — với mật
-                // độ trồng dày (xem FOREST_CONFIGS bên dưới), các cây đổ bóng chồng lên nhau và lên mặt
-                // đất/cây khác thông qua sunLight.castShadow đã có sẵn, tạo hiệu ứng "ánh sáng bị che
-                // bởi tán lá" một cách TỰ NHIÊN qua shadow map thật — không cần shader/vùng tối riêng
-                // (ngoài khả năng của Pre-Alpha, và không cần thiết để đạt đúng tinh thần yêu cầu).
+                stump(rng) { const s = 0.95 + rng() * 0.25; return { plant: (x, y, z, ry) => WorldLook.plant('stump', x, y, z, ry, s) }; },
                 forestTree(rng) {
-                    const group = new THREE.Group();
-                    const trunkH = 5.0 + rng() * 3.0; // ~2x cây thường (1.8-3.0 -> 3.4-5.2)
-                    const trunkGeo = new THREE.CylinderGeometry(0.28, 0.38, trunkH, 8);
-                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3f26, roughness: 1.0 });
-                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-                    trunk.position.y = trunkH / 2;
-                    trunk.castShadow = true; trunk.receiveShadow = true;
-                    group.add(trunk);
-
-                    // Tán nhiều lớp lớn, đậm màu, xếp chồng để dày đặc hơn nhiều so với cây thường.
-                    const leavesColors = [0x2f4f2e, 0x3a5c37, 0x264a26];
-                    const leavesMat = new THREE.MeshStandardMaterial({ color: leavesColors[Math.floor(rng() * leavesColors.length)], roughness: 1.0 });
-                    const leafCount = 4 + Math.floor(rng() * 3);
-                    for (let i = 0; i < leafCount; i++) {
-                        const r = 3.0 + rng() * 0.9 - i * 0.18;
-                        const leafGeo = new THREE.SphereGeometry(Math.max(1.0, r), 8, 6);
-                        const leaf = new THREE.Mesh(leafGeo, leavesMat);
-                        leaf.position.set((rng() - 0.5) * 1.1, trunkH + i * 1.05, (rng() - 0.5) * 1.1);
-                        leaf.castShadow = true; leaf.receiveShadow = true;
-                        group.add(leaf);
-                    }
-                    return group;
+                    const trunkH = 5.0 + rng() * 3.0, tint = ['#4b9450', '#3f8a4c', '#5aa052'][Math.floor(rng() * 3)];
+                    skipRng(rng, (4 + Math.floor(rng() * 3)) * 3);
+                    return { plant: (x, y, z, ry) => WorldLook.plant('forestTree', x, y, z, ry, trunkH / 6.6, tint) };
                 },
-                // --- APPLE TREE (v0.6 Wilderness) — cây táo: kích thước gần với cây thường (không cao
-                // như forestTree, đây là cây ăn quả thấp hơn cây rừng tự nhiên), tán màu xanh sáng hơn
-                // để phân biệt trực quan với forestTree xung quanh. `anchors` (mảng Vector3 local-space,
-                // tương đối so với gốc cây) đánh dấu vị trí các quả táo tiềm năng — createAppleTree()
-                // dùng mảng này để đặt từng WorldItem táo đúng vị trí "lệch trên tán lá" thay vì rải
-                // ngẫu nhiên không liên quan tới hình dạng cây.
+                // `anchors`: vị trí các quả táo quanh mặt ngoài tán lá, tương đối so với gốc cây (createSingleAppleTree gắn WorldItem vào đó).
                 appleTree(rng) {
-                    const group = new THREE.Group();
-                    const trunkH = 4.0 + rng() * 0.6;
-                    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.22, trunkH, 7);
-                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1.0 });
-                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-                    trunk.position.y = trunkH / 2;
-                    trunk.castShadow = true; trunk.receiveShadow = true;
-                    group.add(trunk);
-
-                    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x5f9c4f, roughness: 0.9 });
-                    const canopyY = trunkH + 0.6;
-                    const canopyRadius = 2.1 + rng() * 0.3;
-                    const canopy = new THREE.Mesh(new THREE.SphereGeometry(canopyRadius, 10, 8), leavesMat);
-                    canopy.position.y = canopyY;
-                    canopy.castShadow = true; canopy.receiveShadow = true;
-                    group.add(canopy);
-
-                    // Neo vị trí quả táo: rải quanh mặt ngoài tán lá (bán kính ~canopyRadius) theo góc
-                    // đều nhau + lệch ngẫu nhiên nhẹ — để quả "mọc" đúng trên bề mặt tán, không lơ lửng
-                    // xa cây hoặc chìm vào trong.
-                    const anchorCount = 3 + Math.floor(rng() * 3);
-                    const anchors = [];
-                    for (let i = 0; i < anchorCount; i++) {
-                        const angle = (i / anchorCount) * Math.PI * 2 + rng() * 0.6;
-                        const heightT = 0.3 + rng() * 0.5; // 0..1 theo chiều cao tán (tránh đỉnh/đáy quá sát)
-                        const ay = canopyY - canopyRadius * 0.3 + heightT * canopyRadius * 0.9;
-                        const ar = canopyRadius * 0.85;
+                    const canopyY = 4.0 + rng() * 0.6 + 0.6, canopyRadius = 2.1 + rng() * 0.3, n = 3 + Math.floor(rng() * 3), anchors = [];
+                    for (let i = 0; i < n; i++) {
+                        const angle = (i / n) * Math.PI * 2 + rng() * 0.6, ay = canopyY - canopyRadius * 0.3 + (0.3 + rng() * 0.5) * canopyRadius * 0.9, ar = canopyRadius * 0.85;
                         anchors.push(new THREE.Vector3(Math.cos(angle) * ar, ay, Math.sin(angle) * ar));
                     }
-                    return { group, anchors };
+                    return { anchors, plant: (x, y, z, ry) => WorldLook.plant('appleTree', x, y, z, ry, canopyY / 4.9, '#8cc75a') };
                 }
             };
 
@@ -254,13 +136,12 @@
             // — đúng lựa chọn thiết kế đã chọn cho v0.6 (không phải "hái cả cây 1 lần").
             function createSingleAppleTree(x, z, rng) {
                 const built = PROP_FACTORIES.appleTree(rng);
-                const { group, anchors } = built;
+                const { anchors } = built;
                 const baseY = getTerrainHeight(x, z);
                 const rotationY = rng() * Math.PI * 2;
 
-                group.position.set(x, baseY, z);
-                group.rotation.y = rotationY;
-                scene.add(group);
+                // three.js xoay quanh Y ngược chiều với công thức đặt táo bên dưới -> đổi dấu để táo nằm đúng trên tán.
+                built.plant(x, baseY, z, -rotationY);
 
                 const cosR = Math.cos(rotationY), sinR = Math.sin(rotationY);
                 anchors.forEach(anchor => {
@@ -271,11 +152,7 @@
                     const worldY = baseY + anchor.y;
 
                     const pos = new THREE.Vector3(worldX, worldY, worldZ);
-                    const meshBuilder = () => {
-                        const geo = new THREE.SphereGeometry(0.13, 8, 6);
-                        const mat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5, metalness: 0.05, emissive: 0x7f1d1d, emissiveIntensity: 0.15 });
-                        return new THREE.Mesh(geo, mat);
-                    };
+                    const meshBuilder = () => WorldLook.item('apple');
 
                     const item = new WorldItem(pos, 'apple', 1, meshBuilder);
                     const mesh = meshBuilder();
@@ -305,9 +182,7 @@
                         const x = forest.x + Math.cos(angle) * dist;
                         const z = forest.z + Math.sin(angle) * dist;
                         const propGroup = PROP_FACTORIES.forestTree(rng);
-                        propGroup.position.set(x, getTerrainHeight(x, z), z);
-                        propGroup.rotation.y = rng() * Math.PI * 2;
-                        scene.add(propGroup);
+                        propGroup.plant(x, getTerrainHeight(x, z), z, rng() * Math.PI * 2);
                     }
 
                     // 2. Mushroom: "mọc dưới tán cây... nơi râm mát" — rải khắp TOÀN BỘ vùng rừng
@@ -362,9 +237,7 @@
                         if (Math.hypot(x, z) < SPAWN_CLEARING_RADIUS) continue;
 
                         const propGroup = factory(rng);
-                        propGroup.position.set(x, getTerrainHeight(x, z), z);
-                        propGroup.rotation.y = rng() * Math.PI * 2;
-                        scene.add(propGroup);
+                        propGroup.plant(x, getTerrainHeight(x, z), z, rng() * Math.PI * 2);
                     }
                 });
 
@@ -384,22 +257,11 @@
             ];
 
             function createSignpost(x, z, rotationY) {
-                const group = new THREE.Group();
-                const postMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1.0 });
-                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.8, 8), postMat);
-                post.position.y = 0.9;
-                post.castShadow = true;
-                group.add(post);
-
-                const plankMat = new THREE.MeshStandardMaterial({ color: 0x9c7a52, roughness: 0.9 });
-                [0.35, 0.05].forEach((yOff, i) => {
-                    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.06), plankMat);
-                    plank.position.set(0, 1.35 - yOff, 0);
-                    plank.rotation.y = (i === 0 ? 0.15 : -0.2);
-                    plank.castShadow = true;
-                    group.add(plank);
-                });
-
+                const s = new WorldLook.Shape();
+                s.add(new THREE.CylinderGeometry(0.075, 0.11, 1.9, 7), '#8a6242', 0, 0.95, 0); s.add(new THREE.ConeGeometry(0.16, 0.2, 6), '#d9ac58', 0, 1.98, 0);
+                [[1.52, 0.15, 1, '#e8cd9c'], [1.18, -0.2, -1, '#d9b982']].forEach(([y, ry, dir, c]) => { const p = new THREE.Shape(); p.moveTo(-0.5, -0.13); p.lineTo(0.42, -0.13); p.lineTo(0.62, 0); p.lineTo(0.42, 0.13); p.lineTo(-0.5, 0.13); p.closePath(); s.add(new THREE.ExtrudeGeometry(p, { depth: 0.06, bevelEnabled: false }), c, 0, y, 0.07, { ry: ry + (dir < 0 ? Math.PI : 0) }); s.add(new THREE.BoxGeometry(0.5, 0.03, 0.02), '#8a6242', 0.02, y, 0.15, { ry }); });
+                for (let i = 0; i < 5; i++) { const a = i * 1.3; s.add(new THREE.IcosahedronGeometry(0.11 + (i % 2) * 0.05, 0), '#a39d95', Math.cos(a) * 0.2, 0.04, Math.sin(a) * 0.2); }
+                const group = s.mesh();
                 group.position.set(x, getTerrainHeight(x, z), z);
                 group.rotation.y = rotationY;
                 scene.add(group);
@@ -414,8 +276,7 @@
             // tinh thần "một khoảng đất trống" chứ không phải khu vực bị rào kín). Thuần trang trí,
             // KHÔNG có AABB/collision — người chơi có thể đi xuyên qua bình thường.
             function createSpawnFence() {
-                const postMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1.0 });
-                const railMat = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.95 });
+                const s = new WorldLook.Shape();      // cả vòng rào = 1 mesh
                 const fenceRadius = SPAWN_CLEARING_RADIUS + 1.5;
                 const gapAngleStart = Math.PI * 0.15; // Khoảng hở hướng Đông Bắc, phía Quest Board
                 const gapAngleEnd = Math.PI * 0.55;
@@ -429,10 +290,7 @@
                     const z = Math.sin(angle) * fenceRadius;
                     const groundY = getTerrainHeight(x, z);
 
-                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6), postMat);
-                    post.position.set(x, groundY + 0.35, z);
-                    post.castShadow = true;
-                    scene.add(post);
+                    s.add(new THREE.CylinderGeometry(0.075, 0.09, 0.95, 6), '#8a6242', x, groundY + 0.42, z, { rz: Math.sin(i * 5) * 0.05 }); s.add(new THREE.ConeGeometry(0.11, 0.13, 6), '#a87a52', x, groundY + 0.95, z);
 
                     const nextAngle = ((i + 1) / segments) * Math.PI * 2;
                     if (nextAngle > gapAngleStart && nextAngle < gapAngleEnd) continue; // Không nối rail vào khoảng hở
@@ -440,12 +298,9 @@
                     const nx = Math.cos(nextAngle) * fenceRadius, nz = Math.sin(nextAngle) * fenceRadius;
                     const midX = (x + nx) / 2, midZ = (z + nz) / 2;
                     const railLength = Math.hypot(nx - x, nz - z) * 1.05;
-                    const rail = new THREE.Mesh(new THREE.BoxGeometry(railLength, 0.08, 0.06), railMat);
-                    rail.position.set(midX, groundY + 0.55, midZ);
-                    rail.rotation.y = Math.atan2(nz - z, nx - x);
-                    rail.castShadow = true;
-                    scene.add(rail);
+                    [0.36, 0.7].forEach((h, k) => s.add(new THREE.BoxGeometry(railLength, 0.09, 0.05), k ? '#c89a66' : '#b88a58', midX, groundY + h, midZ, { ry: -Math.atan2(nz - z, nx - x), rz: Math.sin(i * 3 + k) * 0.02 }));
                 }
+                scene.add(s.mesh());
             }
 
             // Tạo 1 Chest MỚI cho đúng 1 camp — dùng chung cho cả lúc khởi tạo map (createChests(), gọi
@@ -491,21 +346,15 @@
                 // Mesh 3D đơn giản cho bảng nhiệm vụ — dùng box đứng, giống phong cách
                 // các obstacle hiện có, tạm thời chưa cần model chi tiết.
                 const boardGeo = new THREE.BoxGeometry(1.2, 1.6, 0.15);
-                const boardMat = new THREE.MeshStandardMaterial({ color: 0x8b5e34, roughness: 0.85, metalness: 0.05 });
-                const boardMesh = new THREE.Mesh(boardGeo, boardMat);
+                const s = new WorldLook.Shape(), gy = -0.9;      // gốc toạ độ của mesh ở giữa bảng, cao 0,9 m
+                s.add(boardGeo, '#b98a58', 0, 0.12, 0, { s: [1.35, 0.72, 0.8] });
+                [-0.86, 0.86].forEach(x => { s.add(new THREE.CylinderGeometry(0.085, 0.1, 2.25, 7), '#7c573a', x, gy + 1.1, 0); s.add(new THREE.IcosahedronGeometry(0.17, 0), '#a39d95', x + 0.08, gy + 0.05, 0.1); s.add(new THREE.OctahedronGeometry(0.09, 0), '#d9ac58', x, gy + 2.3, 0); });
+                [0.74, -0.5].forEach(y => s.add(new THREE.BoxGeometry(1.8, 0.1, 0.16), '#7c573a', 0, y, 0));
+                [-1, 1].forEach(k => s.add(new THREE.BoxGeometry(2.2, 0.07, 0.5), '#3f8f8a', 0, 1.1, k * 0.2, { rx: k * 0.5 })); s.add(new THREE.BoxGeometry(2.25, 0.08, 0.1), '#d9ac58', 0, 1.23, 0);
+                [[-0.48, 0.3, '#fff6e2', 0.06], [-0.1, 0.18, '#ffe7ad', -0.05], [0.34, 0.34, '#fff6e2', -0.08], [0.55, -0.1, '#f9d5c4', 0.05], [-0.42, -0.2, '#dff0e6', -0.04]].forEach(([x, y, c, rz]) => { [-1, 1].forEach(k => { s.add(new THREE.BoxGeometry(0.34, 0.42, 0.012), c, x, y, k * 0.072, { rz }); s.add(new THREE.BoxGeometry(0.2, 0.02, 0.016), '#a58a68', x, y + 0.06, k * 0.074, { rz }); s.add(new THREE.BoxGeometry(0.24, 0.02, 0.016), '#a58a68', x, y - 0.02, k * 0.074, { rz }); s.add(new THREE.OctahedronGeometry(0.03, 0), '#c9473a', x, y + 0.17, k * 0.085); }); });
+                const boardMesh = s.mesh();
                 boardMesh.position.set(boardPos.x, boardPos.y + 0.9, boardPos.z);
-                boardMesh.castShadow = true; boardMesh.receiveShadow = true;
                 scene.add(boardMesh);
-
-                // Chân đỡ đơn giản (2 cột nhỏ) để trông giống 1 bảng thông báo đứng
-                const legGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8);
-                const legMat = new THREE.MeshStandardMaterial({ color: 0x5c4326, roughness: 0.9 });
-                [-0.45, 0.45].forEach(offsetX => {
-                    const leg = new THREE.Mesh(legGeo, legMat);
-                    leg.position.set(boardPos.x + offsetX, boardPos.y + 0.45, boardPos.z);
-                    leg.castShadow = true;
-                    scene.add(leg);
-                });
 
                 questBoard.mesh = boardMesh;
                 interactables.push(questBoard);
@@ -636,16 +485,12 @@
                 // 32 cạnh đủ mượt để không lộ góc cạnh ở khoảng cách chơi bình thường, vẫn rất nhẹ
                 // cho hiệu năng mobile (chỉ 1 mesh tĩnh, không đổi mỗi frame).
                 const waterGeo = new THREE.CylinderGeometry(waterRadius, waterRadius, wHeight, 32);
-                const waterMat = new THREE.MeshBasicMaterial({ 
-                    color: 0x3b82f6, 
-                    transparent: true, 
-                    opacity: 0.55, 
-                    side: THREE.DoubleSide,
-                    depthWrite: false 
-                });
-                const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+                // Trụ này chỉ còn là vùng va chạm của nước; mặt nước nhìn thấy do WorldLook vẽ.
+                const waterMesh = new THREE.Mesh(waterGeo, new THREE.MeshBasicMaterial());
+                waterMesh.visible = false;
                 waterMesh.position.set(wX, wY, wZ);
                 scene.add(waterMesh);
+                WorldLook.water(scene, wX, rimY - 0.02, wZ, waterRadius * 1.02); WorldLook.lakeside(scene, lakeCfg, rimY);
 
                 const aabb = new AABB();
                 aabb.updateFromObject(waterMesh, waterRadius * 2, wHeight, waterRadius * 2);

@@ -644,7 +644,7 @@
                     // Dựng lại mesh tại ĐÚNG vị trí ban đầu (this.position không đổi trong suốt vòng
                     // đời) — dùng _meshBuilder nếu có (VD apple gắn trên cây), ngược lại fallback về
                     // hình dạng icosahedron mặc định giống createWorldItem() gốc.
-                    const mesh = this._meshBuilder ? this._meshBuilder() : buildDefaultWorldItemMesh();
+                    const mesh = this._meshBuilder ? this._meshBuilder() : buildDefaultWorldItemMesh(this.itemId);
                     mesh.position.copy(this.position);
                     mesh.castShadow = true;
                     scene.add(mesh);
@@ -655,13 +655,8 @@
 
             // Hình dạng mặc định cho WorldItem không có meshBuilder riêng — icosahedron phát sáng nhẹ,
             // giữ nguyên placeholder Pre-Alpha đã dùng từ trước.
-            function buildDefaultWorldItemMesh() {
-                const geo = new THREE.IcosahedronGeometry(0.22, 0);
-                const mat = new THREE.MeshStandardMaterial({
-                    color: 0x86efac, roughness: 0.4, metalness: 0.1,
-                    emissive: 0x22c55e, emissiveIntensity: 0.35
-                });
-                return new THREE.Mesh(geo, mat);
+            function buildDefaultWorldItemMesh(itemId) {
+                return WorldLook.item(itemId);      // Vòng 4: hình đúng với tên vật phẩm (20-world-look.js)
             }
 
             // Tạo 1 WorldItem hoàn chỉnh (data + mesh 3D + đăng ký vào interactables) tại vị trí mặt
@@ -674,7 +669,7 @@
                 const pos = new THREE.Vector3(x, y + yOffset, z);
                 const item = new WorldItem(pos, itemId, quantity);
 
-                const mesh = buildDefaultWorldItemMesh();
+                const mesh = buildDefaultWorldItemMesh(itemId);
                 mesh.position.copy(pos);
                 mesh.castShadow = true;
                 scene.add(mesh);
@@ -784,9 +779,9 @@
                 // Nắp: pivot riêng đặt tại mép sau (trục bản lề), để mở animation chỉ cần xoay pivot.
                 const lidPivot = new THREE.Group();
                 lidPivot.position.set(0, 0.55, -0.3);
-                const lidGeo = new THREE.BoxGeometry(0.9, 0.3, 0.6);
+                const lidGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.9, 14, 1, false, 0, Math.PI); lidGeo.rotateZ(Math.PI / 2);      // nắp vòm
                 const lid = new THREE.Mesh(lidGeo, bodyMat);
-                lid.position.set(0, 0.15, 0.3); // Offset để hình khối nằm đúng vị trí tương đối so với pivot
+                lid.position.set(0, 0, 0.3); // Offset để hình khối nằm đúng vị trí tương đối so với pivot
                 lid.castShadow = true;
                 lidPivot.add(lid);
                 group.add(lidPivot);
@@ -797,10 +792,16 @@
                 const trim = new THREE.Mesh(trimGeo, trimMat);
                 trim.position.y = 0.55;
                 group.add(trim);
+                // Đai vàng và khóa (Vòng 4)
+                [-0.34, 0.34].forEach(x => {
+                    const band = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.57, 0.64), trimMat); band.position.x = x; body.add(band);
+                    const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.09, 14, 1, false, 0, Math.PI), trimMat); arc.rotation.z = Math.PI / 2; lid.add(arc); arc.position.x = x;
+                });
+                const lock = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), trimMat); lock.position.set(0, 0.16, 0.32); lock.scale.set(1, 1.3, 0.5); body.add(lock);
 
                 // Vòng phong ấn (Locked) — torus xoay quanh trục Y, bao quanh Chest theo chiều ngang.
                 const sealMat = new THREE.MeshBasicMaterial({ color: sealColor, transparent: true, opacity: 0.85 });
-                const sealGeo = new THREE.TorusGeometry(0.75, 0.035, 8, 32);
+                const sealGeo = new THREE.TorusGeometry(0.75, 0.035, 4, 28);
                 const seal = new THREE.Mesh(sealGeo, sealMat);
                 seal.rotation.x = Math.PI / 2;
                 seal.position.y = 0.4;

@@ -44,7 +44,7 @@
     const built = { ready: false, scout: null, stele: null, chest: null, tower: null, crystal: null, halo: null, lanternLamps: [], lanterns: [], towerTopY: 0, time: 0 };
 
     function groundY(x, z) { return (typeof getTerrainHeight === 'function') ? getTerrainHeight(x, z) : 0; }
-    function std(color, extra) { return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.9, metalness: 0.02 }, extra || {})); }
+    function std(color) { return window.WorldLook.paint(color); }      // Vòng 4: chất liệu chung của thế giới
     function addMesh(parent, geo, mat, x, y, z, shadow) {
         const m = new THREE.Mesh(geo, mat);
         m.position.set(x, y, z);
@@ -65,19 +65,19 @@
         const gy = groundY(t.x, t.z);
         const group = new THREE.Group();
         group.position.set(t.x, 0, t.z);
-        const stone = std(0x8a8173), stoneDark = std(0x6f685d), wood = std(0x6b4a2f), slit = new THREE.MeshBasicMaterial({ color: 0x1c1917 });
+        const WL = window.WorldLook, stone = WL.bricks('#cfc8ba'), stoneDark = WL.bricks('#a39fa3'), wood = std('#8a6242'), slit = new THREE.MeshBasicMaterial({ color: 0x2a2438 });
 
         // Nền phẳng mỏng (chỉ hình ảnh) + bệ + thân tháp. Bệ và thân là 2 hộp va chạm (không xoay -> AABB khớp hình).
         addMesh(group, new THREE.BoxGeometry(5.6, 0.12, 5.6), stoneDark, 0, gy + 0.04, 0, false).receiveShadow = true;
         const plinthY = gy - 0.2 + t.plinthH / 2;
-        const plinth = addMesh(group, new THREE.BoxGeometry(t.plinth, t.plinthH, t.plinth), stoneDark, 0, plinthY, 0);
+        const plinth = addMesh(group, WL.brickBox(t.plinth, t.plinthH, t.plinth), stoneDark, 0, plinthY, 0);
         const bodyY = gy - 0.2 + t.plinthH + t.bodyH / 2;
-        const body = addMesh(group, new THREE.BoxGeometry(t.body, t.bodyH, t.body), stone, 0, bodyY, 0);
+        const body = addMesh(group, WL.brickBox(t.body, t.bodyH, t.body), stone, 0, bodyY, 0);
         const topY = gy - 0.2 + t.plinthH + t.bodyH;
         // Viền đỉnh + 4 lỗ châu mai ở góc (trang trí) + khe cửa sổ tối trên 4 mặt.
-        addMesh(group, new THREE.BoxGeometry(t.body + 0.4, 0.3, t.body + 0.4), stoneDark, 0, topY - 0.15, 0);
+        addMesh(group, WL.brickBox(t.body + 0.4, 0.3, t.body + 0.4), stoneDark, 0, topY - 0.15, 0);
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-            addMesh(group, new THREE.BoxGeometry(0.55, 0.6, 0.55), stoneDark, sx * (t.body / 2), topY + 0.3, sz * (t.body / 2));
+            addMesh(group, WL.brickBox(0.55, 0.6, 0.55), stoneDark, sx * (t.body / 2), topY + 0.3, sz * (t.body / 2));
         });
         [0.35, 0.65].forEach(f => {
             const y = gy - 0.2 + t.plinthH + t.bodyH * f;
@@ -86,6 +86,12 @@
             addMesh(group, new THREE.BoxGeometry(0.06, 0.9, 0.35), slit, t.body / 2 + 0.02, y, 0, false);
             addMesh(group, new THREE.BoxGeometry(0.06, 0.9, 0.35), slit, -t.body / 2 - 0.02, y, 0, false);
         });
+        // Vòng 4: đai vàng, khung cửa sổ, cờ, dây leo. Chỉ nhô ra vài cm nên không lệch với hộp va chạm khi leo.
+        { const s = new WL.Shape(), b0 = gy - 0.2 + t.plinthH, H = t.body / 2;
+          [0.04, 0.96].forEach(k => s.add(new THREE.BoxGeometry(t.body + 0.07, 0.14, t.body + 0.07), '#d9ac58', 0, b0 + t.bodyH * k, 0)); s.add(new THREE.BoxGeometry(t.plinth + 0.08, 0.12, t.plinth + 0.08), '#8f8a94', 0, b0 - 0.05, 0);
+          [0.35, 0.65].forEach(f => [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2, y = b0 + t.bodyH * f, X = Math.sin(a) * (H + 0.03), Z = Math.cos(a) * (H + 0.03); s.add(new THREE.BoxGeometry(0.56, 0.1, 0.1), '#8f8a94', X, y - 0.5, Z, { ry: a }); s.add(new THREE.ConeGeometry(0.3, 0.3, 4), '#8f8a94', X, y + 0.56, Z, { ry: a + Math.PI / 4, s: [1, 1, 0.3] }); }));
+          const r = WL.seeded(7), la = []; for (let i = 0; i < 150; i++) { const k = i % 4 * Math.PI / 2, cum = (Math.floor(r() * 3) - 1) * 0.95, u = Math.max(-1.35, Math.min(1.35, cum + (r() - 0.5) * 0.9)), h = Math.pow(r(), 1.6) * (2 + 2.6 * Math.abs(Math.sin(k * 3 + cum * 5 + 1))), c = Math.cos(k), q = Math.sin(k); la.push([q * H + c * u, b0 + 0.15 + h, c * H - q * u, k]); } WL.ivy(group, la, 7);
+          group.add(s.mesh()); [[1, 0, '#2c8a8f'], [-1, Math.PI, '#b8503f']].forEach(([d, ry, c]) => WL.flag(group, 0.88 * d, topY - 0.42, d * (H + 0.09), 0.8, 2.5, c, ry)); }
         // Giá đèn gỗ + tinh thể phát sáng trên đỉnh (thấy được từ trại, lắc nhẹ trong update()).
         addMesh(group, new THREE.CylinderGeometry(0.08, 0.1, 1.0, 6), wood, 0, topY + 0.5, 0);
         const crystalMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.2, roughness: 0.3, metalness: 0.1 });
@@ -104,15 +110,15 @@
 
     // ------------------------------------------------------------------ Hàng đèn lồng dẫn đường
     function buildLanterns() {
-        const postGeo = new THREE.CylinderGeometry(0.06, 0.08, 1.7, 6), armGeo = new THREE.BoxGeometry(0.5, 0.06, 0.06);
-        const lampGeo = new THREE.BoxGeometry(0.22, 0.28, 0.22);
-        const postMat = std(0x5c4326), lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xfbbf24, emissiveIntensity: 0.9, roughness: 0.4 });
+        const WL = window.WorldLook, lampGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.3, 6), lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xfbbf24, emissiveIntensity: 0.9, roughness: 0.4 });
+        const s = new WL.Shape(); s.add(new THREE.CylinderGeometry(0.06, 0.09, 1.95, 7), '#7c573a', 0, 0.95, 0); s.add(new THREE.CylinderGeometry(0.16, 0.2, 0.24, 7), '#a39d95', 0, 0.06, 0); s.add(new THREE.BoxGeometry(0.62, 0.06, 0.07), '#7c573a', 0.24, 1.84, 0); s.add(new THREE.BoxGeometry(0.34, 0.05, 0.05), '#7c573a', 0.13, 1.68, 0, { rz: 0.75 });
+        s.add(new THREE.OctahedronGeometry(0.07, 0), '#d9ac58', 0, 2.0, 0); s.add(new THREE.ConeGeometry(0.24, 0.16, 6), '#3f8f8a', 0.4, 1.7, 0); s.add(new THREE.CylinderGeometry(0.15, 0.13, 0.04, 6), '#d9ac58', 0.4, 1.28, 0); s.add(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 4), '#d9ac58', 0.4, 1.8, 0);
+        const post = s.geo(), postMat = WL.look({ vc: true, brush: 0.34 });
         ALPHA_REGION.lanterns.forEach(([x, z]) => {
             const gy = groundY(x, z);
             const g = new THREE.Group();
             g.position.set(x, gy, z);
-            addMesh(g, postGeo, postMat, 0, 0.85, 0);
-            addMesh(g, armGeo, postMat, 0.2, 1.62, 0);
+            addMesh(g, post, postMat, 0, 0, 0);
             built.lanternLamps.push(addMesh(g, lampGeo, lampMat, 0.4, 1.45, 0, false));
             window.scene.add(g);
             built.lanterns.push(g);
@@ -187,8 +193,9 @@
         const stele = new SteleInteractable(new THREE.Vector3(s.x, gy, s.z));
         const g = new THREE.Group();
         g.position.set(s.x, gy, s.z);
-        addMesh(g, new THREE.BoxGeometry(1.4, 0.25, 0.6), std(0x6f685d), 0, 0.1, 0);
-        const slab = addMesh(g, new THREE.BoxGeometry(1.05, 1.5, 0.26), std(0x9c9384), 0, 0.95, 0);
+        const WL = window.WorldLook, rk = { cell: 0.34, bite: 0.03, moss: false }, rm = WL.look({ vc: true, brush: 0.4 });
+        addMesh(g, WL.rockBox(1.5, 0.3, 0.75, 4, rk), rm, 0, 0.1, 0);
+        const slab = addMesh(g, WL.rockBox(1.12, 1.56, 0.28, 9, rk), rm, 0, 0.95, 0); { const s = new WL.Shape(); s.add(new THREE.BoxGeometry(0.86, 0.035, 0.03), '#d9ac58', 0, 0.62, 0.13); s.add(new THREE.BoxGeometry(0.86, 0.035, 0.03), '#d9ac58', 0, -0.5, 0.13); s.add(new THREE.OctahedronGeometry(0.11, 0), '#d9ac58', 0, 0.84, 0); slab.add(s.mesh()); }
         slab.rotation.x = -0.06;
         // Dòng chữ khắc phát sáng nhẹ (3 vạch) — tắt sáng sau khi đã đọc (xem syncFromState()).
         const glyphMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.9 });

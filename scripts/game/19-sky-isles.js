@@ -75,7 +75,7 @@
     };
     const isleById = {}; C.isles.forEach(i => { isleById[i.id] = i; });
 
-    const built = { ready: false, root: null, totems: [], winds: [], chests: {}, shards: [], kites: [], npc: null, rotor: null, falls: [], blob: null, clouds: null, t: 0 };
+    const built = { ready: false, root: null, totems: [], winds: [], chests: {}, shards: [], kites: [], npc: null, rotor: null, falls: [], blob: null, t: 0 };
     let lastSafe = null, strip = { lastZ: 0 }, hintCd = 0, wrongCd = 0, inWind = null;
 
     function popup(icon, text) { if (window.showRewardPopup) window.showRewardPopup(icon, text); }
@@ -104,7 +104,7 @@
             g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
             g.computeVertexNormals();
             const m = new THREE.Mesh(g, mat);
-            m.matrixAutoUpdate = false;
+            m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true;
             return m;
         }
     }
@@ -116,8 +116,8 @@
     }
 
     function isleRock(b, isle, rand) {
-        const N = 22, rings = [[0, 0.97], [-0.55, 1.0], [-1.5, 0.95], [-3.3, 0.86], [-5.6, 0.6], [-8.2, 0.34], [-11, 0.07]];
-        const cols = [isle.grass, isle.grass, 0x8b6b47, 0x8d8477, 0x7b7368, 0x6b645b];
+        const N = 30, rings = [[0, 0.97], [-0.55, 1.0], [-1.3, 0.955], [-2.4, 0.9], [-3.9, 0.84], [-5.8, 0.6], [-8.2, 0.34], [-11, 0.07]];
+        const cols = [isle.grass, isle.grass, 0xa98258, 0x9d8a74, 0x98918c, 0x868189, 0x737080];
         const wob = []; for (let i = 0; i < N; i++) wob.push(1 + (rand() - 0.5) * 0.05);
         const depth = 0.75 + isle.r / 24;
         const ring = rings.map(([y, k], ri) => wob.map((w, i) => {
@@ -138,19 +138,16 @@
             b.add(new THREE.IcosahedronGeometry(0.4 + rand() * 0.7, 0), 0x7b7368, isle.x + Math.cos(a) * d, isle.top - 7 - rand() * 5, isle.z + Math.sin(a) * d, { ry: rand() * 3, s: [1, 1.5, 1] });
         }
     }
-    function tree(b, x, y, z, s, leaf, rand) {
-        b.add(cyl(0.13 * s, 0.2 * s, 1.5 * s, 6), 0x6b4a2f, x, y + 0.75 * s, z);
-        for (let i = 0; i < 3; i++) b.add(new THREE.IcosahedronGeometry((0.95 - i * 0.18) * s, 0), leaf, x + (rand() - 0.5) * 0.5 * s, y + (1.7 + i * 0.62) * s, z + (rand() - 0.5) * 0.5 * s, { ry: rand() * 3, s: [1, 0.72, 1], shade: 0.9 + i * 0.1 });
-    }
-    function tufts(b, isle, n, colors, rand) {
-        for (let i = 0; i < n; i++) {
-            const a = rand() * 6.28, d = isle.r * (0.35 + rand() * 0.56), x = isle.x + Math.cos(a) * d, z = isle.z + Math.sin(a) * d;
-            b.add(cone(0.09 + rand() * 0.06, 0.34 + rand() * 0.25, 4), isle.grass, x, isle.top + 0.16, z, { ry: rand() * 3, rz: (rand() - 0.5) * 0.5, shade: 0.82 });
-            if (i % 2 === 0) b.add(new THREE.OctahedronGeometry(0.1, 0), colors[i % colors.length], x + 0.12, isle.top + 0.34, z + 0.08);
-        }
-    }
-    function rocks(b, isle, n, color, rand) {
-        for (let i = 0; i < n; i++) { const a = rand() * 6.28, d = isle.r * (0.74 + rand() * 0.16); b.add(new THREE.IcosahedronGeometry(0.28 + rand() * 0.35, 0), color, isle.x + Math.cos(a) * d, isle.top + 0.1, isle.z + Math.sin(a) * d, { ry: rand() * 3, s: [1.2, 0.8, 1] }); }
+    // Vòng 4: cây, hoa, đá, cỏ trên đảo dùng chung bộ hình với khu trại (20-world-look.js).
+    const hex = c => '#' + c.toString(16).padStart(6, '0');
+    function tree(b, x, y, z, s, leaf, rand) { window.WorldLook.plant('tree', x, y, z, rand() * 6.28, s * 0.52, hex(leaf)); }
+    function tufts(b, isle, n, colors, rand) { for (let i = 0; i < n; i++) { const a = rand() * 6.28, d = isle.r * (0.4 + rand() * 0.52); window.WorldLook.plant('flower', isle.x + Math.cos(a) * d, isle.top, isle.z + Math.sin(a) * d, i, 1 + rand() * 0.5, hex(colors[i % colors.length])); } }
+    function rocks(b, isle, n, color, rand) { for (let i = 0; i < n; i++) { const a = rand() * 6.28, d = isle.r * (0.74 + rand() * 0.16); window.WorldLook.plant('rock' + i % 3, isle.x + Math.cos(a) * d, isle.top + 0.05, isle.z + Math.sin(a) * d, rand() * 6, 0.3 + rand() * 0.35); } }
+    // Chỗ không mọc cỏ: sàn đá, ao, chân cột gió.
+    const BARE = { ben_dieu: [[6, -74.5, 3.9], [-0.6 + 1.2, -71.7, 2.2]], mach_nuoc: [[-21.2, -81.4, 3.3], [-21.2, -78.3, 1.5], [-24, -86, 1.9]], lo_gom: [[36.6, -85.4, 2]], cot_set: [[6, -103.2, 2.7], [9.6, -99.4, 1.5], [2, -100.2, 1.3], [10.2, -103.6, 1.9]], dai_vong_phong: [[6, -126, 7.7]] };
+    function isleGrass(isle, seed) {
+        const WL = window.WorldLook, r = WL.seeded(seed), g = new THREE.Color(isle.grass), bare = BARE[isle.id] || [];
+        WL.grassPatch(window.scene, Math.round(isle.r * isle.r * 5.2), q => { const a = q() * 6.2832, d = Math.sqrt(q()) * isle.r * 0.95, x = isle.x + Math.cos(a) * d, z = isle.z + Math.sin(a) * d; if (bare.some(k => Math.hypot(x - k[0], z - k[1]) < k[2])) return null; const c = g.clone().multiplyScalar(0.92 + q() * 0.18); return [x, isle.top - 0.02, z, c, 0.7 + q() * 0.5]; }, r, new THREE.Vector3(isle.x, isle.top, isle.z), isle.r + 1);
     }
     // Dây cờ giữa 2 điểm
     function bunting(b, A, B, n, colors) {
@@ -181,7 +178,7 @@
         },
         mach_nuoc(b, i, rand) {
             const y = i.top;
-            b.add(new THREE.CylinderGeometry(3.0, 3.1, 0.16, 18), 0x8f9c94, i.x - 1.2, y + 0.04, i.z + 2.6); b.add(new THREE.CylinderGeometry(2.7, 2.7, 0.18, 18), 0x4fb4d8, i.x - 1.2, y + 0.06, i.z + 2.6);
+            b.add(new THREE.CylinderGeometry(3.0, 3.1, 0.16, 18), 0x8f9c94, i.x - 1.2, y + 0.04, i.z + 2.6); b.add(new THREE.CylinderGeometry(2.7, 2.7, 0.17, 18), 0x58b9c4, i.x - 1.2, y + 0.045, i.z + 2.6); window.WorldLook.water(window.scene, i.x - 1.2, y + 0.16, i.z + 2.6, 2.72);
             b.add(box(1.3, 0.14, 3.0), 0x4fb4d8, i.x - 1.2, y + 0.06, i.z + 5.7);
             for (let k = 0; k < 4; k++) b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 7), 0x6fbf73, i.x - 2.6 + k * 0.85, y + 0.18, i.z + 1.9 + (k % 2) * 1.5);
             tree(b, i.x - 5.2, y, i.z + 0.4, 1.3, 0x4f9d86, rand); tree(b, i.x + 4.8, y, i.z + 2.6, 1.0, 0x63b08f, rand);
@@ -208,11 +205,12 @@
         },
         dai_vong_phong(b, i, rand) {
             const y = i.top;
-            b.add(new THREE.CylinderGeometry(7.4, 7.6, 0.14, 28), 0xb8af9d, i.x, y, i.z); b.add(new THREE.CylinderGeometry(5.0, 5.0, 0.16, 28), 0xcfc6b2, i.x, y + 0.01, i.z); b.add(new THREE.CylinderGeometry(4.6, 4.6, 0.18, 28), 0xa9a08e, i.x, y + 0.01, i.z);
+            b.add(new THREE.CylinderGeometry(7.4, 7.6, 0.14, 36), 0xd6d2cd, i.x, y, i.z); b.add(new THREE.CylinderGeometry(6.6, 6.6, 0.15, 36), 0xd9ac58, i.x, y + 0.005, i.z); b.add(new THREE.CylinderGeometry(6.45, 6.45, 0.16, 36), 0xbdb8bb, i.x, y + 0.01, i.z); b.add(new THREE.CylinderGeometry(4.3, 4.3, 0.17, 36), 0xd9ac58, i.x, y + 0.012, i.z); b.add(new THREE.CylinderGeometry(4.15, 4.15, 0.18, 36), 0xe2dfda, i.x, y + 0.015, i.z);
+            for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; b.add(box(2.1, 0.02, k % 2 ? 0.05 : 0.14), k % 2 ? 0x9a949c : 0xd9ac58, i.x + Math.cos(a) * 5.35, y + 0.1, i.z + Math.sin(a) * 5.35, { ry: -a }); }
             C.posts.list.forEach(([deg, h]) => {      // không xoay: hình khớp đúng hộp va chạm
-                const a = 0, r = deg * Math.PI / 180, w = C.posts.size, x = i.x + Math.cos(r) * C.posts.ring, z = i.z + Math.sin(r) * C.posts.ring;
-                b.add(box(w, h, w), 0xa79e8d, x, y + h / 2, z, { ry: -a, shade: 0.92 + rand() * 0.14 }); b.add(box(1.15, 0.3, 1.15), 0x8f8676, x, y + 0.15, z, { ry: -a });
-                if (h > 4) b.add(box(1.1, 0.28, 1.1), 0xc9c0ac, x, y + h + 0.1, z, { ry: -a });
+                const r = deg * Math.PI / 180, w = C.posts.size, x = i.x + Math.cos(r) * C.posts.ring, z = i.z + Math.sin(r) * C.posts.ring;
+                const k = 0.92 + rand() * 0.1; b.add(cyl(w * 0.5, w * 0.54, h, 10), 0xc9c5c6, x, y + h / 2, z, { shade: k }); b.add(box(1.15, 0.3, 1.15), 0x9a949c, x, y + 0.15, z); b.add(cyl(w * 0.56, w * 0.56, 0.1, 10), 0xd9ac58, x, y + 0.42, z); b.add(cyl(w * 0.53, w * 0.53, 0.08, 10), 0xd9ac58, x, y + h * 0.72, z);
+                if (h > 4) { b.add(box(1.1, 0.28, 1.1), 0xdedad6, x, y + h - 0.13, z); b.add(cyl(w * 0.54, w * 0.54, 0.1, 10), 0xd9ac58, x, y + h - 0.36, z); }
             });
             // Khung diều khổng lồ sau đài
             b.add(box(0.22, 9, 0.22), 0x7a5332, i.x, y + 4.6, i.z - 11.2); b.add(box(7.2, 0.18, 0.18), 0x7a5332, i.x, y + 6.2, i.z - 11.2);
@@ -223,11 +221,12 @@
     };
 
     function buildIsles() {
-        const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+        const mat = window.WorldLook.look({ vc: true, double: true, brush: 0.36 });
         C.isles.forEach((isle, k) => {
             const rand = rng(77 + k * 131), b = new Builder();
             isleRock(b, isle, rand);
             if (DECOR[isle.id]) DECOR[isle.id](b, isle, rand);
+            isleGrass(isle, 900 + k);
             const mesh = b.mesh(mat); mesh.name = 'isle_' + isle.id; built.root.add(mesh); isle.mesh = mesh;
             if (typeof obstacleMeshes !== 'undefined') obstacleMeshes.push(mesh);      // tia ngắm (Aim) dừng trên mặt đảo
             // Hình tròn = 7 hộp lồng nhau (cùng mặt trên), nới 2% để bậc thang giữa các hộp không hụt vào trong mép cỏ.
@@ -236,15 +235,7 @@
         C.pillars.forEach(([id, dx, dz, w, h, d]) => { const i = isleById[id]; addObstacle(i.mesh, i.x + dx, i.z + dz, i.top + h, w, h, d); });
         { const i = isleById[C.posts.isle]; C.posts.list.forEach(([deg, h]) => { const a = deg * Math.PI / 180; addObstacle(i.mesh, i.x + Math.cos(a) * C.posts.ring, i.z + Math.sin(a) * C.posts.ring, i.top + h, C.posts.size, h, C.posts.size); }); }
         // Cổng Gió trên mặt đất
-        const g = C.gate, gy = getTerrainHeight(g.x, g.z), b = new Builder();
-        [-1, 1].forEach(s => { b.add(box(0.5, 3.4, 0.5), 0x8f8676, g.x + s * 3.3, gy + 1.6, g.z); b.add(box(0.8, 0.3, 0.8), 0x6f685d, g.x + s * 3.3, gy + 0.1, g.z); b.add(box(0.7, 0.2, 0.7), 0xb8af9d, g.x + s * 3.3, gy + 3.35, g.z); });
-        bunting(b, [g.x - 3.3, gy + 3.5, g.z], [g.x + 3.3, gy + 3.5, g.z], 10, [0xe5573f, 0xf2b53d, 0x3f9fb5, 0xf4ead2]);
-        built.root.add(b.mesh(mat));
-        // Biển mây dưới các đảo
-        const cb = new Builder(), r = rng(9);
-        for (let i = 0; i < 46; i++) { const x = -46 + r() * 100, z = -58 - r() * 92; cb.add(new THREE.IcosahedronGeometry(3 + r() * 4.5, 1), 0xffffff, x, -7 - r() * 5, z, { s: [1.5, 0.34, 1.1], ry: r() * 3, shade: 0.95 + r() * 0.05 }); }
-        built.clouds = cb.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false }));
-        built.clouds.matrixAutoUpdate = true; built.root.add(built.clouds);
+        window.WorldLook.windGate(built.root, C.gate.x, getTerrainHeight(C.gate.x, C.gate.z), C.gate.z);
     }
 
     // ------------------------------------------------------------------ cột gió
@@ -311,7 +302,7 @@
             while (this.mesh.children.length) { const c = this.mesh.children[0]; this.mesh.remove(c); if (c.geometry) c.geometry.dispose(); }
             const e = ELEMENT[puzzle.element], b = new Builder(), h = -this.height / 2;
             b.add(cyl(0.5, 0.62, 0.3, 8), 0x7d7568, 0, h + 0.15, 0); b.add(cyl(0.26, 0.36, 0.8, 8), 0x9a9184, 0, h + 0.7, 0); b.add(cyl(0.6, 0.34, 0.34, 8), 0x6f675b, 0, h + 1.25, 0);
-            const stand = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 })); this.mesh.add(stand);
+            const stand = b.mesh(window.WorldLook.look({ vc: true, brush: 0.3 })); this.mesh.add(stand);
             this.coreMat = new THREE.MeshStandardMaterial({ color: e.color, emissive: e.color, emissiveIntensity: 0.12, roughness: 0.35 });
             this.core = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), this.coreMat); this.core.position.y = h + 1.75; this.mesh.add(this.core);
             this.halo = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), new THREE.MeshBasicMaterial({ color: e.color, transparent: true, opacity: 0, depthWrite: false })); this.halo.position.y = h + 1.75; this.halo.raycast = function () {}; this.mesh.add(this.halo);
@@ -392,7 +383,7 @@
         b.add(cyl(0.3, 0.44, 1.1, 10), 0x3f7f8f, 0, 0.6, 0); b.add(new THREE.SphereGeometry(0.33, 10, 8), 0x3f7f8f, 0, 1.16, 0); b.add(box(0.5, 0.62, 0.1), 0xf4ead2, 0, 0.72, 0.36, { rx: -0.1 });
         b.add(new THREE.SphereGeometry(0.22, 12, 10), 0xf0cda4, 0, 1.5, 0); b.add(cone(0.52, 0.28, 12), 0xd9b56a, 0, 1.76, 0); b.add(box(0.1, 0.1, 0.04), 0xe5573f, 0.18, 1.08, 0.32);
         b.add(new THREE.OctahedronGeometry(0.42, 0), 0xe5573f, 0.55, 1.15, 0.1, { s: [0.9, 1.25, 0.1], rz: 0.2 });
-        const m = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); m.matrixAutoUpdate = true; m.position.copy(pos); m.rotation.y = Math.atan2(6 - pos.x, -62 - pos.z); built.root.add(m);
+        const m = b.mesh(window.WorldLook.look({ vc: true, brush: 0.25 })); m.matrixAutoUpdate = true; m.position.copy(pos); m.rotation.y = Math.atan2(6 - pos.x, -62 - pos.z); built.root.add(m);
         npc.mesh = m; interactables.push(npc); built.npc = npc;
         window.NPC_DIALOGUE_DATA[n.id] = Object.assign({ idle: [{ speaker: n.name, text: 'Gió hôm nay đẹp quá!', choices: [{ text: 'Tạm biệt', action: 'end' }] }] }, window.NPC_DIALOGUE_DATA[n.id] || {});
     }
@@ -410,7 +401,7 @@
         const mi = isleById.mach_nuoc, tex = streakTexture().clone(); tex.needsUpdate = true; tex.repeat.set(0.6, 1.1);
         const fall = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 17), new THREE.MeshBasicMaterial({ map: tex, color: 0xbfeaf7, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
         fall.position.set(mi.x - 1.2, mi.top - 8.4, mi.z + 7.35); fall.raycast = function () {}; built.root.add(fall); built.falls.push(tex);
-        // Bóng tròn dưới chân người chơi (bóng nắng của game chỉ phủ quanh khu cắm trại)
+        // Chấm tròn chỉ chỗ đáp khi đang ở trên không (đứng trên đất đã có bóng nắng thật)
         built.blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshBasicMaterial({ color: 0x0b1220, transparent: true, opacity: 0.32, depthWrite: false }));
         built.blob.rotation.x = -Math.PI / 2; built.blob.visible = false; built.blob.raycast = function () {}; built.root.add(built.blob);
     }
@@ -478,7 +469,6 @@
             o.tex.offset.y -= dt * 0.75; o.mesh.rotation.y += dt * 0.5; o.ring.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
         });
         built.falls.forEach(f => { f.offset.y += dt * 0.9; });
-        if (built.clouds) built.clouds.position.x = Math.sin(t * 0.03) * 5;
         built.kites.forEach(q => {
             const x = q.anchor.x + Math.sin(t * 0.5 + q.k * 2) * 2.2 + 3, y = q.anchor.y + q.h + Math.sin(t * 0.9 + q.k) * 0.8, z = q.anchor.z + 4 + Math.cos(t * 0.4 + q.k) * 1.5;
             q.mesh.position.set(x, y, z); q.mesh.rotation.set(-0.35, Math.sin(t * 0.6 + q.k) * 0.35, Math.sin(t * 1.3 + q.k) * 0.16);
@@ -513,7 +503,7 @@
         const skyUi = showBlob || !!inWind;
         if (built.skyUi !== skyUi) { built.skyUi = skyUi; document.body.classList.toggle('in-sky-isles', skyUi); }
         built.blob.visible = false;
-        if (showBlob) { const gy = window.getGroundYForPosition(p); if (gy > -50 && p.y - gy < 30) { built.blob.visible = true; built.blob.position.set(p.x, gy + 0.06, p.z); built.blob.scale.setScalar(Math.max(0.45, 1 - (p.y - gy) * 0.03)); } }
+        if (showBlob) { const gy = window.getGroundYForPosition(p); if (!player.isGrounded && gy > -50 && p.y - gy < 30) { built.blob.visible = true; built.blob.position.set(p.x, gy + 0.06, p.z); built.blob.scale.setScalar(Math.max(0.45, 1 - (p.y - gy) * 0.03)); } }
     }
 
     // ------------------------------------------------------------------ API

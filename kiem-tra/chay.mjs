@@ -374,7 +374,7 @@ for (const [ten, may] of [['điện thoại', DIEN_THOAI], ['điện thoại nh�
   });
 
 await muc('Hội thoại trên điện thoại: ẩn HUD, chạm được lựa chọn', async () => {
-  const pg = await mo({ may: DIEN_THOAI_NHO }); await pg.evaluate(() => { openDialogue(WorldPoi.scout); for (let i = 0; i < 12 && !document.querySelector('.dialogue-choice-btn'); i++) advanceDialogue(); }); await pg.waitForTimeout(900);
+  const pg = await mo({ may: DIEN_THOAI_NHO }); await pg.evaluate(() => { openDialogue(WorldPoi.scout); for (let i = 0; i < 12 && !document.querySelector('.dialogue-choice-btn'); i++) advanceDialogue(); }); await pg.waitForFunction(() => ['mobile-controls', 'quest-tracker', 'hud-top-right', 'player-hp-bar'].every(i => +getComputedStyle(document.getElementById(i)).opacity <= .05), null, { timeout: 10000 }).catch(() => null); await pg.waitForTimeout(600);
   const r = await pg.evaluate(() => { const c = [...document.querySelectorAll('.dialogue-choice-btn')].map(e => e.getBoundingClientRect()), t = document.getElementById('dialogue-speaker').getBoundingClientRect(); return { mo: ['mobile-controls', 'quest-tracker', 'hud-top-right', 'player-hp-bar'].filter(i => +getComputedStyle(document.getElementById(i)).opacity > .05), c: c.map(e => [e.left, e.top, e.right, e.bottom, e.height]), ten: t.top }; });
   can(!r.mo.length, 'HUD còn hiện khi hội thoại: ' + r.mo); can(r.c.length >= 2, 'Không có lựa chọn'); for (const c of r.c) can(c[0] > 200 && c[2] <= 641 && c[1] >= 0 && c[3] <= r.ten + 1 && c[4] >= 40, 'Lựa chọn sai chỗ hoặc quá nhỏ: ' + c.map(Math.round));
   const k = r.c[r.c.length - 1]; await pg.touchscreen.tap((k[0] + k[2]) / 2, (k[1] + k[3]) / 2); await pg.waitForFunction(() => !document.querySelector('.dialogue-choice-btn') || !isDialogueOpen, null, { timeout: 15000 });
@@ -382,12 +382,14 @@ await muc('Hội thoại trên điện thoại: ẩn HUD, chạm được lựa 
 });
 
 await muc('Các trang vừa màn điện thoại nhỏ, không cắt chữ', async () => {
-  const pg = await mo({ may: DIEN_THOAI_NHO }); await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(600); const loi = [];
+  const pg = await mo({ may: DIEN_THOAI_NHO }); await pg.evaluate(() => togglePauseMenu(true)); const loi = [];
+  // Máy chậm thì bảng trượt ra lâu hơn: đợi nó đứng yên rồi mới đo. Không bao giờ đứng yên thì phép đo bên dưới vẫn báo hỏng.
+  const yen = ten => pg.evaluate(async id => { const e = document.getElementById(id), d = () => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); }; let cu = '', k = 0; for (let i = 0; i < 100 && k < 5; i++) { await new Promise(ok => setTimeout(ok, 60)); const m = d(); k = m === cu && !m.startsWith('-') ? k + 1 : 0; cu = m; } }, ten); await yen('menu-left-panel');
   const soat = ten => pg.evaluate(ten => { const g = document.getElementById(ten === 'menu' ? 'menu-left-panel' : 'rpg-sub-window-panel'), l = []; const than = document.getElementById('sub-window-body');
     for (const e of g.querySelectorAll('*')) { if (!e.offsetWidth || getComputedStyle(e).pointerEvents === 'none' && e.tagName === 'I') continue; const r = e.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1) l.push((e.id || e.className || e.tagName) + ' tràn ngang'); }
     if (ten !== 'menu') { if (than.scrollWidth > than.clientWidth + 1) l.push('trang cuộn ngang'); const b = document.getElementById('sub-window-back-btn').getBoundingClientRect(); if (b.width < 40 || b.top < 0 || b.right > innerWidth) l.push('nút đóng nhỏ hoặc lệch'); const x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); if (!x || !x.closest('#sub-window-back-btn')) l.push('nút đóng bị che'); }
     return l.slice(0, 3).map(t => ten + ': ' + t); }, ten);
-  loi.push(...await soat('menu')); for (const t of ['party', 'quests', 'inventory', 'character', 'comic', 'info', 'settings']) { await pg.evaluate(t => { openMenuSubSection(t); }, t); await pg.waitForTimeout(250); loi.push(...await soat(t)); }
+  loi.push(...await soat('menu')); for (const t of ['party', 'quests', 'inventory', 'character', 'comic', 'info', 'settings']) { await pg.evaluate(t => { openMenuSubSection(t); }, t); await yen('rpg-sub-window-panel'); loi.push(...await soat(t)); }
   await pg.evaluate(() => { openMenuSubSection('party'); }); await pg.waitForTimeout(250); const d = await pg.evaluate(() => { const c = document.querySelector('#menu-content-party .ps-roster .ps-card').getBoundingClientRect(), f = document.querySelector('#menu-content-party .ps-footer').getBoundingClientRect(); return { b: c.bottom, f: f.top, fb: f.bottom }; });
   if (d.b > d.f + 1) loi.push('Đội hình: phải cuộn mới thấy hàng nhân vật đầu'); if (d.fb > 361) loi.push('Đội hình: hàng nút Áp dụng ra ngoài màn');
   can(!loi.length, loi.join('; ')); sach(pg);
@@ -492,6 +494,75 @@ await muc('Mở đầu trên máy tính: Enter ở ô tên, chuột không kẹt
 await muc('Mở đầu: máy không dựng được cảnh 3D thì vẫn vào được game', async () => {
   const pg = await mo({ luu: LUU_DO, vaoGame: false }); await pg.addInitScript(() => { let v; Object.defineProperty(window, 'OpeningScene', { get: () => v, set: o => { v = o; o.open = () => false; } }); }); await pg.reload();
   await pg.waitForSelector('#start-overlay.show', { timeout: 60000 }); await pg.tap('#btn-start-game'); await choVaoGame(pg, 120000); sach(pg);
+});
+
+// ---- Vòng 4: đồ họa thế giới. Hình đổi, luật chơi và chỗ chạm được thì không.
+await muc('Thế giới: vẽ nhẹ ở mọi khu, bóng nắng đi theo người chơi', async () => {
+  const pg = await mo({ truyVan: '?perf=1' }), nang = [], loi = [];
+  for (const [ten, x, z, th] of [['trại', 0, 3, .6], ['phía Đông', 14, 10, .9], ['Hồ Gương', -24, 30, -.9], ['Rừng Tây', -20, -22, 2.2], ['Cổng Gió', 5, -22, .15], ['Bến Diều', 9, -62.5, .5], ['Đài Vọng Phong', 6, -116, .1]]) {
+    await pg.evaluate(([x, z, th]) => { player.position.set(x, getInitialGroundY(x, z, .4, .4) + player.height / 2 + .05, z); player.velocity.set(0, 0, 0); Object.assign(cameraState, { targetTheta: th, currentTheta: th, targetPhi: .33, currentPhi: .33, targetDistance: 10.5, currentDistance: 10.5 }); perfHud.reset && perfHud.reset(); }, [x, z, th]);
+    await khung(pg, 14); await pg.waitForTimeout(1100); await khung(pg, 2);
+    const r = await pg.evaluate(() => { const s = perfHud.snapshot(), n = WorldLook.sun; return { v: Math.round(s.drawCalls.main + s.drawCalls.shadow), t: Math.round(s.triangles), d: n.target.position.distanceTo(player.position), co: scene.children.filter(o => o.name === 'look_grass' && o.visible).length }; });
+    nang.push(`${ten} ${r.v}/${Math.round(r.t / 1000)}k`);
+    if (r.v > NGUONG.lenhVe) loi.push(`${ten}: ${r.v} lệnh vẽ`); if (r.t > NGUONG.tamGiac) loi.push(`${ten}: ${r.t} tam giác`); if (r.d > 1.5) loi.push(`${ten}: bóng nắng không đi theo (${r.d.toFixed(1)} m)`); if (!r.co) loi.push(`${ten}: không có cỏ quanh người`); if (r.co > 45) loi.push(`${ten}: cỏ xa vẫn vẽ (${r.co} mảng)`);
+  }
+  can(!loi.length, loi.join('; ')); sach(pg); return nang.join(', ');
+});
+
+await muc('Thế giới: hình nhìn thấy khớp với chỗ chạm được', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const l = [], rc = new THREE.Raycaster(), D = new THREE.Vector3(0, -1, 0), b = new THREE.Box3(), dat = []; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.name === 'look_ground') dat.push(o); });
+    // Cả lưới dày (ô đang đứng) lẫn lưới thưa (ô ở xa) đều phải kín và bám địa hình.
+    dat.forEach(o => { o.__r = [o.geometry.drawRange.start, o.geometry.drawRange.count]; });
+    for (const thua of [false, true]) { const sai = thua ? .6 : .22; dat.forEach(o => { const t = WorldLook.tileRange(o); o.geometry.setDrawRange(...(thua ? [t.full, t.thin] : [0, t.full])); });
+      for (let i = 0; i < 240; i++) { const x = ((i * 37.13) % 99) - 49.5, z = ((i * 53.71) % 99) - 49.5; rc.set(new THREE.Vector3(x, 30, z), D); const h = rc.intersectObjects(dat)[0], k = thua ? 'lưới thưa: ' : ''; if (!h) l.push(`${k}không có đất ở ${x.toFixed(0)},${z.toFixed(0)}`); else if (Math.abs(h.point.y - getTerrainHeight(x, z)) > sai) l.push(`${k}đất lệch ${(h.point.y - getTerrainHeight(x, z)).toFixed(2)} m ở ${x.toFixed(0)},${z.toFixed(0)}`); } }
+    dat.forEach(o => { o.geometry.setDrawRange(...o.__r); });
+    // Vách leo: bề mặt chỉ được lõm vào trong hộp va chạm, và không lõm quá sâu.
+    let vach = 0; obstacles.forEach(o => { if (!o.mesh || o.mesh.position.z < -45 || !obstacleMeshes.includes(o.mesh) || o.mesh.material !== WorldLook.look({ vc: true, brush: .42 })) return; vach++; b.setFromObject(o.mesh); const a = o.aabb; for (const k of ['X', 'Y', 'Z']) { const q = k.toLowerCase(), lo = b.min[q] - a['min' + k], hi = a['max' + k] - b.max[q]; if (lo < -.02 || hi < -.02) l.push('vách lồi ra ngoài hộp va chạm'); if (k !== 'Y' && Math.max(lo, hi) > .7) l.push('vách lõm quá sâu'); } });
+    const w = waterAreas[0], m = scene.children.filter(o => o.name === 'look_water').sort((a, b) => a.position.distanceTo(player.position) - b.position.distanceTo(player.position))[0]; if (!m || Math.abs(m.position.y - w.aabb.maxY) > .15) l.push('mặt nước lệch với vùng bơi');
+    return { l: [...new Set(l)].slice(0, 4), vach }; });
+  can(r.vach >= 17, 'Thiếu vách đá: ' + r.vach); can(!r.l.length, r.l.join('; ')); sach(pg); return r.vach + ' vách';
+});
+
+await muc('Thế giới: vật nhặt và chướng ngại đúng chỗ cũ, nhặt một món không hỏng món khác', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const I = interactables.filter(i => i instanceof WorldItem && !i.isLootDrop), dem = {}; let tong = 0, hop = 0; I.forEach(i => { dem[i.itemId] = (dem[i.itemId] || 0) + 1; tong += i.position.x * 3 + i.position.z * 7; }); obstacles.forEach(o => { const a = o.aabb; hop += a.minX * 2 + a.minY * 3 + a.minZ * 4 + a.maxX * 5 + a.maxY * 6 + a.maxZ * 7; });
+    window.__nam = I.filter(i => i.itemId === 'mushroom'); return { dem, tong: Math.round(tong), so: obstacles.length, hop: Math.round(hop) }; });
+  can(JSON.stringify(r.dem) === '{"mushroom":10,"berry":10,"apple":14,"sweet_flower":14}' && Math.abs(r.tong + 7436) <= 2, 'Vật nhặt được đổi chỗ hoặc đổi số: ' + JSON.stringify(r)); can(r.so === 65 && Math.abs(r.hop + 34766) <= 2, 'Chướng ngại đổi chỗ: ' + JSON.stringify(r));
+  await pg.evaluate(() => { const n = __nam[0]; player.position.set(n.position.x + .6, getInitialGroundY(n.position.x + .6, n.position.z, .4, .4) + player.height / 2, n.position.z); }); await khung(pg, 4);
+  const s = await pg.evaluate(() => { let huy = 0; const con = __nam.slice(1).map(i => i.mesh), g = new Set(); con.forEach(m => m.traverse(o => { if (o.geometry) { g.add(o.geometry); } })); g.forEach(x => x.addEventListener('dispose', () => huy++)); __nam[0].onInteract(); const mat = !__nam[0].mesh || !__nam[0].mesh.visible; __nam[0].respawnTimer = .01; return { huy, mat, con: con.every(m => m && m.parent) }; });
+  can(s.mat, 'Nhặt nấm xong hình vẫn còn'); can(s.con && !s.huy, 'Nhặt một cây nấm làm hỏng hình của các cây khác'); await pg.waitForFunction(() => __nam[0].mesh && __nam[0].mesh.visible && __nam[0].mesh.parent, null, { timeout: 30000 }); sach(pg);
+});
+
+await muc('Thế giới: cỏ không mọc trên đường, tán cây không che nhân vật', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const m = new THREE.Matrix4(), v = new THREE.Vector3(); let co = 0, duong = 0; scene.children.filter(o => o.name === 'look_grass').forEach(o => { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); co++; if (Math.hypot(v.x, v.z) < 2.6) duong++; } });
+    return { co, duong }; });
+  can(r.co > 5000, 'Quá ít cỏ: ' + r.co); can(!r.duong, r.duong + ' cụm cỏ mọc giữa sân trại');
+  // Với từng cây: nhân vật đứng sau thân cây 3 m nhìn từ máy quay. Tô nhân vật một màu riêng rồi đếm điểm ảnh còn thấy khi có cây, so với khi ẩn hết cây.
+  const CAY = /^look_(tree|forestTree|appleTree|bush)$/;
+  const cay = await pg.evaluate(() => WorldLook.aimTargets.filter(o => /tree$/i.test(o.name) && Math.abs(o.matrixWorld.elements[12]) < 40 && o.matrixWorld.elements[14] > -45 && o.matrixWorld.elements[13] < 4).filter((o, i) => i % 9 === 0).slice(0, 6).map(o => [o.matrixWorld.elements[12], o.matrixWorld.elements[14]])), che = [];
+  for (const [x, z] of cay) {
+    await pg.evaluate(([x, z]) => { player.position.set(x, getInitialGroundY(x, z - 3, .4, .4) + player.height / 2, z - 3); player.velocity.set(0, 0, 0); Object.assign(cameraState, { targetTheta: 0, currentTheta: 0, targetPhi: .25, currentPhi: .25, targetDistance: 9, currentDistance: 9 }); }, [x, z]); await khung(pg, 10);
+    che.push(await pg.evaluate(src => { const re = new RegExp(src), gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, v = player.mesh.position.clone().project(camera), n = 60, X = Math.round((v.x + 1) * W / 2 - n / 2), Y = Math.round((v.y + 1) * H / 2 - n / 2), L = scene.children.filter(o => re.test(o.name)), khac = scene.children.filter(o => o.visible && o !== player.mesh && !o.isLight && !re.test(o.name)), cu = L.map(o => o.visible), chup = () => { const b = new Uint8Array(n * n * 4); renderer.shadowMap.autoUpdate = false; renderer.render(scene, camera); gl.readPixels(X, Y, n, n, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+      khac.forEach(o => o.visible = false);      // quái, địa hình đứng chắn không phải chuyện của bài này
+      const tim = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false }), mat = []; player.mesh.traverse(o => { if (o.isMesh) { mat.push([o, o.material]); o.material = tim; } }); const dem = b => { let k = 0; for (let i = 0; i < b.length; i += 4) if (b[i] > 240 && b[i + 1] < 20 && b[i + 2] > 240) k++; return k; };
+      const a = dem(chup()); L.forEach(o => o.visible = false); const b = dem(chup()); L.forEach((o, i) => o.visible = cu[i]); mat.forEach(([o, m]) => o.material = m); khac.forEach(o => o.visible = true); renderer.shadowMap.autoUpdate = true; return b < 60 ? -1 : Math.round((1 - a / b) * 100); }, CAY.source));
+  }
+  can(che.length === 6, 'Thiếu cây để thử: ' + che.length); can(che.filter(k => k >= 0).length >= 4, 'Không đo được nhân vật: ' + che); can(Math.max(...che) < 50 && che.reduce((a, b) => a + Math.max(0, b), 0) / che.length < 15, 'Cây che nhân vật: ' + che.join('%, ') + '%'); sach(pg); return `${r.co} cụm cỏ, cây che ${che.join('%, ')}%`;
+});
+
+await muc('Thế giới: cây và đá vẫn chắn tia ngắm, Cổng Gió đủ vòng đá, đỉnh cột đứng được', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const l = [], v = new THREE.Vector3(), D = new THREE.Vector3(), cu = { p: camera.position.clone(), q: camera.quaternion.clone() }; scene.updateMatrixWorld(true); let cay = 0, da = 0;
+    const A = WorldLook.aimTargets, nham = (o, y, xa) => { let tot = 1e9; for (let k = 0; k < 8; k++) { v.setFromMatrixPosition(o.matrixWorld); v.y += y; const a = k * .785; camera.position.set(v.x + Math.cos(a) * xa, v.y + .2, v.z + Math.sin(a) * xa); camera.lookAt(v); camera.updateMatrixWorld(true); tot = Math.min(tot, Math.abs(raycastFromCrosshair().distance - xa)); } return tot; };
+    A.filter(o => /tree/i.test(o.name)).slice(0, 12).forEach(o => { cay++; if (nham(o, 1.3, 5) > .9) l.push('tia ngắm xuyên thân cây'); }); A.filter(o => /rock/.test(o.name)).slice(0, 12).forEach(o => { da++; if (nham(o, .2, 5) > 2.2) l.push('tia ngắm xuyên tảng đá'); });
+    camera.position.copy(cu.p); camera.quaternion.copy(cu.q); camera.updateMatrixWorld(true);
+    // Vòng đá của cổng: quét các điểm nằm giữa bề dày vòng, chỗ nào cũng phải chạm đá.
+    const g = SKY_ISLES_CONFIG.gate, y = getTerrainHeight(g.x, g.z) + 3, rc = new THREE.Raycaster(); rc.camera = camera; let thung = 0; for (let k = 0; k < 24; k++) { const a = .1 + k * Math.PI / 12; if (Math.sin(a) < -.75) continue; rc.set(v.set(g.x + Math.cos(a) * 3.85, y + Math.sin(a) * 3.85, g.z + 3), D.set(0, 0, -1)); rc.far = 6; if (!rc.intersectObjects(scene.children.filter(o => !o.isInstancedMesh && !o.isSprite), true).some(h => !h.object.isSprite)) thung++; } if (thung) l.push('Cổng Gió thủng ' + thung + ' chỗ');
+    const P = SKY_ISLES_CONFIG.posts, i = SKY_ISLES_CONFIG.isles.find(q => q.id === P.isle); P.list.forEach(([deg, h]) => { const a = deg * Math.PI / 180; rc.far = 40; rc.set(v.set(i.x + Math.cos(a) * P.ring, i.top + h + 20, i.z + Math.sin(a) * P.ring), D.set(0, -1, 0)); const k = rc.intersectObjects(scene.children.filter(o => !o.isInstancedMesh && !o.isSprite && o !== player.mesh), true)[0]; if (!k || Math.abs(k.point.y - i.top - h) > .15) l.push(`đỉnh cột lệch ${k ? (k.point.y - i.top - h).toFixed(2) : '?'} m`); });
+    return { l: [...new Set(l)], cay, da }; });
+  can(r.cay === 12 && r.da === 12, 'Thiếu cây hoặc đá để thử: ' + r.cay + '/' + r.da); can(!r.l.length, r.l.join('; ')); sach(pg);
 });
 
 await muc('Độ nặng khi vẽ: không vượt ngưỡng', async () => {
