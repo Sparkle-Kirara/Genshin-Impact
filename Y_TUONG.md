@@ -34,6 +34,8 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | Cầu Nguyện và nuôi nhân vật | chờ | Đưa ra ở vòng 1. Phải đổi cấu trúc save |
 | Nền nút điện thoại trong suốt vì class `bg-stone-850` không tồn tại | chờ | Thấy ở vòng 1. Trên đảo đã có nền tối riêng, khu cũ chưa |
 
+**Hướng đã chốt cho vòng nhân vật (02/01/2027), chủ dự án nói "chưa cần làm ngay":** mọi nhân vật là quả cầu kiểu slime, khác nhau ở màu và vài đặc điểm riêng, thân mềm theo vật lý, mỗi nguyên tố có đặc tính riêng (nước văng, điện giật, lửa cháy). Lời gốc ở `GU.md`. Thay cho dự tính nhân vật dáng người ở bản 1.4.
+
 ## Đã duyệt và đã làm
 Alpha v1.0, xem `CHANGELOG.md`.
 
