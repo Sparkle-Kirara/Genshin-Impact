@@ -510,12 +510,13 @@ await muc('Leo vách: mặt nào cũng trèo lên được đỉnh, ở mọi t�
       for (let t = 0, d; t < 1.6; t += d) { d = 1 / hz * (.85 + ((++c * 104729) % 100) / 100 * .3); const b = P.position.y - hh;
         if (kieu === 'nhảy' && !nhay && b > m.a.maxY - .9) { P.jumpRequested = true; nhay = 1; }
         if (kieu === 'bấm dồn' && !P.isClimbing) { P.jumpRequested = true; activateGlider(); }
+        if (kieu === 'bấm Đánh' && P.ledge) handleAttackInput();
         updatePhysics(d); if (!P.isClimbing && t > .1) { joystickActive = false; joystickDelta.y = 0; } if (P.isGrounded && !P.isClimbing) break; }
       joystickActive = false; joystickDelta.y = 0; if (P.isGliding) deactivateGlider(); 
       for (let i = 0; i < 18; i++) updatePhysics(1 / 60);      // buông tay 0,3 giây: phải đứng yên được
       // Đứng trên đỉnh, và tâm người đã vào trong mép chứ không chênh vênh ở rìa (trừ khi bậc trên đã chặn ngay sau mép, hoặc đã lên luôn bậc trên).
       const vao = m.nx ? (m.nx > 0 ? m.a.maxX - P.position.x : P.position.x - m.a.minX) : (m.nz > 0 ? m.a.maxZ - P.position.z : P.position.z - m.a.minZ), chan = vuong(P.position.x - m.nx * .3, P.position.y + .4, P.position.z - m.nz * .3, null); return P.position.y - hh > m.a.maxY - .1 && (vao > .05 || chan || P.position.y - hh > m.a.maxY + .3); };
-    const hong = {}; let n = 0; for (const hz of [60, 45, 30, 12]) for (const kieu of ['leo', 'nhảy', 'bấm dồn']) mat.forEach((m, k) => { n++; if (!thu(m, hz, kieu, (k % 3) * .11)) { const q = `${kieu} ${hz} fps`; hong[q] = (hong[q] || 0) + 1; } });
+    const hong = {}; let n = 0; for (const hz of [60, 45, 30, 12]) for (const kieu of ['leo', 'nhảy', 'bấm dồn', 'bấm Đánh']) mat.forEach((m, k) => { n++; if (!thu(m, hz, kieu, (k % 3) * .11)) { const q = `${kieu} ${hz} fps`; hong[q] = (hong[q] || 0) + 1; } });
     return { n, mat: mat.length, vat: new Set(mat.map(m => m.i)).size, hong }; });
   can(r.vat >= 30, 'Quá ít vách để thử: ' + r.vat); can(!Object.keys(r.hong).length, `Rớt ${Object.entries(r.hong).map(([k, v]) => `${k}: ${v}/${r.mat}`).join(', ')}`); sach(pg); return `${r.vat} vật, ${r.n} lần leo`;
 });

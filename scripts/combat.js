@@ -1318,7 +1318,7 @@ window.triggerThunderFinisher = triggerThunderFinisher;
             function handleAttackInput() {
                 if (player.isClimbing || player.isSwimming || player.isDrowning || player.isDead) return;
                 if (!player.isGrounded) {
-                    if (!player.isPlunging) {
+                    if (!player.isPlunging && !player.ledge) { // đang trèo qua mép vách thì không đâm xuống (Vòng 5)
                         const heightAboveGround = player.position.y - (player.height / 2) - getGroundYForPosition(player.position);
                         if (heightAboveGround > 2.6) {
                             triggerPlungeAttack();
