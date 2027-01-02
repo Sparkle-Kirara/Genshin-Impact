@@ -14,7 +14,7 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 |---|---|---|
 | **Vùng đất mới: Vọng Phong**, cụm đảo bay sau Tháp Canh | đã duyệt | Vòng 1. Chủ dự án chọn hướng, Claude chốt chi tiết |
 | **Giao diện gọn hơn, nhất là trên điện thoại** | đã duyệt | Vòng 2, chủ dự án yêu cầu 02/01/2027: "bố cục chưa được gọn và vẫn hơi khó trải nghiệm và xem được màn hình đầy đủ" |
-| **Opening mô phỏng hoạt cảnh kiểu Genshin** | chờ duyệt | Vòng 3, chủ dự án yêu cầu 02/01/2027: học cách sắp xếp bố cục, "không cần copy y chang" |
+| **Opening mô phỏng hoạt cảnh kiểu Genshin** | đã duyệt | Vòng 3, chủ dự án yêu cầu 02/01/2027: học cách sắp xếp bố cục, "không cần copy y chang" |
 | Nhân vật gục thì tự đổi sang người còn sống, cả đội gục mới thua | chờ | KI-106. Cần chủ dự án chốt luật trước |
 | Camera không chui vào cây và đá | chờ | PA-8. Ở Rừng Tây tán cây che gần hết màn hình |
 | Cân lại nhịp năng lượng: trận đầu dùng được Burst | chờ | KI-126. Hiện cần 50–70 giây mới đầy, trận Thử Thách chỉ 35–40 giây. Vòng chỉ chỉnh số |
@@ -22,7 +22,7 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | Hiệu ứng khi quái chết | chờ | PA-8 |
 | Chân dung nhân vật vẽ bằng mã, thay chữ trên ô đội hình | đã duyệt | KI-118, làm chung trong Vòng 2 |
 | Điện thoại: bỏ chữ "Nhấn F", thay bằng "Chạm để…" | đã duyệt | KI-341, làm chung trong Vòng 2: thay bằng hình bàn tay |
-| Hết báo lỗi khi xoay máy ở màn tiêu đề | chờ | `07-input-handlers.js`: `camera is not defined`. Không ảnh hưởng khi chơi, ít công |
+| Hết báo lỗi khi xoay máy ở màn tiêu đề | đã duyệt | `07-input-handlers.js`: `camera is not defined`. Làm chung trong Vòng 3 |
 | Vật phẩm đã nhặt được nhớ sau khi tải lại | chờ | KI-201. Đụng tới save, phải hỏi trước |
 | Trận đấu nhiều đợt quái | chờ | TD-14, nhiều công |
 | Phản ứng nguyên tố (Bốc Hơi, Điện Cảm, Quá Tải, Khuếch Tán) | chờ | Đưa ra ở vòng 1, chủ dự án chọn vùng đất trước |

@@ -22,7 +22,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Người đánh giá: SỬA. Lỗi nặng: ai bật "Bỏ qua mở đầu" rồi thoát về màn hình chính thì kẹt cứng trên điện thoại, vì màn chữ giới thiệu không được gỡ. Kèm Enter ở ô tên không tác dụng, chuột bị khóa ở tiêu đề (có từ trước), nhân vật đi được trong lúc màn nạp còn che, một mẹo nói sai luật chơi, chữ chân màn hình khó đọc. Đã sửa các điểm đó và thêm bài kiểm tra. Chưa nhờ đánh giá lại lần hai.
 - Quyết định cần chủ dự án xem: trời đổi theo giờ trên máy; màn chữ đầu tiên ghi rõ đây là game người hâm mộ tự làm; bỏ màn logo "CELESTIAL STUDIOS", nút Đăng xuất, server, ping và thẻ "Entering Game" (đều là đồ giả); không còn phát 5 video mở đầu (kho không có các file này); nhạc nền mới do Claude viết bằng mã.
 - Điểm còn nghi ngờ: chưa nghe nhạc bằng tai thật, chưa thử trên điện thoại thật (độ mượt, bàn phím ảo có che ô tên không). Sau khi thoát về tiêu đề, máy giữ hai ngữ cảnh WebGL cùng lúc cho tới khi chơi tiếp.
-- Chủ dự án:
+- Chủ dự án: gộp PR #4. "Mọi thứ ổn".
 - Bài học: thử bằng đúng thao tác của người chơi (chạm), không thay bằng phím tắt: phím Enter đi vòng qua lớp che nên bài kiểm tra báo đạt trong khi màn hình kẹt.
 
 ## Vòng 2 · 02/01/2027
