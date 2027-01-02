@@ -410,7 +410,9 @@ await muc('Trang Nhân vật: xem đủ 6 người, đóng lại trả đúng c�
 });
 
 await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập không kẹt', async () => {
-  const pg = await mo({ may: DIEN_THOAI }), cham = async id => { const r = await pg.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id); await pg.touchscreen.tap(...r); };
+  const pg = await mo({ may: DIEN_THOAI }), cham = async id => {
+    // Nút còn đang trượt vào thì người chơi cũng chưa bấm trúng: đợi nó đứng yên và không bị che (tối đa 10 s, quá thì cứ chạm để bài báo hỏng).
+    const r = await pg.evaluate(async id => { const e = document.getElementById(id); let cu = '', k = 0, r; for (let i = 0; i < 160 && k < 4; i++) { r = e.getBoundingClientRect(); const m = [r.x, r.y, r.width].map(Math.round).join(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); k = m === cu && r.width && t && e.contains(t) ? k + 1 : 0; cu = m; await new Promise(ok => setTimeout(ok, 60)); } return [r.x + r.width / 2, r.y + r.height / 2]; }, id); await pg.touchscreen.tap(...r); };
   const tt = () => pg.evaluate(() => ({ dung: isGamePaused, trang: activeWindow, bang: document.getElementById('menu-left-panel').getBoundingClientRect().right > 5, menu: +getComputedStyle(document.getElementById('game-menu')).opacity }));
   // Kẹt thật thì đứng yên mãi ở trạng thái sai; chỉ chậm vẽ thì tự tới nơi -> chờ tối đa 5 s.
   const toi = async (dk, loi) => { for (let i = 0; ; i++) { const s = await tt(); if (dk(s)) return; if (i > 20) can(false, loi + ' ' + JSON.stringify(s)); await pg.waitForTimeout(250); } };
