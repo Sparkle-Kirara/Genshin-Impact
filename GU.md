@@ -17,6 +17,7 @@
 - Thiết kế nhân vật (02/01/2027, áp dụng cho toàn bộ nhân vật sau này): "quả cầu giống slime, chỉ thay đổi màu sắc và một vài đặc điểm cho mỗi nhân vật khác nhau và nâng cấp mô phỏng vật lý thật, và làm đẹp", "có các đặc điểm, đặc tính của từng loại nguyên tố khác nhau, ví dụ hiệu ứng nước văng ra, điện giật, lửa thiêu đốt". Không làm nhân vật dáng người.
 - Nguyên tố: chia nhiều đợt thay vì làm hết một lần. "mình sẽ thêm một vài loại nguyên tố mới và phản ứng mới do mình nghĩ ra", nên hệ thống phải là bảng dữ liệu mở rộng được.
 - Một bản cập nhật phải đủ lớn: thấy 1.2 chỉ có 4 phản ứng thì "cảm giác hơi ít".
+- Phản ứng nguyên tố phải "đã" và dễ thấy bằng hình, không chỉ bằng màu số sát thương (03/01/2027): Điện Cảm là "kiểu giật điện liên tục ấy" chứ không giật một lần; Quá Tải "văng quái, theo mức độ cao nhất (lớn hơn cả trọng kiếm hoặc bằng)", hiệu ứng "nổ, nhưng không phải bom, mà là điện và lửa"; Khuếch Tán cần nhiều hiệu ứng hơn.
 
 ## 2. Đã nói rõ là không thích hoặc đã bỏ
 - Vừa cân bằng số liệu vừa sửa kiến trúc trong cùng một vòng.

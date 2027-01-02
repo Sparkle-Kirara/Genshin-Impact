@@ -22,7 +22,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Người đánh giá: SỬA. Điện Cảm nhân theo bình phương số quái khi gom bầy; Thủy khuếch tán ra vẫn gây sát thương (sai KQM); Quá Tải nổ 3,5 m thay vì 5 m; chữ phản ứng, số và HUD che nhau. Đã sửa hết và thêm bài kiểm tra. Chưa nhờ đánh giá lại lần hai.
 - Khác Genshin có chủ ý: sát thương phản ứng nhân 0,5 (`reactionScale`), vì ở cấp 1 một phát Quá Tải đúng luật gần đủ hạ một slime nhỏ. Máu quái giữ nguyên như đã chốt.
 - Điểm còn nghi ngờ: chưa biết trận Thử Thách ngắn đi bao nhiêu khi người thật chơi; chưa đo độ mượt trên điện thoại khi cả bầy dính Điện Cảm. Đèn gió vẫn nhận nguyên tố theo nhân vật, nên chém thường bằng Traveler vẫn thắp được đèn Thủy như trước. Bài Chiến đấu cho kỹ năng ngắm theo máy quay bắn lại một lần khi trượt.
-- Chủ dự án: chờ duyệt.
+- Chủ dự án: duyệt (gộp pull request #7). Góp ý sau khi chơi: quái dễ chết hơn hẳn; Điện Cảm chỉ thấy giật một lần, giống E của nhân vật vũ khí cán dài, chưa "đã"; Khuếch Tán ít hiệu ứng; Quá Tải phải hất văng ở mức cao nhất và nổ bằng điện và lửa; mọi phản ứng cần hình dễ thấy. Hồ nước nên gắn Thủy lên quái đi trong đó, để sau.
 - Bài học: phản ứng lan giữa nhiều quái phải thử với cả bầy, thử một con thì không thấy lỗi nhân chồng. Viết luật theo một nguồn thì đọc lại chính nguồn đó trước khi viết bài kiểm tra, nếu không bài kiểm tra sẽ khẳng định luôn chỗ sai.
 
 ## Vòng 5 · 02/01/2027
