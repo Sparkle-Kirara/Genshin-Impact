@@ -17,8 +17,8 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | **Opening mô phỏng hoạt cảnh kiểu Genshin** | đã duyệt | Vòng 3, chủ dự án yêu cầu 02/01/2027: học cách sắp xếp bố cục, "không cần copy y chang" |
 | **Nâng đồ họa thế giới cho ngang màn mở đầu** | đã duyệt | Vòng 4, chủ dự án yêu cầu 02/01/2027, làm trước bản 1.2 |
 | **Leo gần tới đỉnh vách thì hay bị rớt** | đã duyệt | Vòng 5, chủ dự án báo 02/01/2027: "khi gần đến vách để nhảy lên thì đôi lúc sẽ bị rớt xuống" |
-| **Nâng đồ họa 6 nhân vật, vũ khí, hoạt ảnh** | chờ | Vòng 6, chủ dự án yêu cầu 02/01/2027 |
-| **Nâng đồ họa đòn đánh, kỹ năng, Nộ** | chờ | Vòng 7, chủ dự án yêu cầu 02/01/2027 |
+| **Nâng đồ họa 6 nhân vật, vũ khí, hoạt ảnh** | chờ | Dời tới bản 1.4, chủ dự án yêu cầu 02/01/2027 |
+| **Nâng đồ họa đòn đánh, kỹ năng, Nộ** | chờ | Gộp vào vòng 7 của bản 1.2, chủ dự án yêu cầu 02/01/2027 |
 | Nhân vật gục thì tự đổi sang người còn sống, cả đội gục mới thua | chờ | KI-106. Cần chủ dự án chốt luật trước |
 | Camera không chui vào cây và đá | chờ | PA-8. Ở Rừng Tây tán cây che gần hết màn hình |
 | Cân lại nhịp năng lượng: trận đầu dùng được Burst | chờ | KI-126. Hiện cần 50–70 giây mới đầy, trận Thử Thách chỉ 35–40 giây. Vòng chỉ chỉnh số |
@@ -29,7 +29,11 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | Hết báo lỗi khi xoay máy ở màn tiêu đề | đã duyệt | `07-input-handlers.js`: `camera is not defined`. Làm chung trong Vòng 3 |
 | Vật phẩm đã nhặt được nhớ sau khi tải lại | chờ | KI-201. Đụng tới save, phải hỏi trước |
 | Trận đấu nhiều đợt quái | chờ | TD-14, nhiều công |
-| Phản ứng nguyên tố (Bốc Hơi, Điện Cảm, Quá Tải, Khuếch Tán) | chờ | Đưa ra ở vòng 1, chủ dự án chọn vùng đất trước |
+| **Bản 1.2, vòng 6: luật phản ứng nguyên tố** (Bốc Hơi, Điện Cảm, Quá Tải, Khuếch Tán), biểu tượng trên đầu quái, số sát thương có màu | chờ | Chủ dự án chốt 02/01/2027. Máu quái giữ nguyên, chơi thử rồi mới cân |
+| **Bản 1.2, vòng 7: hiệu ứng nguyên tố**, làm đẹp đòn đánh, kỹ năng, Nộ của 6 nhân vật | chờ | Chủ dự án chốt 02/01/2027 |
+| **Bản 1.2, vòng 8: thế giới phản ứng lại** (ướt ở Hồ Gương, đốt bụi gai, thử thách ở Vọng Phong, nhiệm vụ ngắn) | chờ | Chủ dự án chốt 02/01/2027. Có thể dời sang 1.3 nếu hai vòng trước đã đủ |
+| Nguyên tố đợt 2: Băng, Nham, Thảo | chờ | Khoảng 1.4 đến 1.5, đi cùng nhân vật slime mới và quái có nguyên tố |
+| Nguyên tố và phản ứng do chủ dự án tự nghĩ ra | chờ | 1 hoặc 2 loại trước beta, còn lại thêm dần sau khi phát hành |
 | Boss thế giới nhiều giai đoạn | chờ | Đưa ra ở vòng 1. Đài Vọng Phong là chỗ hợp để đặt |
 | Cầu Nguyện và nuôi nhân vật | chờ | Đưa ra ở vòng 1. Phải đổi cấu trúc save |
 | Nền nút điện thoại trong suốt vì class `bg-stone-850` không tồn tại | chờ | Thấy ở vòng 1. Trên đảo đã có nền tối riêng, khu cũ chưa |

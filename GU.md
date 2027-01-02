@@ -15,6 +15,8 @@
 - Đồ họa: "ở phần opening mình thấy khá ổn về đồ hoạ và hiệu ứng, hoạt ảnh nên mình muốn nâng cấp về đồ hoạ cho phần đã có trước đó, bao gồm cả nhân vật và đòn đánh, skill". Màn mở đầu là chuẩn đồ họa cho cả game.
 - Giai đoạn: "alpha là hoàn thiện hệ thống cốt lõi trước khi đến beta là sửa lỗi". Đánh số 1.1, 1.2... tới 1.9 rồi mới tới Beta 1.0.
 - Thiết kế nhân vật (02/01/2027, áp dụng cho toàn bộ nhân vật sau này): "quả cầu giống slime, chỉ thay đổi màu sắc và một vài đặc điểm cho mỗi nhân vật khác nhau và nâng cấp mô phỏng vật lý thật, và làm đẹp", "có các đặc điểm, đặc tính của từng loại nguyên tố khác nhau, ví dụ hiệu ứng nước văng ra, điện giật, lửa thiêu đốt". Không làm nhân vật dáng người.
+- Nguyên tố: chia nhiều đợt thay vì làm hết một lần. "mình sẽ thêm một vài loại nguyên tố mới và phản ứng mới do mình nghĩ ra", nên hệ thống phải là bảng dữ liệu mở rộng được.
+- Một bản cập nhật phải đủ lớn: thấy 1.2 chỉ có 4 phản ứng thì "cảm giác hơi ít".
 
 ## 2. Đã nói rõ là không thích hoặc đã bỏ
 - Vừa cân bằng số liệu vừa sửa kiến trúc trong cùng một vòng.
