@@ -20,10 +20,11 @@
 (function () {
     'use strict';
 
+    // ambient: quái đang dính nguyên tố trông thế nào; fx (ở REACTIONS): phản ứng nổ ra trông thế nào. Cả hai vẽ ở 22-element-vfx.js.
     const ELEMENTS = window.ELEMENTS = {
-        Hydro:   { name: 'Thủy', vfx: 'hydro',   sticks: true,  fill: '#a5f3fc', stroke: '#155e75', glow: '#38d5f5', icon: 'drop' },
-        Pyro:    { name: 'Hỏa',  vfx: 'pyro',    sticks: true,  fill: '#fdba74', stroke: '#7c2d12', glow: '#ff8a3c', icon: 'flame' },
-        Electro: { name: 'Lôi',  vfx: 'electro', sticks: true,  fill: '#e0c3ff', stroke: '#4c1d95', glow: '#b47bff', icon: 'bolt' },
+        Hydro:   { name: 'Thủy', vfx: 'hydro',   sticks: true,  fill: '#a5f3fc', stroke: '#155e75', glow: '#38d5f5', icon: 'drop', ambient: 'drip' },
+        Pyro:    { name: 'Hỏa',  vfx: 'pyro',    sticks: true,  fill: '#fdba74', stroke: '#7c2d12', glow: '#ff8a3c', icon: 'flame', ambient: 'burn' },
+        Electro: { name: 'Lôi',  vfx: 'electro', sticks: true,  fill: '#e0c3ff', stroke: '#4c1d95', glow: '#b47bff', icon: 'bolt', ambient: 'spark' },
         Anemo:   { name: 'Phong', vfx: 'anemo',  sticks: false, fill: '#99f6e4', stroke: '#115e59', glow: '#3fe0c5', icon: 'swirl' }
     };
 
@@ -32,21 +33,25 @@
     // (Điện Cảm không có giới hạn này thì gom quái ướt lại là sát thương tăng theo bình phương).
     const REACTIONS = window.REACTIONS = {
         vaporize: {
-            name: 'Bốc Hơi', kind: 'amplify', fill: '#fde1b0', stroke: '#9a3412',
+            name: 'Bốc Hơi', kind: 'amplify', fx: 'steam', fill: '#fde1b0', stroke: '#9a3412',
             pairs: [{ trigger: 'Hydro', aura: 'Pyro', consume: 2, mult: 2 }, { trigger: 'Pyro', aura: 'Hydro', consume: 0.5, mult: 1.5 }]
         },
         overloaded: {
-            name: 'Quá Tải', kind: 'blast', fill: '#ffb3c1', stroke: '#9f1239', mult: 2.75, damageAs: 'Pyro',
-            radius: 5, impact: 'launch', limit: { hits: 1, window: 0.5 },
+            name: 'Quá Tải', kind: 'blast', fx: 'plasma', fill: '#ffb3c1', stroke: '#9f1239', mult: 2.75, damageAs: 'Pyro',
+            radius: 5, impact: 'launch',
+            limit: { hits: 1, window: 0.5 },
+            // Luôn hất văng ở mức cao nhất, mạnh hơn mọi đòn vũ khí; quái nặng vẫn văng ít nhất 65%.
+            force: { level: 'launch', knockback: 1.25, minWeight: 0.65 },
             pairs: [{ trigger: 'Pyro', aura: 'Electro', consume: 1 }, { trigger: 'Electro', aura: 'Pyro', consume: 1 }]
         },
         electroCharged: {
-            name: 'Điện Cảm', kind: 'shock', fill: '#d6bcff', stroke: '#4338ca', mult: 2, damageAs: 'Electro',
-            interval: 1, minGap: 0.5, drain: 0.4, chainAura: 'Hydro', chainRadius: 4.5, limit: { hits: 1, window: 0.5 },
+            name: 'Điện Cảm', kind: 'shock', fx: 'pulse', flash: 0.04, fill: '#d6bcff', stroke: '#4338ca', mult: 0.65, damageAs: 'Electro',
+            // Genshin: mỗi giây một nhịp hệ số 2, thường được 2 nhịp. Ở đây chia thành khoảng 6 nhịp nhỏ, tổng tương đương, để thành giật liên tục.
+            interval: 0.4, minGap: 0.3, drain: 0.1, chainAura: 'Hydro', chainRadius: 4.5, limit: { hits: 1, window: 0.3 },
             pairs: [{ trigger: 'Electro', aura: 'Hydro', coexist: true }, { trigger: 'Hydro', aura: 'Electro', coexist: true }]
         },
         swirl: {
-            name: 'Khuếch Tán', kind: 'spread', fill: '#a7f3d0', stroke: '#065f46', mult: 0.6, radius: 5, gauge: 1,
+            name: 'Khuếch Tán', kind: 'spread', fx: 'vortex', fill: '#a7f3d0', stroke: '#065f46', mult: 0.6, radius: 5, gauge: 1,
             limitPerAura: true, dryAuras: ['Hydro'],        // giới hạn tính riêng từng nguyên tố; Thủy lan ra chỉ làm ướt, không gây sát thương
             limit: { hits: 2, window: 0.5 },
             pairs: [{ trigger: 'Anemo', aura: 'Pyro', consume: 0.5, shared: true }, { trigger: 'Anemo', aura: 'Hydro', consume: 0.5, shared: true }, { trigger: 'Anemo', aura: 'Electro', consume: 0.5, shared: true }]
@@ -131,10 +136,12 @@
             type: opts.impact || 'light', reaction: id, tint: opts.tint || R.damageAs,
             source: { sourceType: 'reaction', sourceCharacterId: owner, canTriggerReactiveEffects: false }
         };
+        if (R.force) { impact.forceLevel = R.force.level; impact.knockback = R.force.knockback; impact.minWeight = R.force.minWeight; }
         if (opts.element) impact.element = { id: opts.element, gauge: R.gauge || 1, tag: null };
         // Coordinated Attack và hạt năng lượng đọc hai trường này ở khung sau: giữ nguyên như chưa có gì.
         const src = target.lastDamageSource, seq = target.damageEventSeq;
         target.takeDamage(reactionDamage(id, owner), dir, false, impact);
+        if (R.flash !== undefined && target.flashTimer > R.flash) target.flashTimer = R.flash;     // giật liên tục mà nháy trắng cả người thì che mất tia điện
         target.lastDamageSource = src; target.damageEventSeq = seq;
         if (!target.alive && target !== inside && window.spawnDeathParticles) window.spawnDeathParticles(target.position);
         return true;
@@ -148,22 +155,24 @@
         return (window.enemies || []).filter(e => e !== skip && e.alive && takesElements(e) && Math.hypot(e.position.x - center.x, e.position.z - center.z) <= radius + (e.width || 1) / 2 && Math.abs(e.position.y - center.y) < 4);
     }
     const away = (from, to, alt) => { const d = new THREE.Vector3(to.x - from.x, 0, to.z - from.z); return d.lengthSq() > 1e-4 ? d.normalize() : (alt ? alt.clone().setY(0).normalize() : new THREE.Vector3(0, 0, 1)); };
-    const ground = p => window.groundPointUnder ? window.groundPointUnder(p) : p;
-    const fx = id => window.getElementVfx ? window.getElementVfx(ELEMENTS[id] ? ELEMENTS[id].vfx : null) : { main: 0xffffff, light: 0xffffff };
+    const draw = (R, o) => { if (window.ElementFx) window.ElementFx.play(R.fx, Object.assign({ radius: R.radius, damageAs: R.damageAs }, o)); };
 
     // Mỗi kiểu phản ứng một hàm. before(c): trước khi trừ máu, sửa c.amount. after(c): sau khi trừ máu.
     // c = { enemy, id, R, pair, owner, dir, amount, trigger, aura }
     const REACTION_KINDS = window.REACTION_KINDS = {
         // Khuếch đại chính đòn đánh.
-        amplify: { before(c) { c.amount *= c.pair.mult; c.amplified = true; } },
+        amplify: {
+            before(c) { c.amount *= c.pair.mult; c.amplified = true; },
+            after(c) { draw(c.R, { pos: c.enemy.position, enemy: c.enemy, trigger: c.trigger, aura: c.aura, strong: c.pair.mult >= 2 }); }
+        },
         // Nổ một vùng quanh quái, hất văng.
         blast: {
             after(c) {
                 const p = c.enemy.position.clone();
-                if (window.spawnGroundRing) window.spawnGroundRing(ground(p), c.R.radius, fx(c.R.damageAs).main, { life: 0.35, startRatio: 0.15, thickness: 0.2 });
+                draw(c.R, { pos: p, enemy: c.enemy, trigger: c.trigger, aura: c.aura });
                 [c.enemy].concat(around(p, c.R.radius, c.enemy)).forEach(e => {
                     const d = e === c.enemy ? away(window.player.position, p, c.dir) : away(p, e.position, c.dir);
-                    if (dealReaction(e, c.id, c.owner, d, { impact: c.R.impact }) && window.spawnHitImpact) window.spawnHitImpact(e.position, d, { element: ELEMENTS[c.R.damageAs].vfx, weight: 'heavy' });
+                    dealReaction(e, c.id, c.owner, d, { impact: c.R.impact });
                 });
             }
         },
@@ -177,14 +186,13 @@
         // Gây sát thương theo nguyên tố đang bám và lan nguyên tố đó sang quái xung quanh.
         spread: {
             after(c) {
-                const p = c.enemy.position.clone(), v = fx(c.trigger);
-                if (window.spawnGroundRing) window.spawnGroundRing(ground(p), c.R.radius, v.main, { life: 0.45, startRatio: 0.2, thickness: 0.1 });
+                const p = c.enemy.position.clone(), gan = around(p, c.R.radius, c.enemy); draw(c.R, { pos: p, enemy: c.enemy, trigger: c.trigger, aura: c.aura, targets: gan });
                 const limitKey = c.R.limitPerAura ? c.id + ':' + c.aura : null, dry = (c.R.dryAuras || []).includes(c.aura);
                 dealReaction(c.enemy, c.id, c.owner, c.dir, { tint: c.aura, limitKey });
-                around(p, c.R.radius, c.enemy).forEach(e => {
+                gan.forEach(e => {
                     const d = away(p, e.position, c.dir);
                     if (dry) { touch(e, c.aura, c.R.gauge || 1, c.owner, d); return; }
-                    if (dealReaction(e, c.id, c.owner, d, { tint: c.aura, element: c.aura, limitKey }) && window.spawnHitImpact) window.spawnHitImpact(e.position, d, { element: ELEMENTS[c.aura].vfx, weight: 'light' });
+                    dealReaction(e, c.id, c.owner, d, { tint: c.aura, element: c.aura, limitKey });
                 });
             }
         }
@@ -198,10 +206,8 @@
             s.next = clock + R.interval; s.last = clock;
             drainAura(enemy, x, R.drain); drainAura(enemy, y, R.drain);
             const d = away(window.player.position, enemy.position), lan = around(enemy.position, R.chainRadius, enemy).filter(e => e.elementState && e.elementState.auras[R.chainAura]);
-            [enemy].concat(lan).forEach(e => {
-                const at = e.position.clone(); if (!dealReaction(e, id, s.owner, d)) return;
-                if (window.spawnElectroStrike) window.spawnElectroStrike(at, { color: fx(R.damageAs).main });
-            });
+            s.links = lan; draw(R, { pos: enemy.position, enemy, targets: lan });
+            [enemy].concat(lan).forEach(e => dealReaction(e, id, s.owner, d));
         });
     }
 

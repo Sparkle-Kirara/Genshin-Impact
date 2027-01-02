@@ -49,6 +49,7 @@ scripts/
   game/19-sky-isles.js          Vòng 1 — vùng Vọng Phong: đảo bay, cột gió, đèn gió, vụn gió (SKY_ISLES_CONFIG, SkyIsles)
   game/20-world-look.js         Vòng 4 — hình thức thế giới: trời, mây, bóng nắng, cỏ, cây, đá, nước (LOOK, window.WorldLook); không va chạm, không luật chơi
   game/21-elements.js           Bản 1.2 — ELEMENTS, REACTIONS, REACTION_KINDS, biểu tượng trên đầu quái (window.Elements)
+  game/22-element-vfx.js        Bản 1.2 — hạt, tia điện, vòng, phễu cho nguyên tố và phản ứng (window.ElementFx); chỉ vẽ
   combat.js                     damage formula, hit reaction, NA/CA/plunge, bow, cooldown, Thunder State
   ui.js                         HUD, touch controls, menu, inventory/quest UI, #thunder-hud
   giao-dien.js                  Vòng 2 — ẩn/mờ HUD theo ngữ cảnh, chân dung, trang Nhân vật (đi kèm style/giao-dien.css)
@@ -64,7 +65,7 @@ Three.js r128 từ CDN. Bộ test (test-only, game không nạp) nằm ở `tool
 ```
 comic → vfx → enemies → 10-roster → 11-skills → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08
       → 09-character-system → 12-energy → 13-enemy-definitions → 14-enemy-framework → 15-encounter-system
-      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → 20-world-look → 21-elements → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
+      → 16-world-state → 17-world-poi → 18-story-quest → 19-sky-isles → 20-world-look → 21-elements → 22-element-vfx → combat → ui → giao-dien → inline <script> (index.html) → opening-scene → opening
 ```
 13–18 (M2–M6) bọc trong IIFE (không thêm tên global nào ngoài các `window.*` export có chủ đích). 15 cần
 `Interactable` (01) và được `initThree()` (04) gọi qua `window.initEncounters()` sau `createInteractables()`;

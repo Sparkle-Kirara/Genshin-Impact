@@ -54,7 +54,7 @@
         approach: ['idle', 'reposition', 'telegraph', 'stagger', 'return'],
         reposition: ['idle', 'approach', 'telegraph', 'stagger', 'return'],
         telegraph: ['attack', 'idle', 'stagger'],       // idle = huỷ vì mất mục tiêu
-        attack: ['recover'],                            // khung ra đòn ngắn — không bị ngắt, luôn sang recover
+        attack: ['recover', 'stagger'],                 // khung ra đòn ngắn — chỉ đòn ép mức (Quá Tải, reaction.forced) mới ngắt được
         recover: ['idle', 'approach', 'reposition', 'stagger', 'return'],
         stagger: ['idle', 'approach', 'reposition', 'return', 'stagger'],
         return: ['idle', 'approach', 'reposition', 'stagger']
@@ -458,8 +458,9 @@
             if (impact && window.resolveHitReaction) {
                 const reaction = window.resolveHitReaction(impact, this.poise);
                 this.knockback.copy(dir).multiplyScalar(reaction.knockbackForce);
+                this.knockbackDecay = reaction.forced ? 3 : 10;      // bị hất văng thì trôi theo đường bay, không khựng lại giữa chừng
                 const canInterrupt = this.lifecycle === 'active' &&
-                    (INTERRUPTIBLE[this.combatState] || (this.combatState === 'stagger' && reaction.level === 'launch'));
+                    (reaction.forced || INTERRUPTIBLE[this.combatState] || (this.combatState === 'stagger' && reaction.level === 'launch'));
                 if (reaction.interrupt && canInterrupt) {
                     this.staggerDuration = reaction.staggerDuration;
                     if (reaction.level === 'launch' && reaction.verticalForce > 0) { this.vy = reaction.verticalForce; this.isGrounded = false; }
@@ -727,7 +728,7 @@
 
             this.position.x += (this.velocity.x + this.knockback.x) * dt;
             this.position.z += (this.velocity.z + this.knockback.z) * dt;
-            if (this.knockback.lengthSq() > 0.0001) this.knockback.multiplyScalar(Math.exp(-10 * dt)); else this.knockback.set(0, 0, 0);
+            if (this.knockback.lengthSq() > 0.0001) this.knockback.multiplyScalar(Math.exp(-(this.knockbackDecay || 10) * dt)); else this.knockback.set(0, 0, 0);
 
             const restY = groundHeightAt(this.position.x, this.position.z, this.width / 2, this.depth / 2, this.position.y - this.getRestOffset()) + this.getRestOffset();
             if (!this.isGrounded || this.vy !== 0 || this.position.y > restY + 0.05) {
