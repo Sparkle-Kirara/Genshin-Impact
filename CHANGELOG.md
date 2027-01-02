@@ -19,6 +19,8 @@ Test: `CHI="Thế giới|Độ nặng" npm test`. Chỉ đổi hình: vị trí 
 - Bóng nắng đi theo người chơi nên nét hơn, và Vọng Phong lần đầu có bóng.
 - Tháp Canh Cổ, bia đá, đèn lồng, bảng nhiệm vụ, hàng rào, biển chỉ đường, rương, vật nhặt được và năm đảo Vọng Phong dựng lại.
 - Mây ở màn mở đầu và trong game dùng chung một cách vẽ.
+- HUD: nền joystick, ô nhiệm vụ và tên vùng đậm hơn để đọc được trên nền trời và cát sáng.
+- Vật nhặt được có hình đúng tên (nấm, quả mọng, táo, hoa) và đốm sáng bốn cánh thay cho viên ngọc xanh.
 - Lệnh vẽ ở trại 1103 còn khoảng 390, ở Hồ Gương 2591 còn khoảng 570. Số tam giác ở các khu không vượt 150 nghìn (bản cũ có chỗ 202 nghìn).
 
 ## Chưa phát hành — Vòng 3: màn mở đầu Cổng Gió
