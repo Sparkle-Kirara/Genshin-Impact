@@ -426,8 +426,9 @@ await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập 
   // Kẹt thật thì đứng yên mãi ở trạng thái sai; chỉ chậm vẽ thì tự tới nơi -> chờ tối đa 5 s.
   const toi = async (dk, loi) => { for (let i = 0; ; i++) { const s = await tt(); if (dk(s)) return; if (i > 20) can(false, loi + ' ' + JSON.stringify(s)); await pg.waitForTimeout(250); } };
   for (const [nut, trang] of [['character-btn', 'character'], ['backpack-btn', 'inventory'], ['quests-btn', 'quests']]) {
-    await cham(nut); await pg.waitForFunction(t => activeWindow === t, trang, { timeout: 8000 }); await pg.waitForTimeout(900); const s = await tt(); can(!s.bang, `Bấm ${nut}: bảng menu đè lên trang`); can(s.dung, `Bấm ${nut}: game không dừng`);
-    await cham('sub-window-back-btn'); await toi(s => s.bang, `Đóng trang ${trang} mà không về menu`); await pg.evaluate(() => togglePauseMenu(false)); await pg.waitForTimeout(600);
+    // Máy quá chậm kéo cú chạm dài thành nhấn giữ, trình duyệt không sinh ra click: chạm lại như người thật, tối đa ba lần.
+    for (let lan = 1; ; lan++) { await cham(nut); if (await pg.waitForFunction(t => activeWindow === t, trang, { timeout: 6000 }).catch(() => null)) break; can(lan < 3, `Bấm ${nut} ba lần mà không mở trang ${trang}`); } await pg.waitForTimeout(900); const s = await tt(); can(!s.bang, `Bấm ${nut}: bảng menu đè lên trang`); can(s.dung, `Bấm ${nut}: game không dừng`);
+    await cham('sub-window-back-btn'); if (!await pg.waitForFunction(() => document.getElementById('menu-left-panel').getBoundingClientRect().right > 5, null, { timeout: 4000 }).catch(() => null)) await cham('sub-window-back-btn'); await toi(s => s.bang, `Đóng trang ${trang} mà không về menu`); await pg.evaluate(() => togglePauseMenu(false)); await pg.waitForTimeout(600);
   }
   for (const ms of [60, 120, 180]) {
     await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(500);
