@@ -14,6 +14,18 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Bài học cho vòng sau:
 ```
 
+## Vòng 7 · 03/01/2027 (bản 1.2, phần 2)
+- Ý tưởng: hiệu ứng riêng cho từng phản ứng và cho quái đang dính nguyên tố; Điện Cảm giật liên tục; Quá Tải nổ bằng điện và lửa, hất văng ở mức cao nhất. Không tham khảo trang web nào.
+- Vì sao chọn: góp ý của chủ dự án sau khi chơi vòng 6 (xem mục vòng 6 và `GU.md`). Vòng hiệu ứng tách làm hai: vòng này là phản ứng, đòn đánh, kỹ năng và Nộ của 6 nhân vật là vòng 8.
+- Nhánh: `vong-7-hieu-ung-phan-ung`
+- Kiểm tra máy: 40/40 đạt (thêm 2 bài, bài luật phản ứng thêm phần cả bầy cùng nổ Quá Tải). Cài thử 16 lỗi, bắt được cả 16.
+- Người đánh giá: SỬA. Lỗi nặng: một đòn vùng trúng cả bầy thì Quá Tải chỉ hất văng con đầu, các con khác bị chính đòn đó ghi đè lực đẩy; E của Veyla gây dừng hình nên hạt lửa không lên màn hình. Lỗi vừa: bài kiểm tra hiệu ứng không biết hạt có được vẽ hay không và có lúc báo hỏng oan, Điện Cảm cả bầy thành một búi tia, tia vẽ đè lên nhân vật, hiệu ứng viết cứng nguyên tố. Đã sửa hết, thêm bài kiểm tra cho hai lỗi nặng. Cũng đã sửa: Bốc Hơi còn nhạt, giọt nước trên slime lớn quá thưa, quái bị ngắt đòn đánh lại được ngay, hình nộm trôi theo nhịp Điện Cảm. Chưa nhờ đánh giá lại lần hai.
+- Khác Genshin có chủ ý: Điện Cảm chia 2 nhịp hệ số 2 thành khoảng 6 nhịp hệ số 0,65 trong 2,4 giây, tổng gần bằng; Quá Tải hất được cả quái đang ra đòn và quái nặng.
+- Số đo: hất xa 4,2 tới 6,6 m, đòn nặng nhất của trọng kiếm là 0,1 tới 1,5 m. Tám quái cùng Khuếch Tán: 506 lệnh vẽ, bản cũ 1509.
+- Điểm còn nghi ngờ: ở Vọng Phong, Quá Tải đẩy quái đứng gần mép đảo rơi xuống vực là chết (một lần thử: 2/4 quái), nên trận ở đó dễ hơn. Giữ Thủy và Lôi liên tục 10 giây thì Điện Cảm gây nhiều hơn bản cũ khoảng 26%. Vòng loang dưới đất là tấm phẳng nên bị dốc che một phần. Slime đứng sát mép bản đồ có thể bị hất ra ngoài. Chưa đo độ mượt trên điện thoại thật; mới xem hiệu ứng bằng ảnh tĩnh.
+- Chủ dự án: chờ duyệt.
+- Bài học: một dòng ghi chú `//` viết chen giữa dòng dữ liệu đã nuốt mất giới hạn sát thương của Quá Tải, và bộ kiểm tra lúc đó không biết. Ghi chú luôn để dòng riêng; mỗi giới hạn trong bảng dữ liệu phải có một phép thử.
+
 ## Vòng 6 · 02/01/2027 (bản 1.2, phần 1)
 - Ý tưởng: luật phản ứng nguyên tố: nguyên tố bám trên quái, Bốc Hơi, Quá Tải, Điện Cảm, Khuếch Tán, biểu tượng trên đầu quái, số sát thương có màu. Nguồn luật: thư viện KQM TCL, mục Elemental Gauge Theory và Transformative Reactions.
 - Vì sao chọn: chủ dự án chốt bản 1.2 gồm ba vòng (luật, hiệu ứng, thế giới phản ứng lại). Dựng bằng bảng dữ liệu vì chủ dự án sẽ thêm nguyên tố và phản ứng tự nghĩ ra; có một bài kiểm tra thêm thử nguyên tố lạ chỉ bằng dữ liệu.

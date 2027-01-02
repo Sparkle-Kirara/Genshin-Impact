@@ -297,10 +297,13 @@ function resolveHitReaction(impact, defenderPoise) {
     if (order.indexOf(level) > order.indexOf(maxLevel)) {
         level = maxLevel;
     }
+    // Vòng 7: đòn có `forceLevel` (Quá Tải) luôn đạt mức đó, không xét cân nặng; `minWeight` là mức tối thiểu của hệ số cân nặng khi văng.
+    const forced = !!(impact && impact.forceLevel && REACTION_LEVEL_CONFIG[impact.forceLevel]), floor = forced ? (impact.minWeight || 0) : 0;
+    if (forced) level = impact.forceLevel;
 
     const levelCfg = REACTION_LEVEL_CONFIG[level];
     const impactKnockback = (impact && typeof impact.knockback === 'number') ? impact.knockback : 1.0;
-    const knockbackForce = impactKnockback * weightCfg.knockbackMult * levelCfg.knockbackScale;
+    const knockbackForce = impactKnockback * Math.max(floor, weightCfg.knockbackMult) * levelCfg.knockbackScale;
 
     // verticalForce: Phase Launch weightClass — CHỈ level 'launch' có giá trị khác 0, mọi level
     // khác luôn = 0 (không đổi so với trước). Từ bản này, verticalForce ĐÃ nhân theo weightClass
@@ -312,7 +315,7 @@ function resolveHitReaction(impact, defenderPoise) {
     // knockbackMult (xem giải thích đầy đủ tại WEIGHT_CLASS_CONFIG, file 02) — vì độ khó bị đẩy
     // ngang và độ khó bị hất dọc không nhất thiết cùng tỉ lệ.
     const verticalForce = (level === 'launch' && typeof levelCfg.launchVertical === 'number')
-        ? levelCfg.launchVertical * weightCfg.launchMult
+        ? levelCfg.launchVertical * Math.max(floor, weightCfg.launchMult)
         : 0;
 
     return {
@@ -320,7 +323,8 @@ function resolveHitReaction(impact, defenderPoise) {
         staggerDuration: levelCfg.staggerDuration,
         interrupt: levelCfg.interrupt,
         knockbackForce: knockbackForce,
-        verticalForce: verticalForce
+        verticalForce: verticalForce,
+        forced: forced      // true: ngắt được mọi trạng thái của quái, kể cả đang ra đòn
     };
 }
 window.resolveHitReaction = resolveHitReaction;

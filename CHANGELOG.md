@@ -3,6 +3,24 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
+## Chưa phát hành — Vòng 7: hiệu ứng phản ứng (bản 1.2, phần 2)
+
+Test: `CHI="Hiệu ứng nguyên tố|Nguyên tố" npm test`.
+
+### Added
+
+- `scripts/game/22-element-vfx.js`: hệ hạt, tia điện, vòng loang và phễu lốc cho nguyên tố. Cả nghìn hạt chỉ tốn một lệnh vẽ.
+- Quái đang dính nguyên tố nhìn là biết: ướt thì nhỏ giọt, cháy thì bốc lửa, nhiễm Lôi thì nháy điện.
+- Mỗi phản ứng một hình riêng: Bốc Hơi bung hơi nước, Quá Tải nổ bằng sét và lửa, Khuếch Tán dựng lốc cuốn nguyên tố bay sang quái bên cạnh.
+
+### Changed
+
+- **Điện Cảm giật liên tục** khoảng 2,5 giây: 6 nhịp nhỏ cách nhau 0,4 giây thay cho 2 nhịp lớn, tổng sát thương tương đương; tia điện chạy quanh người,
+  quái co giật, dây điện nối sang quái ướt. Giữ Thủy và Lôi liên tục thì tổng cao hơn bản cũ khoảng 26%.
+- **Quá Tải luôn hất văng ở mức cao nhất**, mạnh hơn mọi đòn trọng kiếm, kể cả quái nặng và quái đang ra đòn. Quái đang bay thì đòn yếu hơn không làm khựng lại
+  (`force` trong `REACTIONS`, `throwTime` trong `ELEMENT_CONFIG`, `forceLevel` trong
+  `resolveHitReaction`).
+
 ## Chưa phát hành — Vòng 6: luật phản ứng nguyên tố (bản 1.2, phần 1)
 
 Test: `CHI="Nguyên tố|Chiến đấu" npm test`. Máu quái, sát thương gốc của nhân vật và save giữ nguyên.

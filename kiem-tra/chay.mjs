@@ -524,12 +524,16 @@ await muc('Nguyên tố: bốn phản ứng đúng luật (hệ số, tiêu hao,
       const qt = Elements.reactionDamage('overloaded', 'x'), dc = Elements.reactionDamage('electroCharged', 'x'), kt = Elements.reactionDamage('swirl', 'x'); gan(qt, Math.round(17.17 * 2.75 * ELEMENT_CONFIG.reactionScale), 0, 'Quá Tải cấp 1');
       [q, r] = ra([[0, 6], [2, 6]]); const xa = T.ra.length && new Enemy(0, 20); enemies.push(xa); T.danh(q, 'Pyro'); h = r.hp; const sq = q.damageEventSeq; gan(T.danh(q, 'Electro'), 100 + qt, 0, loai + ' Quá Tải con chính'); gan(h - r.hp, qt, 0, loai + ' Quá Tải con bên cạnh'); het(q, 'Quá Tải'); if (xa.lastDamageAmount) L.push('Quá Tải trúng con cách 14 m');
       if (r.damageEventSeq) L.push('sát thương phản ứng bị tính là damage event'); if (q.damageEventSeq !== sq + 1 || q.lastDamageSource.sourceType !== 'character') L.push('phản ứng ghi đè nguồn đòn đánh');
-      [q, r] = ra([[0, 6], [2, 6]]); T.danh(q, 'Hydro'); T.danh(r, 'Hydro'); T.danh(q, 'Electro'); if (!A(q).Hydro || !A(q).Electro) L.push('Điện Cảm không để hai nguyên tố cùng bám'); h = [q.hp, r.hp]; T.buoc(.1); gan(h[0] - q.hp, dc, 0, loai + ' Điện Cảm nhịp đầu'); gan(h[1] - r.hp, dc, 0, loai + ' Điện Cảm lan sang quái ướt'); T.buoc(.8); gan(h[0] - q.hp, dc, 0, 'Điện Cảm giật sớm hơn 1 giây'); T.buoc(4); gan(h[0] - q.hp, dc * 2, 0, 'Điện Cảm tổng'); het(q, 'Điện Cảm');
+      [q, r] = ra([[0, 6], [2, 6]]); T.danh(q, 'Hydro'); T.danh(r, 'Hydro'); T.danh(q, 'Electro'); if (!A(q).Hydro || !A(q).Electro) L.push('Điện Cảm không để hai nguyên tố cùng bám'); h = [q.hp, r.hp]; T.buoc(.1); gan(h[0] - q.hp, dc, 0, loai + ' Điện Cảm nhịp đầu'); gan(h[1] - r.hp, dc, 0, loai + ' Điện Cảm lan sang quái ướt'); T.buoc(.2); gan(h[0] - q.hp, dc, 0, 'Điện Cảm giật dồn hơn 0,4 giây');
+      // Giật liên tục: đủ nhịp, không có khoảng lặng dài, tổng vẫn cỡ hai nhịp hệ số 2 của Genshin.
+      let nhip = 1, lang = .3, dai = 0, truoc = q.hp; for (let i = 0; i < 300; i++) { T.buoc(1 / 60); lang += 1 / 60; if (q.hp !== truoc) { dai = Math.max(dai, lang); lang = 0; nhip++; truoc = q.hp; } } if (nhip < 5 || nhip > 7 || dai > .45) L.push(`Điện Cảm ${nhip} nhịp, lặng dài nhất ${dai.toFixed(2)} giây`); const tong = h[0] - q.hp, gs = 17.17 * 4 * ELEMENT_CONFIG.reactionScale; if (Math.abs(tong - gs) > gs * .25) L.push(`Điện Cảm tổng ${tong} lệch xa ${gs.toFixed(0)}`); het(q, 'Điện Cảm');
       [q, r] = ra([[0, 6], [2, 6]]); T.danh(q, 'Hydro'); T.danh(q, 'Electro'); h = r.hp; T.buoc(3); if (r.hp !== h) L.push('Điện Cảm lan sang quái khô');
       for (const el of ['Hydro', 'Pyro', 'Electro']) { [q, r] = ra([[0, 6], [3, 6]]); T.danh(q, el); h = r.hp; gan(T.danh(q, 'Anemo'), 100 + kt, 0, 'Khuếch Tán ' + el); gan(h - r.hp, el === 'Hydro' ? 0 : kt, 0, 'Khuếch Tán lan ' + el); gan(A(r)[el] || 0, .8, 1e-6, el + ' lan sang'); gan(A(q)[el] || 0, .3, 1e-6, 'Phong ăn ' + el); if (A(q).Anemo || A(r).Anemo) L.push('Phong bám lên quái'); }
       [q, r] = ra([[0, 6], [3, 6]]); T.danh(q, 'Pyro'); T.danh(r, 'Hydro'); h = r.hp; T.danh(q, 'Anemo'); gan(h - r.hp, Math.round(kt * 1.5), 0, 'Hỏa lan vào quái ướt phải Bốc Hơi');
-      // Cả bầy cùng ướt rồi cùng dính Lôi: mỗi con vẫn chỉ chịu đúng hai nhịp, không nhân theo số quái.
-      const bay = ra([[0, 6], [1.5, 6], [0, 7.5], [1.5, 7.5], [3, 6], [3, 7.5]]); bay.forEach(e => T.danh(e, 'Hydro')); bay.forEach(e => T.danh(e, 'Electro')); const m0 = bay.map(e => e.hp); T.buoc(5); bay.forEach((e, i) => gan(m0[i] - e.hp, dc * 2, 0, `${loai} Điện Cảm cả bầy, con ${i + 1}`));
+      // Cả bầy cùng ướt rồi cùng dính Lôi: mỗi con vẫn chịu như khi đứng một mình, không nhân theo số quái.
+      const bay = ra([[0, 6], [1.5, 6], [0, 7.5], [1.5, 7.5], [3, 6], [3, 7.5]]); bay.forEach(e => T.danh(e, 'Hydro')); bay.forEach(e => T.danh(e, 'Electro')); const m0 = bay.map(e => e.hp); T.buoc(5); bay.forEach((e, i) => { if (Math.abs(m0[i] - e.hp - tong) > dc * 2) L.push(`${loai} Điện Cảm cả bầy, con ${i + 1}: ${m0[i] - e.hp}, đứng một mình chỉ ${tong}`); });
+      // Cả bầy cùng cháy rồi cùng dính Lôi: sáu vụ nổ chồng nhau, mỗi con chỉ ăn sát thương một lần.
+      const no = ra([[0, 6], [1.5, 6], [0, 7.5], [1.5, 7.5], [3, 6], [3, 7.5]]); no.forEach(e => T.danh(e, 'Pyro')); const m1 = no.map(e => e.hp); no.forEach(e => T.danh(e, 'Electro')); no.forEach((e, i) => gan(m1[i] - e.hp, 100 + qt, 0, `${loai} Quá Tải cả bầy, con ${i + 1}`));
       // Lan ba nguyên tố trong cùng một nhịp: giới hạn tính riêng từng loại. Thủy lan vào quái dính Lôi thì ra Điện Cảm.
       [q, r] = ra([[0, 6], [3, 6]]); T.danh(q, 'Hydro'); T.danh(r, 'Electro'); h = r.hp; T.danh(q, 'Anemo'); gan(h - r.hp, 0, 0, 'Thủy lan không gây sát thương'); T.buoc(.1); gan(h - r.hp, dc, 0, 'Thủy lan vào quái dính Lôi');
       [q] = ra([[0, 6]]); T.danh(q, 'Hydro'); T.buoc(9.3); if (!A(q).Hydro) L.push('Thủy tan trước 9,5 giây'); T.buoc(.4); het(q, 'Quá 9,5 giây');
@@ -574,6 +578,48 @@ await muc('Nguyên tố: trên điện thoại, kỹ năng Thủy rồi đổi n
   await doi(async () => { await pg.evaluate(() => { player.energy = player.maxEnergy; if (!Elements.getAuras(__q).Hydro) Elements.applyAura(__q, 'Hydro', 1); }); await nut('mobile-burst-btn'); await pg.waitForTimeout(600); return pg.evaluate(() => __chu.some(c => c[1] === 're_vaporize')); }, 'Nộ Hỏa vào quái dính Thủy mà không Bốc Hơi');
   const c = await pg.evaluate(() => __chu); can(c.some(x => x[0] === 'Bốc Hơi') && c.some(x => x[1] === 'el_Pyro_amp') && c.some(x => x[1].startsWith('el_Hydro')), 'Thiếu chữ hoặc số có màu: ' + JSON.stringify(c.slice(-6)));
   await pg.evaluate(() => { __q.hp = 1; __q.takeDamage(99, new THREE.Vector3(0, 0, 1), false, null); }); await khung(pg, 3); can(await pg.evaluate(() => !scene.children.some(o => o.name === 'element_icon' && o.userData.on)), 'Quái chết mà biểu tượng còn treo'); sach(pg);
+});
+
+await muc('Hiệu ứng nguyên tố: Quá Tải hất văng mạnh hơn mọi đòn trọng kiếm, kể cả quái nặng và quái đang ra đòn', async () => {
+  const pg = await mo(); await pg.evaluate(SAN_NT); const r = await pg.evaluate(() => {
+    const L = [], so = [], T = __nt, clay = Object.values(CHARACTER_ROSTER).find(r => (r.weapon || {}).type === 'claymore'); player.position.set(0, .9, -44); player.invulnTimer = 1e9;      // đứng xa để quái không tự chạy lại
+    const do1 = (tao, don, truoc) => { T.ra([]); const q = tao(); if (!enemies.includes(q)) enemies.push(q); q.hp = q.maxHp = 1e6; for (let i = 0; i < 60; i++) q.update(1 / 60); if (truoc) truoc(q); const a = q.position.clone(); don(q); let xa = 0, cao = 0; for (let i = 0; i < 60; i++) { q.update(1 / 60); xa = Math.max(xa, q.position.z - a.z); cao = Math.max(cao, q.position.y - a.y); } return [xa, cao]; };
+    const qt = q => { T.danh(q, 'Pyro', 'skill', 1); T.danh(q, 'Electro', 'skill', 1); };
+    for (const [ten, tao] of [['slime nhỏ', () => new Slime(0, 6, false)], ['slime lớn', () => new Slime(0, 6, true)], ['đấu sĩ', () => EnemyFramework.spawnFieldEnemy('alpha_brawler', 0, 6)], ['cự thạch', () => EnemyFramework.spawnFieldEnemy('alpha_crusher', 0, 6)]]) {
+      const k = ['medium', 'heavy', 'launch'].map(l => do1(tao, q => q.takeDamage(5, new THREE.Vector3(0, 0, 1), false, withDamageSource({ type: l }, clay, 'skill')))), max = Math.max(...k.map(x => x[0])), cao = Math.max(...k.map(x => x[1])), [x, y] = do1(tao, qt);
+      so.push(`${ten} ${x.toFixed(1)} m (trọng kiếm ${max.toFixed(1)})`); if (x < 3 || x < max * 1.2) L.push(`${ten}: Quá Tải chỉ đẩy ${x.toFixed(1)} m, trọng kiếm ${max.toFixed(1)} m`); if (y < .6 || y < cao - .05) L.push(`${ten}: Quá Tải chỉ hất cao ${y.toFixed(1)} m`); }
+    let tt = ''; const [x] = do1(() => EnemyFramework.spawnFieldEnemy('alpha_crusher', 0, 6), q => { qt(q); tt = q.combatState; }, q => { q.combatState = 'attack'; }); if (tt !== 'stagger') L.push('Quá Tải không ngắt được đòn đang đánh: ' + tt); if (x < 3) L.push('quái đang ra đòn thì Quá Tải không hất được: ' + x.toFixed(1));
+    // Một đòn vùng trúng cả bầy đang cháy: con nào cũng phải văng, không chỉ con đầu. Rồi trúng thêm đòn nhẹ và Điện Cảm khi đang bay thì vẫn bay tiếp.
+    const cho = [[0, 6], [2, 6], [-2, 6], [1, 8], [-1, 8]]; for (const [ten, tao] of [['slime nhỏ', (x, z) => new Slime(x, z, false)], ['cự thạch', (x, z) => EnemyFramework.spawnFieldEnemy('alpha_crusher', x, z)]]) {
+      T.ra([]); const bay = cho.map(([x, z]) => { const q = tao(x, z); if (!enemies.includes(q)) enemies.push(q); q.hp = q.maxHp = 1e6; return q; }); for (let i = 0; i < 60; i++) bay.forEach(q => q.update(1 / 60)); bay.forEach(q => T.danh(q, 'Pyro', 'skill', 1)); for (let i = 0; i < 60; i++) { bay.forEach(q => q.update(1 / 60)); Elements.update(1 / 60); }
+      const a = bay.map(q => q.position.clone()), xa = bay.map(() => 0), dien = Object.values(CHARACTER_ROSTER).find(r => r.element === 'Electro'); bay.forEach(q => q.takeDamage(5, new THREE.Vector3(0, 0, 1), false, withDamageSource({ type: 'medium' }, dien, 'burst')));
+      for (let i = 0; i < 60; i++) { if (i === 6) bay.forEach(q => q.takeDamage(5, new THREE.Vector3(0, 0, 1), false, withDamageSource({ type: 'light' }, clay, 'normal'))); bay.forEach((q, k) => { q.update(1 / 60); xa[k] = Math.max(xa[k], Math.hypot(q.position.x - a[k].x, q.position.z - a[k].z)); }); Elements.update(1 / 60); }
+      so.push(`cả bầy ${ten} ${Math.min(...xa).toFixed(1)}–${Math.max(...xa).toFixed(1)} m`); if (Math.min(...xa) < 2.5) L.push(`một đòn trúng cả bầy ${ten}: có con chỉ văng ${Math.min(...xa).toFixed(1)} m`); }
+    return { L, so }; });
+  can(!r.L.length, r.L.join('; ')); sach(pg); return r.so.join(', ');
+});
+
+await muc('Hiệu ứng nguyên tố: mỗi phản ứng vẽ hình riêng, Điện Cảm có tia liên tục, xong thì dọn sạch, không thêm nhiều lệnh vẽ', async () => {
+  const pg = await mo(); await pg.evaluate(SAN_NT); const loi = await pg.evaluate(() => {
+    const L = [], T = __nt, S = () => ElementFx.stats(), buoc = s => { for (let i = 0; i < Math.round(s * 60); i++) { Elements.update(1 / 60); ElementFx.update(1 / 60); } }, goi = []; ElementFx.update(1 / 60); camera.position.set(0, 4, -2); camera.lookAt(0, 1, 6); camera.updateMatrixWorld(true);
+    Object.keys(ElementFx.PRESETS).forEach(k => { const g = ElementFx.PRESETS[k]; ElementFx.PRESETS[k] = o => { goi.push(k); g(o); }; }); const co = k => { const r = goi.includes(k); goi.length = 0; return r; };
+    const ve = () => { const g = renderer.getContext(); renderer.render(scene, camera); return renderer.info.render.calls; }; const r0 = ve();
+    // Quái đang dính nguyên tố phải thấy được khi chưa có phản ứng nào.
+    for (const el of ['Hydro', 'Pyro', 'Electro']) { const [q] = T.ra([[0, 6]]); buoc(2); T.danh(q, el); buoc(.8); let tb = 0; for (let i = 0; i < 300; i++) { buoc(1 / 60); const s = S(); tb += (s.particles + s.bolts * 3) / 300; } if (tb < 5) L.push(`${el} bám mà gần như không có hình (trung bình ${tb.toFixed(1)})`); }
+    let q, r;[q] = T.ra([[0, 6]]); buoc(3); T.danh(q, 'Pyro'); T.danh(q, 'Hydro'); buoc(.1); if (!co('steam') || S().particles < 15) L.push('Bốc Hơi thiếu hơi nước');
+    [q] = T.ra([[0, 6]]); buoc(3); T.danh(q, 'Pyro'); T.danh(q, 'Electro'); buoc(.1); let s = S(); if (!co('plasma') || s.particles < 30 || s.bolts < 6 || !s.rings) L.push('Quá Tải thiếu lửa hoặc sét: ' + JSON.stringify(s));
+    [q, r] = T.ra([[0, 6], [3, 6]]); buoc(3); T.danh(q, 'Electro'); T.danh(q, 'Anemo'); buoc(.4); s = S(); if (!co('vortex') || !s.funnels || s.particles < 30) L.push('Khuếch Tán thiếu lốc: ' + JSON.stringify(s));
+    [q, r] = T.ra([[0, 6], [2.5, 6]]); buoc(3); T.danh(q, 'Hydro'); T.danh(r, 'Hydro'); T.danh(q, 'Electro'); buoc(.1); let dut = 0, n = 0; while (q.elementState && Object.keys(q.elementState.shock).length && n++ < 400) { buoc(1 / 60); if (!S().bolts) dut++; } if (!co('pulse') || n < 100) L.push(`Điện Cảm chỉ kéo dài ${(n / 60).toFixed(1)} giây`); if (dut > 2) L.push(`Điện Cảm đứt tia ${dut} khung`);
+    const r1 = ve(); if (r1 - r0 > 60) L.push(`hiệu ứng thêm ${r1 - r0} lệnh vẽ`);
+    // Cả bầy cùng nổ: không vượt số tia và vòng đã cấp.
+    const bay = T.ra([[0, 5], [1.5, 5], [0, 6.5], [1.5, 6.5], [3, 5], [3, 6.5]]); bay.forEach(e => { T.danh(e, 'Hydro'); T.danh(e, 'Electro'); }); buoc(.5); bay.forEach(e => { T.danh(e, 'Pyro'); T.danh(e, 'Anemo'); }); buoc(.1); s = S(); if (s.bolts > ELEMENT_FX_CONFIG.bolts || s.rings > ELEMENT_FX_CONFIG.rings) L.push('vượt số hiệu ứng đã cấp: ' + JSON.stringify(s));
+    // Hạt phải lên được màn hình thật, kể cả khi khung ngay sau phản ứng là khung dừng hình (vẽ mà không gọi update).
+    const khoi = scene.children.find(c => c.isPoints && c.name === 'element_fx'), gl = renderer.getContext(), anh = () => { renderer.render(scene, camera); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, p = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+    for (const [ten, x, y] of [['Bốc Hơi', 'Pyro', 'Hydro'], ['Quá Tải', 'Pyro', 'Electro'], ['Khuếch Tán', 'Pyro', 'Anemo']]) {
+      [q] = T.ra([[0, 6]]); buoc(4); T.danh(q, x); buoc(.5); ve(); T.danh(q, y); ve(); delete q.elementState; buoc(.2); khoi.visible = true; const a = anh(); khoi.visible = false; const b = anh(); khoi.visible = true; let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 40) k++;
+      const pt = k / (a.length / 4) * 100; if (pt < .3) L.push(`${ten}: hạt chỉ phủ ${pt.toFixed(2)}% màn hình khi có dừng hình`); }
+    T.ra([]); buoc(4); s = S(); if (s.particles || s.bolts || s.rings || s.funnels) L.push('hết phản ứng mà còn sót hình: ' + JSON.stringify(s)); return L; });
+  can(!loi.length, loi.join('; ')); await pg.waitForTimeout(300); sach(pg);
 });
 
 // ---- Vòng 5: leo vách

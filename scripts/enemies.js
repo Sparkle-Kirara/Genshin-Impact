@@ -822,7 +822,7 @@
                             this.state === 'prep' || this.state === 'jump' ||
                             (this.state === 'hitReaction' && reaction.level === 'launch');
 
-                        if (reaction.interrupt && canInterruptState) {
+                        if (reaction.interrupt && (canInterruptState || reaction.forced)) {
                             enterHitReactionState(this, reaction, direction);
                         } else {
                             this.hitReactionTimer = reaction.staggerDuration;

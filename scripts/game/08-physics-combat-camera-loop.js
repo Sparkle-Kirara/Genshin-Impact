@@ -2413,6 +2413,8 @@ window.closeBurstStateIfPending = closeBurstStateIfPending;
                             }
                         }
 
+                        if (window.ElementFx) window.ElementFx.update(dt); // Bản 1.2 — hiệu ứng nguyên tố, sau khi quái đã vào chỗ
+
                         // Alpha M2/M3: đạn của quái (sau khi quái đã update) rồi tới encounter (đọc trạng thái quái của frame này).
                         if (window.updateEnemyProjectiles) window.updateEnemyProjectiles(dt);
                         if (window.updateEncounters) window.updateEncounters(dt);
