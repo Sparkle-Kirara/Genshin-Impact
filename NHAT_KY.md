@@ -18,7 +18,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Ý tưởng: nâng đồ họa vùng đất đã có (trại, Rừng Tây, Hồ Gương, núi, Tháp Canh Cổ, Vọng Phong) cho ngang màn mở đầu. Chỉ đổi hình, không đổi luật chơi. Không tham khảo trang web nào.
 - Vì sao chọn: chủ dự án yêu cầu: "trước khi qua 1.2, mình muốn hoàn thiện một chút về mặt đồ hoạ cho các bản cập nhật trước (vùng đất đã có trước đó), ở phần opening mình thấy khá ổn về đồ hoạ và hiệu ứng, hoạt ảnh". Nhân vật là vòng 5, đòn đánh và kỹ năng là vòng 6.
 - Nhánh: `vong-4-do-hoa-the-gioi`
-- Kiểm tra máy: 33/33 đạt. Cố tình cài 16 lỗi: bắt được cả 16 (một bài đo cây che nhân vật phân biệt quá yếu, đã viết lại).
+- Kiểm tra máy: 33/33 đạt. Cố tình cài 15 lỗi: bắt được cả 15 (một bài đo cây che nhân vật phân biệt quá yếu, đã viết lại).
 - Người đánh giá: SỬA. Lỗi nặng: Cổng Gió mất vòng đá vì dùng 6.2832 thay cho 2π. Lỗi vừa: tia ngắm xuyên qua cây và đá, đứng trên cột ở Đài Vọng Phong bị lún. Cùng các điểm nhẹ: cây cắm trong núi, HUD khó đọc trên nền sáng, vật nhặt khó nhận ra, dây leo xấu, hoa mọc giữa đường. Đã sửa hết và thêm bài kiểm tra cho ba lỗi đầu. Chưa nhờ đánh giá lại lần hai.
 - Quyết định cần chủ dự án xem: rìa khu trại thành vách đá giữa biển mây; đường đất nối trại tới Tháp Canh và Cổng Gió; cây che nhân vật thì tự thưa đi; vật nhặt đổi từ viên ngọc xanh sang hình thật.
 - Điểm còn nghi ngờ: lệnh vẽ còn khoảng một phần ba và tam giác ngang bản cũ, nhưng trên máy kiểm tra không có GPU mỗi khung lâu hơn khoảng 1,4 lần vì màu từng điểm ảnh tính nhiều hơn. Chưa đo trên điện thoại thật, nhất là trong Rừng Tây (`?perf=1`). Có từ trước, chưa sửa: góc thấp thì máy quay chui xuống đất; đi xuyên được cây và đá rời.
