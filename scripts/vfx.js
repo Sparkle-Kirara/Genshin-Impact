@@ -421,6 +421,8 @@
             function getDamageNumberStyle(impact) {
                 if (!impact) return 'normal';
                 if (impact.source && impact.source.sourceType === 'coordinated_skill') return 'electro';
+                const elementStyle = window.Elements ? window.Elements.numberStyle(impact) : null;   // Bản 1.2: đòn mang nguyên tố -> màu nguyên tố
+                if (elementStyle) return elementStyle;
                 if (impact.type === 'launch') return 'launch';
                 if (impact.type === 'heavy') return 'heavy';
                 return 'normal';

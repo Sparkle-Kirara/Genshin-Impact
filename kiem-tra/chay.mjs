@@ -120,29 +120,34 @@ await muc('Chiến đấu: đòn thường, Skill, Burst của 6 nhân vật đ�
         let st = 0; const kq = {};
         const q = EnemyFramework.spawnFieldEnemy('alpha_crusher', player.position.x, player.position.z + 2);
         q.hp = q.maxHp = 1e7;   // không chết giữa chừng
-        let stPhu = 0; const goc = q.takeDamage; q.takeDamage = function (a, b, c, impact) { st += a; if (impact && impact.source && impact.source.canTriggerReactiveEffects === false) stPhu += a; return goc.apply(this, arguments); };
+        let stPhu = 0, nt = []; const goc = q.takeDamage; q.takeDamage = function (a, b, c, impact) { st += a; if (!(impact && impact.source && impact.source.sourceCharacterId !== id)) nt.push(impact && impact.element ? impact.element.id : '-');   // vùng gió của người trước còn quét thì không tính
+          if (impact && impact.source && impact.source.canTriggerReactiveEffects === false) stPhu += a; return goc.apply(this, arguments); };
         // Đứng cố định 2 m trước mặt theo hướng camera (hướng game dùng để tự ngắm) để đòn nào cũng có cơ hội trúng.
         // Decoy của Archer nổ quanh chính nó (sau 12 giây game), nên khi có Decoy thì quái đứng cạnh Decoy.
         let giu = true; (function f() { if (!giu) return; const d = window.activeDecoys && activeDecoys[0]; if (d && d.position) { q.position.x = d.position.x + 1; q.position.z = d.position.z; } else { const h = new THREE.Vector3(); camera.getWorldDirection(h); h.y = 0; h.normalize(); q.position.x = player.position.x + h.x * 2; q.position.z = player.position.z + h.z * 2; } requestAnimationFrame(f); })();
         await cho(15, () => false);
         const ranh = async () => { await cho(150, () => player.attackState === 'idle' && canSwitchCharacter().ok); await cho(12, () => false); };
-        await cho(80, () => { if (st > 0) return true; if (player.attackState === 'idle') { handleAttackDown(); handleAttackUp(); } return false; }); kq.thuong = st;
-        await ranh(); st = 0;
+        await cho(80, () => { if (st > 0) return true; if (player.attackState === 'idle') { handleAttackDown(); handleAttackUp(); } return false; }); kq.thuong = st; kq.ntThuong = nt.slice();
+        await ranh(); st = 0; nt = [];
         const m = () => Party.getActiveMember();
         await cho(60, () => { if (m().skillCooldownTimer > 0) return true; handleSkillKeyDown(); return false; }) ;
         if (!(m().skillCooldownTimer > 0)) { await cho(6, () => false); handleSkillKeyUp(); await cho(20, () => m().skillCooldownTimer > 0); }
         kq.hoi = m().skillCooldownTimer; // Skill của Polearm chỉ gây sát thương ké khi có đòn khác trúng: vẫn đánh thường, nhưng chỉ tính phần ké.
         if (window.activeElectroEffects && activeElectroEffects.length) { await cho(160, () => { if (stPhu > 0) return true; if (player.attackState === 'idle') { handleAttackDown(); handleAttackUp(); } return false; }); kq.skill = stPhu; }
         else { await cho(160, () => st > 0); kq.skill = st; }
-        await ranh(); st = 0; player.energy = player.maxEnergy;
+        kq.ntSkill = nt.slice(); await ranh(); st = 0; nt = []; player.energy = player.maxEnergy;
         await cho(60, () => { if (player.energy < player.maxEnergy) return true; handleBurstKeyDown(); return false; });
-        kq.nl = player.energy < player.maxEnergy; await cho(110, () => st > 0); kq.burst = st;
+        kq.nl = player.energy < player.maxEnergy; await cho(110, () => st > 0); kq.burst = st; kq.ntBurst = nt.slice(); const R = Object.values(CHARACTER_ROSTER).find(r => r.id === id); kq.he = ELEMENTS[R.element] ? R.element : null; kq.phep = (R.weapon || {}).type === 'catalyst';
         await ranh(); giu = false; q.takeDamage = goc; q.takeDamage(1e9, new THREE.Vector3(0, 0, 1), false, null); await cho(10, () => false);
         return kq;
       }, [i, doi[i]]);
       can(r.thuong > 0, `${doi[i]}: đòn thường không gây sát thương`);
       can(r.hoi > 0, `${doi[i]}: Skill không vào hồi chiêu`); can(r.skill > 0, `${doi[i]}: Skill không gây sát thương`);
       can(r.nl, `${doi[i]}: Burst không tốn năng lượng`); can(r.burst > 0, `${doi[i]}: Burst không gây sát thương`);
+      // Đòn nào mang nguyên tố: kỹ năng và Nộ có, chém / bắn thường không (trừ pháp khí), nhân vật vật lý không bao giờ.
+      const la = [...r.ntThuong, ...r.ntSkill, ...r.ntBurst].filter(x => x !== '-' && x !== r.he); can(!la.length, `${doi[i]}: đòn mang nhầm nguyên tố ${la[0]}`);
+      can(r.ntThuong.includes(r.he) === !!(r.he && r.phep), `${doi[i]}: đòn thường ${r.phep ? 'không mang' : 'lại mang'} nguyên tố`);
+      if (r.he) { can(r.ntSkill.includes(r.he), `${doi[i]}: Skill không mang ${r.he}`); can(r.ntBurst.includes(r.he), `${doi[i]}: Burst không mang ${r.he}`); }
       if (process.env.CHI_TIET) console.log('       ', doi[i], JSON.stringify(r));
     }
   }
@@ -496,6 +501,67 @@ await muc('Mở đầu trên máy tính: Enter ở ô tên, chuột không kẹt
 await muc('Mở đầu: máy không dựng được cảnh 3D thì vẫn vào được game', async () => {
   const pg = await mo({ luu: LUU_DO, vaoGame: false }); await pg.addInitScript(() => { let v; Object.defineProperty(window, 'OpeningScene', { get: () => v, set: o => { v = o; o.open = () => false; } }); }); await pg.reload();
   await pg.waitForSelector('#start-overlay.show', { timeout: 60000 }); await pg.tap('#btn-start-game'); await choVaoGame(pg, 120000); sach(pg);
+});
+
+// ---- Vòng 6: nguyên tố và phản ứng
+const SAN_NT = () => { window.requestAnimationFrame = () => 0; const z = new THREE.Vector3(0, 0, 1), R = Object.values(CHARACTER_ROSTER), N = el => R.find(r => r.element === el);
+  window.__den = enemies.find(e => e.isElementTotem && e.puzzle.element === 'Pyro' && !e.lit);
+  window.__nt = { N, buoc(s) { for (let i = 0; i < Math.round(s * 60); i++) Elements.update(1 / 60); },
+    ra(ds, hp = 1e5) { enemies.slice().forEach(e => { if (!e.isElementTotem && e.dispose) e.dispose(); }); enemies.length = 0; return ds.map(([x, zz, loai]) => { const q = loai === 'slime' ? new Slime(x, zz, false) : loai === 'hinh_nom' ? new Enemy(x, zz) : EnemyFramework.spawnFieldEnemy('alpha_brawler', x, zz); if (!enemies.includes(q)) enemies.push(q); q.hp = q.maxHp = hp; return q; }); },
+    danh(q, el, kind = 'skill', a = 100, loai = 'light') { const h = q.hp; q.takeDamage(a, z, false, withDamageSource({ type: loai }, N(el), kind)); return h - q.hp; } }; };
+
+await muc('Nguyên tố: bốn phản ứng đúng luật (hệ số, tiêu hao, lan, thời gian tan, nhịp bám)', async () => {
+  const pg = await mo(); await pg.evaluate(SAN_NT); const loi = await pg.evaluate(() => {
+    const L = [], T = __nt, gan = (a, b, s, ten) => { if (Math.abs(a - b) > s) L.push(`${ten}: ${typeof a === 'number' ? Math.round(a * 1000) / 1000 : a} thay vì ${b}`); }, A = q => Elements.getAuras(q), het = (q, ten) => { if (Object.keys(A(q)).length) L.push(ten + ': còn ' + JSON.stringify(A(q))); };
+    for (const loai of ['quái', 'slime']) { let q, r, h; const ra = ds => T.ra(ds.map(d => [...d, loai]));
+      [q] = ra([[0, 6]]); gan(T.danh(q, 'Hydro'), 100, 0, loai + ' Thủy đầu tiên'); gan(A(q).Hydro, .8, 1e-6, 'Thủy bám'); gan(T.danh(q, 'Pyro'), 150, 0, loai + ' Hỏa vào Thủy'); gan(A(q).Hydro, .3, 1e-6, 'Hỏa ăn Thủy'); if (A(q).Pyro) L.push('Bốc Hơi để lại Hỏa');
+      [q] = ra([[0, 6]]); T.danh(q, 'Pyro'); gan(T.danh(q, 'Hydro'), 200, 0, loai + ' Thủy vào Hỏa'); het(q, 'Thủy vào Hỏa');
+      const qt = Elements.reactionDamage('overloaded', 'x'), dc = Elements.reactionDamage('electroCharged', 'x'), kt = Elements.reactionDamage('swirl', 'x'); gan(qt, Math.round(17.17 * 2.75 * ELEMENT_CONFIG.reactionScale), 0, 'Quá Tải cấp 1');
+      [q, r] = ra([[0, 6], [2, 6]]); const xa = T.ra.length && new Enemy(0, 20); enemies.push(xa); T.danh(q, 'Pyro'); h = r.hp; const sq = q.damageEventSeq; gan(T.danh(q, 'Electro'), 100 + qt, 0, loai + ' Quá Tải con chính'); gan(h - r.hp, qt, 0, loai + ' Quá Tải con bên cạnh'); het(q, 'Quá Tải'); if (xa.lastDamageAmount) L.push('Quá Tải trúng con cách 14 m');
+      if (r.damageEventSeq) L.push('sát thương phản ứng bị tính là damage event'); if (q.damageEventSeq !== sq + 1 || q.lastDamageSource.sourceType !== 'character') L.push('phản ứng ghi đè nguồn đòn đánh');
+      [q, r] = ra([[0, 6], [2, 6]]); T.danh(q, 'Hydro'); T.danh(r, 'Hydro'); T.danh(q, 'Electro'); if (!A(q).Hydro || !A(q).Electro) L.push('Điện Cảm không để hai nguyên tố cùng bám'); h = [q.hp, r.hp]; T.buoc(.1); gan(h[0] - q.hp, dc, 0, loai + ' Điện Cảm nhịp đầu'); gan(h[1] - r.hp, dc, 0, loai + ' Điện Cảm lan sang quái ướt'); T.buoc(.8); gan(h[0] - q.hp, dc, 0, 'Điện Cảm giật sớm hơn 1 giây'); T.buoc(4); gan(h[0] - q.hp, dc * 2, 0, 'Điện Cảm tổng'); het(q, 'Điện Cảm');
+      [q, r] = ra([[0, 6], [2, 6]]); T.danh(q, 'Hydro'); T.danh(q, 'Electro'); h = r.hp; T.buoc(3); if (r.hp !== h) L.push('Điện Cảm lan sang quái khô');
+      for (const el of ['Hydro', 'Pyro', 'Electro']) { [q, r] = ra([[0, 6], [3, 6]]); T.danh(q, el); h = r.hp; gan(T.danh(q, 'Anemo'), 100 + kt, 0, 'Khuếch Tán ' + el); gan(h - r.hp, kt, 0, 'Khuếch Tán lan ' + el); gan(A(r)[el] || 0, .8, 1e-6, el + ' lan sang'); gan(A(q)[el] || 0, .3, 1e-6, 'Phong ăn ' + el); if (A(q).Anemo || A(r).Anemo) L.push('Phong bám lên quái'); }
+      [q, r] = ra([[0, 6], [3, 6]]); T.danh(q, 'Pyro'); T.danh(r, 'Hydro'); h = r.hp; T.danh(q, 'Anemo'); gan(h - r.hp, Math.round(kt * 1.5), 0, 'Hỏa lan vào quái ướt phải Bốc Hơi');
+      [q] = ra([[0, 6]]); T.danh(q, 'Hydro'); T.buoc(9.3); if (!A(q).Hydro) L.push('Thủy tan trước 9,5 giây'); T.buoc(.4); het(q, 'Quá 9,5 giây');
+      [q] = ra([[0, 6]]); const n = []; for (let i = 0; i < 7; i++) { q.elementState && (q.elementState.auras = {}); T.danh(q, 'Hydro'); n.push(A(q).Hydro ? 1 : 0); } if (n.join('') !== '1001001') L.push('nhịp bám ' + n.join('')); q.elementState.auras = {}; T.buoc(2.6); T.danh(q, 'Hydro'); if (!A(q).Hydro) L.push('sau 2,5 giây không bám lại'); }
+    let [q] = T.ra([[0, 6]]); ['Hydro', 'Pyro', 'Electro', 'Anemo', 'Physical'].forEach(el => { T.danh(q, el, 'normal'); if (el !== 'Electro') T.danh(q, el, 'plunge'); }); het(q, 'đòn thường'); T.danh(q, 'Physical', 'skill'); T.danh(q, 'Physical', 'burst'); het(q, 'nhân vật vật lý');
+    return [...new Set(L)].slice(0, 6); });
+  can(!loi.length, loi.join('; ')); sach(pg);
+});
+
+await muc('Nguyên tố: hạ gục bằng phản ứng, hình nộm, đèn gió, và thêm nguyên tố mới chỉ bằng dữ liệu', async () => {
+  const pg = await mo(); await pg.evaluate(SAN_NT); const loi = await pg.evaluate(() => {
+    const L = [], T = __nt, A = q => Elements.getAuras(q); let chet = 0; const goc = window.onEnemyKilled; window.onEnemyKilled = function () { chet++; return goc && goc.apply(this, arguments); };
+    // Một nổ hạ hai con: mỗi con chỉ tính chết một lần, và phản ứng trên con đã chết không báo lỗi.
+    let [q, r] = T.ra([[0, 6, 'slime'], [1.5, 6, 'slime']], 20); T.danh(q, 'Pyro', 'skill', 1); T.danh(q, 'Electro', 'skill', 1); if (q.alive || r.alive || chet !== 2) L.push(`nổ hạ hai slime mà tính ${chet} con`);
+    chet = 0;[q, r] = T.ra([[0, 6], [1.5, 6]], 30); T.danh(q, 'Hydro', 'skill', 1); T.danh(r, 'Hydro', 'skill', 1); T.danh(q, 'Electro', 'skill', 1); T.buoc(3); if (q.alive || r.alive || chet !== 2) L.push(`Điện Cảm hạ hai quái mà tính ${chet} con`); T.danh(q, 'Pyro'); if (Object.keys(A(q)).length) L.push('quái đã chết vẫn bám nguyên tố');
+    chet = 0;[q, r] = T.ra([[0, 6], [1.5, 6]], 50); T.danh(q, 'Pyro', 'skill', 1); T.danh(q, 'Electro', 'skill', 999); if (chet !== 1 || r.hp === 50) L.push('đòn kết liễu không nổ sang con bên cạnh'); window.onEnemyKilled = goc;
+    [q] = T.ra([[0, 6, 'hinh_nom']]); T.danh(q, 'Hydro'); if (!A(q).Hydro) L.push('hình nộm không bám nguyên tố');
+    // Nổ Quá Tải cạnh lò Hỏa: lò không dính nguyên tố, không bị thắp bởi sát thương phản ứng.
+    const F = __den.fixed;[q] = T.ra([[F.x + 1.5, F.z]]); q.position.set(F.x + 1.5, F.y, F.z); enemies.push(__den); T.danh(q, 'Electro'); T.danh(q, 'Pyro'); if (q.hp > 1e5 - 210) L.push('chưa nổ được cạnh lò'); if (__den.lit || Object.keys(A(__den)).length) L.push('nổ Quá Tải thắp luôn đèn gió bên cạnh');
+    // Thêm một nguyên tố và một phản ứng chưa từng có: không sửa dòng code nào.
+    ELEMENTS.Thu = { name: 'Thử', vfx: 'pyro', sticks: true, fill: '#fff', stroke: '#000', glow: '#fff', icon: 'drop' };
+    REACTIONS.thu = { name: 'Thử Nghiệm', kind: 'blast', fill: '#fff', stroke: '#000', mult: 1, damageAs: 'Thu', radius: 3, impact: 'light', pairs: [{ trigger: 'Thu', aura: 'Hydro', consume: 1 }] };
+    const me = { id: 'nv_thu', element: 'Thu', weapon: { type: 'sword' } }; [q, r] = T.ra([[0, 6], [2, 6]]); T.danh(q, 'Hydro'); const h = [q.hp, r.hp]; q.takeDamage(10, new THREE.Vector3(0, 0, 1), false, withDamageSource(null, me, 'skill')); const d = Elements.reactionDamage('thu', 'x'); if (h[0] - q.hp !== 10 + d || h[1] - r.hp !== d || Object.keys(A(q)).length) L.push('nguyên tố mới thêm bằng dữ liệu không chạy');
+    q.takeDamage(10, new THREE.Vector3(0, 0, 1), false, withDamageSource(null, me, 'burst')); if (!A(q).Thu) L.push('nguyên tố mới không bám'); T.buoc(.1); delete ELEMENTS.Thu; delete REACTIONS.thu;
+    return L; });
+  can(!loi.length, loi.join('; ')); sach(pg);
+});
+
+await muc('Nguyên tố: trên điện thoại, kỹ năng Thủy rồi đổi người bắn Hỏa thì ra Bốc Hơi, có biểu tượng và chữ', async () => {
+  const pg = await mo(); await choTrong(pg); await pg.evaluate(() => { Party.commit(['traveler_hydro', 'archer_test', 'polearm_test', 'anemo_sword']); window.__chu = []; const g = window.spawnDamageNumber; window.spawnDamageNumber = function (p, a, s) { __chu.push([String(a), s]); return g.apply(this, arguments); };
+    const q = window.__q = EnemyFramework.spawnFieldEnemy('alpha_crusher', player.position.x, player.position.z + 3); q.hp = q.maxHp = 1e7; q.stats.atk = 0; const h = new THREE.Vector3(); (function f() { camera.getWorldDirection(h); h.y = 0; h.normalize(); q.position.x = player.position.x + h.x * 2.6; q.position.z = player.position.z + h.z * 2.6; requestAnimationFrame(f); })(); });
+  await khung(pg, 12); const nut = async id => { const r = await pg.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id); await pg.touchscreen.tap(...r); };
+  const doi = async (dk, loi, ms = 30000) => { for (const het = Date.now() + ms; ;) { const r = await dk(); if (r) return r; can(Date.now() < het, loi); await pg.waitForTimeout(300); } };
+  await doi(async () => { await nut('mobile-skill-btn'); await pg.waitForTimeout(500); return pg.evaluate(() => !!Elements.getAuras(__q).Hydro); }, 'Bấm kỹ năng Thủy mà quái không dính Thủy');
+  await khung(pg, 2); const icon = await pg.evaluate(() => { const s = scene.children.filter(o => o.name === 'element_icon' && o.userData.on); return s.map(o => [o.userData.element, Math.round((o.position.y - __q.position.y) * 10) / 10, Math.hypot(o.position.x - __q.position.x, o.position.z - __q.position.z) < .6]); });
+  can(icon.length === 1 && icon[0][0] === 'Hydro' && icon[0][1] > .8 && icon[0][2], 'Biểu tượng trên đầu quái sai: ' + JSON.stringify(icon));
+  // Đổi sang Archer bằng nút, rồi Nộ (quạt lửa).
+  const o = await pg.evaluate(() => { const r = document.querySelector('#party-switch-temp [data-party-slot="1"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await doi(async () => { if (await pg.evaluate(() => Party.getActiveIndex()) === 1) return true; await pg.touchscreen.tap(...o); await pg.waitForTimeout(500); return false; }, 'Không đổi được nhân vật');
+  await doi(async () => { await pg.evaluate(() => { player.energy = player.maxEnergy; if (!Elements.getAuras(__q).Hydro) Elements.applyAura(__q, 'Hydro', 1); }); await nut('mobile-burst-btn'); await pg.waitForTimeout(600); return pg.evaluate(() => __chu.some(c => c[1] === 're_vaporize')); }, 'Nộ Hỏa vào quái dính Thủy mà không Bốc Hơi');
+  const c = await pg.evaluate(() => __chu); can(c.some(x => x[0] === 'Bốc Hơi') && c.some(x => x[1] === 'el_Pyro_amp') && c.some(x => x[1].startsWith('el_Hydro')), 'Thiếu chữ hoặc số có màu: ' + JSON.stringify(c.slice(-6)));
+  await pg.evaluate(() => { __q.hp = 1; __q.takeDamage(99, new THREE.Vector3(0, 0, 1), false, null); }); await khung(pg, 3); can(await pg.evaluate(() => !scene.children.some(o => o.name === 'element_icon' && o.userData.on)), 'Quái chết mà biểu tượng còn treo'); sach(pg);
 });
 
 // ---- Vòng 5: leo vách

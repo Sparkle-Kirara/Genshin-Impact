@@ -1781,7 +1781,7 @@ window.closeBurstStateIfPending = closeBurstStateIfPending;
                             const result = resolveMeleeHitCollision(enemy, player.position, forward, null);
                             if (result.hit) {
                                 const meleeFinalDamage = calculatePlayerToEnemyDamage(getActiveCharacterData(), meleeScaling, enemy);
-                                enemy.takeDamage(meleeFinalDamage, forward, false, withDamageSource(meleeImpact, getActiveCharacterData()));
+                                enemy.takeDamage(meleeFinalDamage, forward, false, withDamageSource(meleeImpact, getActiveCharacterData(), 'normal'));
                                 player.hasHitList.push(enemy.id); 
 
                                 hitstopTimer = COMBAT_FEEL_CONFIG.hitStopDuration;
@@ -2388,6 +2388,7 @@ window.closeBurstStateIfPending = closeBurstStateIfPending;
                         // collect), TÁCH BIỆT hoàn toàn khỏi updateEnergyParticles(dt) ở trên (đó là VFX
                         // thuần túy trong vfx.js, không cộng Energy — GIỮ NGUYÊN, không gộp 2 hệ thống).
                         EnergySystem.updateParticles(dt);
+                        if (window.Elements) window.Elements.update(dt); // Bản 1.2 — nguyên tố tan dần, Điện Cảm giật theo nhịp, biểu tượng
                         updateDamageNumbers(dt); // Pre-Alpha v0.7 — Core Stats
                         // Readability Batch — VFX vòng AoE/tia sét/vệt giáo (vfx.js) + aura Burst State
                         // và spear trail (09-character-system.js). Chỉ hiển thị.

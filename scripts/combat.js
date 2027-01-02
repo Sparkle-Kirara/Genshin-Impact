@@ -850,8 +850,11 @@ window.resolveMeleeHitCollision = resolveMeleeHitCollision;
 // hàm này tạo object MỚI {type: undefined, ...source} trong trường hợp đó, KHÔNG ảnh hưởng
 // resolveHitReaction() (đọc impact.type qua `(impact && impact.type) || 'light'`, {} và undefined
 // cho kết quả GIỐNG HỆT NHAU — đã verify qua code đọc).
-function withDamageSource(impact, character) {
-    return Object.assign({}, impact, {
+// hitKind (bản 1.2): loại đòn 'normal' | 'charged' | 'plunge' | 'skill' | 'burst' | 'burstState' -> đòn có mang nguyên tố hay không
+// (bảng ELEMENT_HITS, game/21-elements.js). elementOverride: nguyên tố ghi sẵn trên đòn (mũi tên vận đầy). Không truyền = vật lý.
+function withDamageSource(impact, character, hitKind, elementOverride) {
+    const element = window.Elements ? window.Elements.forHit(character, hitKind, elementOverride) : null;
+    return Object.assign({}, impact, element ? { element: element } : null, {
         source: {
             sourceType: 'character',
             sourceCharacterId: character ? character.id : undefined,
@@ -943,7 +946,7 @@ function applyChargedAttackHitsTick(dt, forward) {
             const result = resolveMeleeHitCollision(enemy, hitOrigin, forward, hitData);
             if (result.hit) {
                 const finalDamage = calculatePlayerToEnemyDamage(character, hitScaling, enemy);
-                enemy.takeDamage(finalDamage, forward, false, withDamageSource(hitImpact, character));
+                enemy.takeDamage(finalDamage, forward, false, withDamageSource(hitImpact, character, category === 'burstStateChargedAttack' ? 'burstState' : 'charged'));
                 player.chargedHasHitList.push(hitKey);
 
                 // hitData.hitstop / hitData.shake (optional, Character #5): đòn nặng khựng lâu hơn. Không khai báo -> như cũ.
@@ -1012,7 +1015,7 @@ function applyPolearmNormalAttackHitsTick(activeElapsed, forward) {
             const result = resolveMeleeHitCollision(enemy, player.position, forward, hitData);
             if (result.hit) {
                 const finalDamage = calculatePlayerToEnemyDamage(character, hitScaling, enemy);
-                enemy.takeDamage(finalDamage, forward, false, withDamageSource(hitImpact, character));
+                enemy.takeDamage(finalDamage, forward, false, withDamageSource(hitImpact, character, isBurst ? 'burstState' : 'normal'));
                 player.polearmHasHitList.push(hitKey);
 
                 hitstopTimer = COMBAT_FEEL_CONFIG.hitStopDuration;
@@ -1073,7 +1076,7 @@ function applySwordNormalAttackHitsTick(activeElapsed, forward) {
             if (!result.hit) return;
 
             const finalDamage = calculatePlayerToEnemyDamage(character, hitScaling, enemy);
-            enemy.takeDamage(finalDamage, forward, false, withDamageSource(hitImpact, character));
+            enemy.takeDamage(finalDamage, forward, false, withDamageSource(hitImpact, character, 'normal'));
             player.swordHasHitList.push(hitKey);
 
             hitstopTimer = (hitData && typeof hitData.hitstop === 'number') ? hitData.hitstop : COMBAT_FEEL_CONFIG.hitStopDuration;
@@ -1150,7 +1153,7 @@ function triggerThunderFinisher(forward) {
         const result = resolveMeleeHitCollision(enemy, player.position, forward, null); // cone mặc định (không hitShape trong data)
         if (result.hit) {
             const dmg = calculatePlayerToEnemyDamage(character, scaling, enemy);
-            enemy.takeDamage(dmg, result.toEnemy, false, withDamageSource(impact, character));
+            enemy.takeDamage(dmg, result.toEnemy, false, withDamageSource(impact, character, 'burst'));
 
             hitstopTimer = COMBAT_FEEL_CONFIG.hitStopDuration;
             sfx.playHit();
@@ -1297,7 +1300,7 @@ window.triggerThunderFinisher = triggerThunderFinisher;
                         if (pushDir.lengthSq() === 0) pushDir.set(1, 0, 0);
 
                         const plungeFinalDamage = calculatePlayerToEnemyDamage(character, plungeScaling, enemy);
-                        enemy.takeDamage(plungeFinalDamage, pushDir, true, withDamageSource(plungeImpact, character)); 
+                        enemy.takeDamage(plungeFinalDamage, pushDir, true, withDamageSource(plungeImpact, character, 'plunge')); 
 
                         if (enemy.bodyMesh) {
                             enemy.mesh.scale.set(1.5, 0.38, 1.5);
@@ -2307,7 +2310,8 @@ window.triggerThunderFinisher = triggerThunderFinisher;
                     speed: (typeof level.arrowSpeed === 'number') ? level.arrowSpeed : 24,
                     color: 0xf59e0b, // PLACEHOLDER — arrow charged có màu khác arrow thường để dễ phân biệt khi test
                     element: (level.element === 'characterElement') ? character.element : level.element,
-                    elementIntensity: level.elementIntensity || 0
+                    elementIntensity: level.elementIntensity || 0,
+                    hitKind: 'charged'
                 });
 
                 player.isBowChargedAiming = false;

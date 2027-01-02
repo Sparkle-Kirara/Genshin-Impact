@@ -163,7 +163,7 @@ function runBeamEffect(slot, character, skillData, dir) {
         // thời (không phải projectile bay theo frame), nên "lúc va chạm" = "lúc quét vòng lặp này",
         // KHÔNG cần tách thời điểm tính Raw Damage/DEF mitigation như Small Shot/Water Bubble.
         const beamFinalDamage = calculatePlayerToEnemyDamage(character, beamScaling, enemy);
-        enemy.takeDamage(beamFinalDamage, forward, true, withDamageSource(null, character));
+        enemy.takeDamage(beamFinalDamage, forward, true, withDamageSource(null, character, 'skill'));
         const hitPos = origin.clone().addScaledVector(forward, t);
         spawnHydroSplash(hitPos, forward, true); // GIỮ NGUYÊN — hard-code Hydro trong tên hàm
         // Task 3 (Combat VFX): gợn nước + giọt bắn tại ĐÚNG điểm tia nước cắt qua enemy (hit thật).
@@ -426,6 +426,7 @@ function spawnArrow(character, origin, dir, scaling, impact, overrides) {
         // implement Element Application/Aura/Reaction"). Arrow Normal Attack (không truyền qua
         // overrides) mặc định null/0 — vô hại, nhất quán với Level 0 "không Element".
         element: (typeof ov.element !== 'undefined') ? ov.element : null,
+        hitKind: ov.hitKind || 'normal', // Bản 1.2 — loại đòn, xem withDamageSource()
         elementIntensity: (typeof ov.elementIntensity === 'number') ? ov.elementIntensity : 0,
         vfxTrailColor: arrowVfxOn ? arrowTrailColor : null, // Task 3 — null = không vẽ vệt (nhân vật chưa opt-in)
         hitboxSize: (typeof ov.hitboxSize === 'number') ? ov.hitboxSize : 0.35, // Character #6: orb to hơn mũi tên
@@ -503,7 +504,7 @@ function updateArrowEffect(arrow, dt) {
         // damage cho arrow ngoài nhánh này. DEF mitigation tính ĐÚNG LÚC VA CHẠM (đúng pattern Small
         // Shot/Water Bubble — arrow.scaling đóng băng từ lúc bắn, DEF động theo enemy thực sự trúng).
         const finalDamage = calculatePlayerToEnemyDamage(arrow.character, arrow.scaling, enemy);
-        enemy.takeDamage(finalDamage, arrow.velocity.clone().normalize(), false, withDamageSource(arrow.impact, arrow.character));
+        enemy.takeDamage(finalDamage, arrow.velocity.clone().normalize(), false, withDamageSource(arrow.impact, arrow.character, arrow.hitKind, arrow.element));
 
         hitstopTimer = COMBAT_FEEL_CONFIG.hitStopDuration;
         sfx.playHit();
@@ -636,7 +637,7 @@ function updateSmallShotEffect(proj, dt) {
             // theo yêu cầu: chỉ DEF mitigation là động, Raw Damage/Talent Scaling không đổi giữa
             // chừng dù người chơi switch nhân vật trong lúc đạn đang bay).
             const tickFinalDamage = calculatePlayerToEnemyDamage(proj.character, proj.scaling, enemy);
-            enemy.takeDamage(tickFinalDamage, proj.dir, isHydroProj, withDamageSource(null, proj.character));
+            enemy.takeDamage(tickFinalDamage, proj.dir, isHydroProj, withDamageSource(null, proj.character, 'skill'));
 
             if (isHydroProj) {
                 spawnHydroSplash(proj.mesh.position, proj.dir, false);
@@ -952,7 +953,7 @@ function updatePyroBurstZoneEffect(fx, dt) {
             const dmg = resolveHitDamage(enemy, hitEntry);
             const pushDir = new THREE.Vector3().subVectors(enemy.position, c.origin);
             if (pushDir.lengthSq() < 0.0001) pushDir.copy(fx.dir); else pushDir.normalize();
-            enemy.takeDamage(dmg, pushDir, true, withDamageSource(hitImpact, character));
+            enemy.takeDamage(dmg, pushDir, true, withDamageSource(hitImpact, character, 'burst'));
             c.hasHitList.push(hitKey);
 
             hitstopTimer = COMBAT_FEEL_CONFIG.hitStopDuration;
@@ -995,7 +996,7 @@ function updatePyroBurstZoneEffect(fx, dt) {
                 // Spec mục 7-8: Final Hit CÓ THỂ Launch — truyền THẲNG finalImpact ({type:'launch'})
                 // vào takeDamage(), weight class của TỪNG enemy tự quyết định có thực sự bị Launch
                 // hay không (resolveHitReaction()) — KHÔNG hard-code "mọi enemy đều bị launch".
-                enemy.takeDamage(dmg, pushDir, true, withDamageSource(finalImpact, character));
+                enemy.takeDamage(dmg, pushDir, true, withDamageSource(finalImpact, character, 'burst'));
                 c.hasHitList.push(hitKey);
 
                 if (finalVfx && window.spawnHitImpact) window.spawnHitImpact(enemy.position, pushDir, { element: finalVfx, weight: window.impactWeight(finalImpact) });
@@ -1106,7 +1107,7 @@ function updateWaterBubbleEffect(fx, dt) {
             // khác nhau/khác level). Raw Damage (fx.custom.scaling, fx.custom.character) vẫn đóng
             // băng từ lúc bắn Burst.
             const bubbleFinalDamage = calculatePlayerToEnemyDamage(c.character, c.scaling, enemy);
-            enemy.takeDamage(bubbleFinalDamage, pushDir, true, withDamageSource(null, c.character));
+            enemy.takeDamage(bubbleFinalDamage, pushDir, true, withDamageSource(null, c.character, 'burst'));
             spawnHydroSplash(bPos.clone(), pushDir, true);
             // Task 3 (Combat VFX): mỗi TICK damage thật của quả cầu -> hiệu ứng trúng đòn tại enemy.
             if (window.spawnHitImpact && getCharacterVfxElement(c.character)) window.spawnHitImpact(enemy.position, pushDir, { element: getCharacterVfxElement(c.character), weight: 'light' });
@@ -1289,7 +1290,8 @@ function updateElectroReactiveEffect(effect, dt) {
 
                 // Character #3 Validation — canTriggerReactiveEffects: false — CHẶN domino (damage
                 // này KHÔNG được phép tự trigger lại effect này hay bất kỳ effect Electro nào khác).
-                const coordinatedImpactWithSource = Object.assign({}, effect.coordinatedImpact, {
+                const coordinatedElement = window.Elements ? window.Elements.forHit(effect.character, 'skill') : null;
+                const coordinatedImpactWithSource = Object.assign({}, effect.coordinatedImpact, coordinatedElement ? { element: coordinatedElement } : null, {
                     source: {
                         sourceType: 'coordinated_skill',
                         sourceCharacterId: effect.character.id,
@@ -1390,7 +1392,7 @@ function updateBurstActivationTick() {
             const result = resolveMeleeHitCollision(enemy, player.position, player.burstActivationDir, hitShapeConfig);
             if (result.hit) {
                 const dmg = calculatePlayerToEnemyDamage(character, activationScaling, enemy);
-                enemy.takeDamage(dmg, result.toEnemy, false, withDamageSource(activationImpact, character));
+                enemy.takeDamage(dmg, result.toEnemy, false, withDamageSource(activationImpact, character, 'burst'));
                 spawnCombatSparks(enemy.position, result.toEnemy);
                 if (!enemy.alive) spawnDeathParticles(enemy.position);
             }
@@ -1690,7 +1692,7 @@ function explodeDecoy(decoy) {
         // 4 của takeDamage() — ĐÚNG PATTERN mọi nguồn damage khác (melee/arrow/plunge) đã dùng. Weight
         // class của TỪNG enemy tự quyết định có thực sự bị Launch hay không (resolveHitReaction(),
         // combat.js) — KHÔNG hard-code enemy nào chắc chắn bị launch (spec mục 10 xác nhận).
-        enemy.takeDamage(explosionDamage, pushDir, true, withDamageSource(decoy.explosionImpact, decoy.character));
+        enemy.takeDamage(explosionDamage, pushDir, true, withDamageSource(decoy.explosionImpact, decoy.character, 'skill'));
 
         // Task 3: trúng NỔ thật -> hiệu ứng Pyro theo impact của vụ nổ (launch).
         if (window.spawnHitImpact && getCharacterVfxElement(decoy.character)) window.spawnHitImpact(enemy.position, pushDir, { element: getCharacterVfxElement(decoy.character), weight: window.impactWeight(decoy.explosionImpact) });
@@ -2123,7 +2125,7 @@ function updateVortexPullEffect(fx, dt) {
             const pushDir = new THREE.Vector3(e.position.x - c.center.x, 0, e.position.z - c.center.z);
             if (pushDir.lengthSq() < 0.0001) pushDir.set(0, 0, 1); else pushDir.normalize();
             const dmg = calculatePlayerToEnemyDamage(character, scaling, e);
-            e.takeDamage(dmg, pushDir, false, withDamageSource(impact, character));
+            e.takeDamage(dmg, pushDir, false, withDamageSource(impact, character, 'skill'));
             hitCount++;
             if (window.spawnHitImpact) window.spawnHitImpact(e.position, pushDir, { element: getCharacterVfxElement(character) || character.element, weight: window.impactWeight(impact) });
             if (!e.alive) spawnDeathParticles(e.position);
@@ -2263,7 +2265,7 @@ function updateWindFieldEffect(fx, dt) {
             const pushDir = new THREE.Vector3(c.center.x - e.position.x, 0, c.center.z - e.position.z); // hướng VÀO tâm (gió cuốn vào)
             if (pushDir.lengthSq() < 0.0001) pushDir.set(0, 0, 1); else pushDir.normalize();
             const dmg = calculatePlayerToEnemyDamage(character, scaling, e);
-            e.takeDamage(dmg, pushDir, false, withDamageSource(impact, character));
+            e.takeDamage(dmg, pushDir, false, withDamageSource(impact, character, 'burst'));
             c.hasHitList.push(key);
             hit++;
             if (window.spawnHitImpact) window.spawnHitImpact(e.position, pushDir, { element: getCharacterVfxElement(character) || character.element, weight: window.impactWeight(impact) });
@@ -2499,7 +2501,7 @@ function strikeCircle(character, center, radius, category, opts) {
         const dir = res.toEnemy && res.toEnemy.lengthSq() > 0 ? res.toEnemy.clone() : new THREE.Vector3(0, 0, 1);
         hitKeys.add(enemy.id);
         const dmg = calculatePlayerToEnemyDamage(character, scaling, enemy);
-        enemy.takeDamage(dmg, dir, false, withDamageSource(impact, character));
+        enemy.takeDamage(dmg, dir, false, withDamageSource(impact, character, category === 'burst' ? 'burst' : 'skill'));
         hitEnemies.push(enemy);
         if (window.spawnHitImpact) window.spawnHitImpact(enemy.position.clone().addScaledVector(dir, -0.4), dir, { element: vfxEl, weight: window.impactWeight ? window.impactWeight(impact) : 1 });
         if (!enemy.alive) spawnDeathParticles(enemy.position);
@@ -2726,7 +2728,7 @@ function updateRoseFieldEffect(fx, dt) {
             if (dx * dx + dz * dz > cfg.radius * cfg.radius) return;
             c.tickHits.add(key);
             const dir = new THREE.Vector3(dx, 0, dz); if (dir.lengthSq() > 0.0001) dir.normalize(); else dir.set(0, 0, 1);
-            enemy.takeDamage(calculatePlayerToEnemyDamage(c.character, scaling, enemy), dir, false, withDamageSource(impact, c.character));
+            enemy.takeDamage(calculatePlayerToEnemyDamage(c.character, scaling, enemy), dir, false, withDamageSource(impact, c.character, 'burst'));
             hitCount++;
             if (window.spawnElectroStrike) window.spawnElectroStrike(enemy.position, { color: color });
             if (!enemy.alive) spawnDeathParticles(enemy.position);

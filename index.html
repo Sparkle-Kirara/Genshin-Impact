@@ -5,7 +5,7 @@
     <!-- Alpha M7: viewport-fit=cover — cảnh 3D phủ kín cả phần tai thỏ / camera đục lỗ; HUD tự lùi vào vùng an toàn bằng
          env(safe-area-inset-*) (xem khối "ALPHA M7 — BỐ CỤC DI ĐỘNG" cuối style/style.css). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Genshin Impact Alpha v1.0</title>
+    <title>Genshin Impact Alpha v1.1</title>
     <!-- FLAG: OPENING / TITLE SCREEN ĐANG HIỂN THỊ (Pre-Alpha v0.9) -->
     <!-- Đặt SỚM NHẤT CÓ THỂ (đầu <head>, trước MỌI script khác) — độc lập với thứ tự load của 8 file
          game logic (01-08, có ràng buộc thứ tự nghiêm ngặt riêng, xem comment gần các thẻ <script
@@ -52,7 +52,7 @@
 
         <div id="start-overlay">
             <button id="btn-start-game" aria-label="Chạm để bắt đầu"><span><b>Chạm để bắt đầu</b></span></button>
-            <div id="opening-footer"><span id="game-version-label">Alpha v1.0</span><span id="opening-player"></span></div>
+            <div id="opening-footer"><span id="game-version-label">Alpha v1.1</span><span id="opening-player"></span></div>
             <div class="opening-tools">
                 <button id="audio-toggle-btn" aria-label="Tắt tiếng" title="Âm thanh"><i class="fa-solid fa-volume-high" id="audio-icon"></i></button>
                 <button id="btn-opening-fullscreen" aria-label="Toàn màn hình" title="Toàn màn hình"><i class="fa-solid fa-expand"></i></button>
@@ -292,7 +292,7 @@
                 </div>
 
                 <!-- Phiên bản -->
-                <div id="gd-phien-ban">Alpha v1.0</div>
+                <div id="gd-phien-ban">Alpha v1.1</div>
             </div>
 
         </div>
@@ -886,6 +886,8 @@
     <script src="scripts/game/19-sky-isles.js"></script>
     <!-- Vòng 4: phần nhìn của thế giới (trời, mây, cỏ, cây, đá, nước). 04/05/17/19 gọi sang đây lúc dựng cảnh -->
     <script src="scripts/game/20-world-look.js"></script>
+    <!-- Bản 1.2: nguyên tố bám trên quái và phản ứng (bảng ELEMENTS / REACTIONS) — bọc takeDamage của Enemy, Slime, FieldEnemy nên nạp sau 14 và trước combat.js. -->
+    <script src="scripts/game/21-elements.js"></script>
 
     <!-- Script Combat (Plunge/Attack/Elemental Skill/Burst) — PHẢI load SAU game.js: dùng trực tiếp
          nhiều biến/hằng số khai báo trong game.js (player, scene, camera, particles, enemies, sfx,

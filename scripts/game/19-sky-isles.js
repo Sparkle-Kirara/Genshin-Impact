@@ -298,7 +298,7 @@
     class ElementTotem extends window.Enemy {
         constructor(puzzle, x, z, y) {
             super(x, z);
-            this.isElementTotem = true; this.puzzle = puzzle; this.fixed = new THREE.Vector3(x, y + this.height / 2, z); this.lit = false; this.timer = 0; this.glow = 0;
+            this.isElementTotem = true; this.noElements = true; this.puzzle = puzzle; this.fixed = new THREE.Vector3(x, y + this.height / 2, z); this.lit = false; this.timer = 0; this.glow = 0;
             while (this.mesh.children.length) { const c = this.mesh.children[0]; this.mesh.remove(c); if (c.geometry) c.geometry.dispose(); }
             const e = ELEMENT[puzzle.element], b = new Builder(), h = -this.height / 2;
             b.add(cyl(0.5, 0.62, 0.3, 8), 0x7d7568, 0, h + 0.15, 0); b.add(cyl(0.26, 0.36, 0.8, 8), 0x9a9184, 0, h + 0.7, 0); b.add(cyl(0.6, 0.34, 0.34, 8), 0x6f675b, 0, h + 1.25, 0);
