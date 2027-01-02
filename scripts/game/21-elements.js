@@ -28,7 +28,8 @@
     };
 
     // kind: tên hàm trong REACTION_KINDS. pairs: đòn `trigger` đánh vào quái đang dính `aura`; `consume` = mỗi đơn vị của đòn
-    // ăn bao nhiêu đơn vị đang bám. mult: hệ số phản ứng. limit: một quái nhận tối đa `hits` lần trong `window` giây.
+    // ăn bao nhiêu đơn vị đang bám. mult: hệ số phản ứng. limit: một quái nhận tối đa `hits` lần trong `window` giây
+    // (Điện Cảm không có giới hạn này thì gom quái ướt lại là sát thương tăng theo bình phương).
     const REACTIONS = window.REACTIONS = {
         vaporize: {
             name: 'Bốc Hơi', kind: 'amplify', fill: '#fde1b0', stroke: '#9a3412',
@@ -36,16 +37,17 @@
         },
         overloaded: {
             name: 'Quá Tải', kind: 'blast', fill: '#ffb3c1', stroke: '#9f1239', mult: 2.75, damageAs: 'Pyro',
-            radius: 3.5, impact: 'launch', limit: { hits: 1, window: 0.5 },
+            radius: 5, impact: 'launch', limit: { hits: 1, window: 0.5 },
             pairs: [{ trigger: 'Pyro', aura: 'Electro', consume: 1 }, { trigger: 'Electro', aura: 'Pyro', consume: 1 }]
         },
         electroCharged: {
             name: 'Điện Cảm', kind: 'shock', fill: '#d6bcff', stroke: '#4338ca', mult: 2, damageAs: 'Electro',
-            interval: 1, minGap: 0.5, drain: 0.4, chainAura: 'Hydro', chainRadius: 4.5,
+            interval: 1, minGap: 0.5, drain: 0.4, chainAura: 'Hydro', chainRadius: 4.5, limit: { hits: 1, window: 0.5 },
             pairs: [{ trigger: 'Electro', aura: 'Hydro', coexist: true }, { trigger: 'Hydro', aura: 'Electro', coexist: true }]
         },
         swirl: {
             name: 'Khuếch Tán', kind: 'spread', fill: '#a7f3d0', stroke: '#065f46', mult: 0.6, radius: 5, gauge: 1,
+            limitPerAura: true, dryAuras: ['Hydro'],        // giới hạn tính riêng từng nguyên tố; Thủy lan ra chỉ làm ướt, không gây sát thương
             limit: { hits: 2, window: 0.5 },
             pairs: [{ trigger: 'Anemo', aura: 'Pyro', consume: 0.5, shared: true }, { trigger: 'Anemo', aura: 'Hydro', consume: 0.5, shared: true }, { trigger: 'Anemo', aura: 'Electro', consume: 0.5, shared: true }]
         }
@@ -67,7 +69,7 @@
         // Núm cân bằng chung cho Quá Tải, Điện Cảm, Khuếch Tán. 1 = đúng Genshin. Ở cấp 1, Genshin để một phát Quá Tải gần đủ
         // hạ một slime nhỏ; để 0,5 cho trận đấu hiện tại (máu quái giữ nguyên) không kết thúc quá nhanh.
         reactionScale: 0.5,
-        label: { gap: 0.7, above: 0.62 },
+        label: { gap: 0.7, above: 0.85, mergeTime: 0.35, mergeDist: 5, top: 0.34, row: 0.15 },   // top: chữ không lên cao hơn mức này trên màn hình (1 = mép trên, 0 = giữa), chỗ đó là HUD; row: hai phản ứng cùng lúc thì xếp hàng dưới nhau
         icon: { size: 0.44, above: 0.34, gap: 0.5, blinkBelow: 2, refDistance: 8, maxScale: 2.1 }
     };
 
@@ -92,10 +94,10 @@
         if (!c || clock - c.t >= ELEMENT_CONFIG.icd.time) { I[ap.tag] = { t: clock, n: 1 }; return true; }
         c.n++; return (c.n - 1) % ELEMENT_CONFIG.icd.hits === 0;
     }
-    function passesLimit(enemy, id) {
+    function passesLimit(enemy, id, key) {
         const L = REACTIONS[id].limit; if (!L) return true;
-        const S = stateOf(enemy).limit, a = (S[id] || []).filter(t => clock - t < L.window);
-        S[id] = a; if (a.length >= L.hits) return false; a.push(clock); return true;
+        const S = stateOf(enemy).limit, k = key || id, a = (S[k] || []).filter(t => clock - t < L.window - 1e-6);
+        S[k] = a; if (a.length >= L.hits) return false; a.push(clock); return true;
     }
 
     // ------------------------------------------------------------------ đòn nào mang nguyên tố
@@ -124,7 +126,7 @@
 
     let inside = null;      // quái đang ở giữa takeDamage: nơi gọi tự lo hiệu ứng chết cho nó
     function dealReaction(target, id, owner, dir, opts) {
-        opts = opts || {}; if (!target.alive || !passesLimit(target, id)) return false;
+        opts = opts || {}; if (!target.alive || !passesLimit(target, id, opts.limitKey)) return false;
         const R = REACTIONS[id], impact = {
             type: opts.impact || 'light', reaction: id, tint: opts.tint || R.damageAs,
             source: { sourceType: 'reaction', sourceCharacterId: owner, canTriggerReactiveEffects: false }
@@ -136,6 +138,11 @@
         target.lastDamageSource = src; target.damageEventSeq = seq;
         if (!target.alive && target !== inside && window.spawnDeathParticles) window.spawnDeathParticles(target.position);
         return true;
+    }
+    // Chỉ để nguyên tố chạm vào quái (có thể kéo theo phản ứng khác), không có đòn đánh nào đi kèm.
+    function touch(target, id, gauge, owner, dir) {
+        const r = before(target, 0, dir, { element: { id, gauge, tag: null }, source: { sourceType: 'reaction', sourceCharacterId: owner } }); if (!r) return;
+        r.run.forEach(f => f()); if (!target.alive) clear(target);
     }
     function around(center, radius, skip) {
         return (window.enemies || []).filter(e => e !== skip && e.alive && takesElements(e) && Math.hypot(e.position.x - center.x, e.position.z - center.z) <= radius + (e.width || 1) / 2 && Math.abs(e.position.y - center.y) < 4);
@@ -172,10 +179,12 @@
             after(c) {
                 const p = c.enemy.position.clone(), v = fx(c.trigger);
                 if (window.spawnGroundRing) window.spawnGroundRing(ground(p), c.R.radius, v.main, { life: 0.45, startRatio: 0.2, thickness: 0.1 });
-                dealReaction(c.enemy, c.id, c.owner, c.dir, { tint: c.aura });
+                const limitKey = c.R.limitPerAura ? c.id + ':' + c.aura : null, dry = (c.R.dryAuras || []).includes(c.aura);
+                dealReaction(c.enemy, c.id, c.owner, c.dir, { tint: c.aura, limitKey });
                 around(p, c.R.radius, c.enemy).forEach(e => {
                     const d = away(p, e.position, c.dir);
-                    if (dealReaction(e, c.id, c.owner, d, { tint: c.aura, element: c.aura }) && window.spawnHitImpact) window.spawnHitImpact(e.position, d, { element: ELEMENTS[c.aura].vfx, weight: 'light' });
+                    if (dry) { touch(e, c.aura, c.R.gauge || 1, c.owner, d); return; }
+                    if (dealReaction(e, c.id, c.owner, d, { tint: c.aura, element: c.aura, limitKey }) && window.spawnHitImpact) window.spawnHitImpact(e.position, d, { element: ELEMENTS[c.aura].vfx, weight: 'light' });
                 });
             }
         }
@@ -205,7 +214,7 @@
             const R = REACTIONS[id], c = { enemy, id, R, pair, owner, dir: dir || new THREE.Vector3(0, 0, 1), amount: amp, trigger: ap.id, aura: pair.aura };
             if (!pair.coexist) { stay = false; const an = Math.min(S.auras[pair.aura].gauge, ap.gauge * pair.consume); drainAura(enemy, pair.aura, an); if (!pair.shared) left -= an / pair.consume; }
             const K = REACTION_KINDS[R.kind]; if (K.before) { K.before(c); amp = c.amount; amplified = amplified || !!c.amplified; } if (K.after) run.push(() => K.after(c));
-            say(enemy, id);
+            run.push(() => say(enemy, id));
         }));
         if (stay) applyAura(enemy, ap.id, ap.gauge);
         return { amount: amp, amplified, run };
@@ -225,20 +234,25 @@
     const ST = window.DAMAGE_NUMBER_STYLES;
     if (ST) {
         Object.keys(ELEMENTS).forEach(id => { const E = ELEMENTS[id], b = { fill: E.fill, stroke: E.stroke };
-            ST['el_' + id] = Object.assign({ font: 72, scale: 1.05, life: 0.85, rise: 1.8 }, b); ST['el_' + id + '_heavy'] = Object.assign({ font: 76, scale: 1.25, life: 0.95, rise: 2 }, b);
-            ST['el_' + id + '_launch'] = Object.assign({ font: 80, scale: 1.45, life: 1.2, rise: 2.6 }, b); ST['el_' + id + '_amp'] = Object.assign({ font: 84, scale: 1.6, life: 1.1, rise: 2.2 }, b); });
-        Object.keys(REACTIONS).forEach(id => { ST['re_' + id] = { fill: REACTIONS[id].fill, stroke: REACTIONS[id].stroke, font: 44, scale: 1.3, life: 1.25, rise: 0.45 }; });
+            ST['el_' + id] = Object.assign({ font: 72, scale: 1, life: 0.85, rise: 1.3 }, b); ST['el_' + id + '_re'] = Object.assign({ font: 72, scale: 0.85, life: 0.85, rise: 1 }, b); ST['el_' + id + '_heavy'] = Object.assign({ font: 76, scale: 1.25, life: 0.95, rise: 2 }, b);
+            ST['el_' + id + '_launch'] = Object.assign({ font: 80, scale: 1.45, life: 1.2, rise: 2.6 }, b); ST['el_' + id + '_amp'] = Object.assign({ font: 84, scale: 1.45, life: 1.1, rise: 1.3 }, b); });
+        Object.keys(REACTIONS).forEach(id => { ST['re_' + id] = { fill: REACTIONS[id].fill, stroke: REACTIONS[id].stroke, font: 44, scale: 1.25, life: 1.25, rise: 0.35, order: 1002 }; });
     }
     // Dùng trong getDamageNumberStyle (vfx.js). null = đòn không nguyên tố, giữ kiểu cũ.
     function numberStyle(impact) {
         const id = impact && (impact.tint || (impact.element && impact.element.id)); if (!id || !ST || !ST['el_' + id]) return null;
-        return 'el_' + id + (impact.amplified ? '_amp' : impact.type === 'launch' ? '_launch' : impact.type === 'heavy' ? '_heavy' : '');
+        return 'el_' + id + (impact.reaction ? '_re' : impact.amplified ? '_amp' : impact.type === 'launch' ? '_launch' : impact.type === 'heavy' ? '_heavy' : '');
     }
     const headOf = e => e.position.y + (e.hpBarBg ? e.hpBarBg.position.y : e.height * 0.5 + 0.35);      // ngay trên thanh máu
     const iconScale = e => Math.min(ELEMENT_CONFIG.icon.maxScale, Math.max(1, window.camera ? window.camera.position.distanceTo(e.position) / ELEMENT_CONFIG.icon.refDistance : 1));
+    const justSaid = [];    // chữ vừa hiện: một đòn vùng trúng cả bầy thì chỉ hiện tên phản ứng một lần
     function say(enemy, id) {
         const S = stateOf(enemy), L = ELEMENT_CONFIG.label; if (clock - (S.said[id] === undefined ? -9 : S.said[id]) < L.gap) return; S.said[id] = clock;
-        if (!window.spawnDamageNumber) return; const C = ELEMENT_CONFIG.icon, f = iconScale(enemy), p = enemy.position.clone(); p.y = headOf(enemy) + (C.above + L.above) * f; window.spawnDamageNumber(p, REACTIONS[id].name, 're_' + id);
+        for (let i = justSaid.length - 1; i >= 0; i--) if (clock - justSaid[i].t > L.mergeTime) justSaid.splice(i, 1);
+        if (justSaid.some(j => j.id === id && Math.hypot(j.x - enemy.position.x, j.z - enemy.position.z) < L.mergeDist)) return; const hang = justSaid.filter(j => Math.hypot(j.x - enemy.position.x, j.z - enemy.position.z) < L.mergeDist).length; justSaid.push({ id, t: clock, x: enemy.position.x, z: enemy.position.z });
+        if (!window.spawnDamageNumber) return; const C = ELEMENT_CONFIG.icon, f = iconScale(enemy), p = enemy.position.clone(); p.y = headOf(enemy) + (C.above + L.above) * f;
+        const cam = window.camera; if (cam) { const s = p.clone().project(cam); if (s.z < 1 && (hang || s.y > L.top)) { s.y = Math.min(s.y, L.top) - hang * L.row; p.copy(s.unproject(cam)); } }
+        window.spawnDamageNumber(p, REACTIONS[id].name, 're_' + id);
     }
 
     // Hình biểu tượng tự vẽ, tọa độ trong ô 64 x 64.

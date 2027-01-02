@@ -460,7 +460,7 @@
                 // Kích thước world-space cố định (không phụ thuộc độ dài chuỗi số) — đủ đọc rõ ở
                 // khoảng cách combat thông thường, không quá to gây rối mắt khi nhiều số chồng nhau.
                 sprite.scale.set(DAMAGE_NUMBER_SIZE.baseWidth * style.scale, DAMAGE_NUMBER_SIZE.baseHeight * style.scale, 1);
-                sprite.renderOrder = 999; // Luôn vẽ đè lên particle/enemy phía sau, tránh bị che khuất
+                sprite.renderOrder = style.order || 999; // Luôn vẽ đè lên particle/enemy phía sau, tránh bị che khuất
                 // Chống chồng số: đòn nhiều hit liên tiếp (NA3, Coordinated Attack cùng frame) lệch
                 // ngang ngẫu nhiên rộng hơn một chút; số 'electro' lệch sẵn sang 1 bên để không đè đúng
                 // lên số của đòn đánh trực tiếp đã kích hoạt nó.
