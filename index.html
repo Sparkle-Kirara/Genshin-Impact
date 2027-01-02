@@ -34,174 +34,65 @@
     <link rel="stylesheet" href="style/style.css">
     <!-- Vòng 2: lớp giao diện gọn — nạp sau style.css -->
     <link rel="stylesheet" href="style/giao-dien.css">
+    <!-- Vòng 3: màn mở đầu -->
+    <link rel="stylesheet" href="style/mo-dau.css">
     <link rel="icon" type="image/png" href="assets/icons/Genshin_Impact.png">
 </head>
 <body>
-    <!-- ============================================================ -->
-    <!-- OPENING / TITLE SCREEN (Pre-Alpha v0.9 – Prelude)             -->
-    <!-- ============================================================ -->
-    <!-- Chuyển NGUYÊN VẸN từ title_screen.html (prototype độc lập) — không thiết kế lại,
-         chỉ tích hợp. Đặt TRƯỚC #canvas-container, z-[999] (class Tailwind trên chính thẻ
-         #opening-root) để che phủ toàn bộ gameplay bên dưới trong lúc Opening đang chạy.
-         Logic điều khiển nằm trong scripts/opening.js — xem startGameplay() (cuối file này)
-         để biết điểm nối giữa Opening và gameplay chính. -->
+    <!-- MỞ ĐẦU / MÀN TIÊU ĐỀ (Vòng 3): phủ kín game cho tới khi nạp xong. Luồng: scripts/opening.js, cảnh 3D:
+         scripts/opening-scene.js (chèn canvas vào #opening-stage), hình thức: style/mo-dau.css. -->
     <div id="opening-root" class="fixed inset-0 z-[999]">
+        <div id="opening-stage"></div>
 
-        <!-- Top Status Bar (Latency & Audio Toggle) -->
-        <div class="top-status-bar">
-            <div class="ping-badge">
-                <i class="fa-solid fa-wifi"></i>
-                <span>24ms</span>
-            </div>
-            <!-- Alpha M9: số phiên bản thật (trước đây là một số phiên bản giả kiểu game live — KI-303); khớp <title>, Paimon Menu và file VERSION. -->
-            <div id="game-version-label">Alpha v1.0</div>
-            <div id="audio-toggle-btn" class="utility-btn" style="width: 32px; height: 32px; font-size: 12px; border-radius: 50%;" title="Toggle Sound">
-                <i class="fa-solid fa-volume-high" id="audio-icon"></i>
-            </div>
+        <div id="opening-intro" class="show">
+            <i class="fa-solid fa-fan"></i>
+            <p>Game do người hâm mộ tự làm</p>
+            <small>Lấy cảm hứng từ Genshin Impact, không liên kết với HoYoverse.</small>
         </div>
 
-        <!-- Stage Layer 1: Logo Video / Dynamic Canvas -->
-        <div id="stage-logo" class="stage-layer active">
-            <video id="video-logo" class="media-background" playsinline muted></video>
-            <canvas id="canvas-logo" class="media-background"></canvas>
-        </div>
-
-        <!-- Stage Layer 2: Main Background Video / Canvas -->
-        <div id="stage-background" class="stage-layer">
-            <video id="video-background" class="media-background" playsinline loop muted></video>
-            <canvas id="canvas-background" class="media-background"></canvas>
-        </div>
-
-        <!-- Stage Layer 3: Celestial Door Approach Video / Canvas -->
-        <div id="stage-door-intro" class="stage-layer">
-            <video id="video-door-intro" class="media-background" playsinline muted></video>
-            <canvas id="canvas-door-intro" class="media-background"></canvas>
-        </div>
-
-        <!-- Stage Layer 4: Door Opening Video / Canvas -->
-        <div id="stage-open-door" class="stage-layer">
-            <video id="video-open-door" class="media-background" playsinline muted></video>
-            <canvas id="canvas-open-door" class="media-background"></canvas>
-        </div>
-
-        <!-- Stage Layer 5: Loading Scene Video / Canvas -->
-        <div id="stage-loading-scene" class="stage-layer">
-            <video id="video-loading-scene" class="media-background" playsinline muted></video>
-            <canvas id="canvas-loading-scene" class="media-background"></canvas>
-        </div>
-
-        <!-- Character Name Popup -->
-        <div id="popup-character-name" class="popup-backdrop">
-            <div class="genshin-modal">
-                <div class="modal-title-wrapper">
-                    <div class="modal-title">Enter Character Name</div>
-                    <div class="title-divider">
-                        <div class="line"></div>
-                        <div class="diamond"></div>
-                        <div class="line"></div>
-                    </div>
-                </div>
-                <div class="input-container">
-                    <input type="text" id="input-char-name" class="genshin-input" placeholder="Traveler" maxlength="16" autocomplete="off" spellcheck="false" />
-                    <div class="char-counter"><span id="char-count">0</span> / 16</div>
-                </div>
-                <div class="modal-buttons">
-                    <button id="btn-cancel-name" class="genshin-btn genshin-btn-secondary">Cancel</button>
-                    <button id="btn-confirm-name" class="genshin-btn genshin-btn-primary" disabled>Confirm</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Start Overlay UI -->
         <div id="start-overlay">
-            <div class="overlay-center" id="btn-start-game">
-                <div class="start-title-box">
-                    <div class="start-title">START</div>
-                </div>
-                <div class="press-enter-prompt">──────── PRESS TO ENTER ────────</div>
-                
-                <div class="server-box" id="btn-server-select">
-                    <i class="fa-solid fa-circle-check server-check"></i>
-                    <span>Asia</span>
-                    <i class="fa-solid fa-angle-right" style="font-size: 12px; margin-left: 6px; opacity: 0.6;"></i>
-                </div>
-
-                <div class="user-account-box">
-                    <i class="fa-regular fa-user"></i>
-                    <span id="display-user-name">User: H****o2</span>
-                </div>
-            </div>
-
-            <!-- Bottom Right Utilities -->
-            <div class="bottom-right-utilities">
-                <button id="btn-news" class="utility-btn" title="News / Calendar">
-                    <i id="icon-news" class="fa-regular fa-newspaper"></i>
-                </button>
-                <button id="btn-logout" class="utility-btn" title="Logout">
-                    <i id="icon-logout" class="fa-solid fa-right-from-bracket"></i>
-                </button>
+            <button id="btn-start-game" aria-label="Chạm để bắt đầu"><span><b>Chạm để bắt đầu</b></span></button>
+            <div id="opening-footer"><span id="game-version-label">Alpha v1.0</span><span id="opening-player"></span></div>
+            <div class="opening-tools">
+                <button id="audio-toggle-btn" aria-label="Tắt tiếng" title="Âm thanh"><i class="fa-solid fa-volume-high" id="audio-icon"></i></button>
+                <button id="btn-opening-fullscreen" aria-label="Toàn màn hình" title="Toàn màn hình"><i class="fa-solid fa-expand"></i></button>
+                <button id="btn-news" aria-label="Có gì mới" title="Có gì mới"><i class="fa-solid fa-calendar-days"></i></button>
             </div>
         </div>
 
-        <!-- Fake Loading Overlay Screen -->
+        <div id="popup-character-name" class="opening-modal">
+            <div class="opening-card">
+                <h2>Bạn tên là gì?</h2>
+                <div class="opening-field">
+                    <input type="text" id="input-char-name" placeholder="Traveler" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Tên của bạn">
+                    <span><span id="char-count" style="position:static">0</span>/16</span>
+                </div>
+                <button id="btn-confirm-name">Xác nhận</button>
+            </div>
+        </div>
+
+        <div id="news-modal" class="opening-modal">
+            <div class="opening-card">
+                <button class="opening-close" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+                <h2>Có gì mới</h2>
+                <h3>Cổng Gió</h3><p>Màn mở đầu mới. Trời đổi theo giờ trên máy bạn: bình minh, ban ngày, hoàng hôn và đêm.</p>
+                <h3>Vọng Phong</h3><p>Vùng đất mới phía sau Tháp Canh Cổ: các đảo bay, cột gió, câu đố đèn và một nhiệm vụ.</p>
+                <h3>Giao diện gọn hơn</h3><p>Giữa màn hình để trống cho cảnh. Trang Nhân vật mới xem được cả sáu người.</p>
+            </div>
+        </div>
+
         <div id="loading-overlay">
-            <div class="element-icons-container">
-                <div class="element-icon" style="--icon-color: #74e2b0;" title="Anemo"><i class="fa-solid fa-wind"></i></div>
-                <div class="element-icon" style="--icon-color: #fab639;" title="Geo"><i class="fa-solid fa-mountain"></i></div>
-                <div class="element-icon" style="--icon-color: #af73e6;" title="Electro"><i class="fa-solid fa-bolt"></i></div>
-                <div class="element-icon" style="--icon-color: #a5e233;" title="Dendro"><i class="fa-solid fa-leaf"></i></div>
-                <div class="element-icon" style="--icon-color: #4cc2f8;" title="Hydro"><i class="fa-solid fa-droplet"></i></div>
-                <div class="element-icon" style="--icon-color: #ef5a3f;" title="Pyro"><i class="fa-solid fa-fire"></i></div>
-                <div class="element-icon" style="--icon-color: #8ce3e8;" title="Cryo"><i class="fa-regular fa-snowflake"></i></div>
+            <div class="icons">
+                <i class="element-icon fa-solid fa-wind" style="--icon-color:#48b99a" title="Phong"></i>
+                <i class="element-icon fa-solid fa-mountain" style="--icon-color:#d99a2b" title="Nham"></i>
+                <i class="element-icon fa-solid fa-bolt" style="--icon-color:#9a63d8" title="Lôi"></i>
+                <i class="element-icon fa-solid fa-leaf" style="--icon-color:#7aa82a" title="Thảo"></i>
+                <i class="element-icon fa-solid fa-droplet" style="--icon-color:#3f9fdc" title="Thủy"></i>
+                <i class="element-icon fa-solid fa-fire" style="--icon-color:#e2593c" title="Hỏa"></i>
+                <i class="element-icon fa-solid fa-snowflake" style="--icon-color:#5cbccb" title="Băng"></i>
             </div>
-            <div style="width: 280px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; position: relative;">
-                <div id="loading-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #d3bc8e, #f3e6cd); transition: width 0.3s ease;"></div>
-            </div>
-            <div class="loading-tip" id="loading-tip-text">Mẹo: Thêm game vào Màn hình chính, chơi Toàn màn hình và xoay ngang máy để có trải nghiệm nhập vai tốt nhất!</div>
+            <div id="loading-tip-text"></div>
         </div>
-
-        <!-- Final Stage: Entering Game Message -->
-        <div id="entering-game-card" class="entering-game-card">
-            <div class="game-title-splash">GENSHIN IMPACT</div>
-            <div class="welcome-msg">Entering Game...</div>
-            <div style="font-size: 14px; color: var(--genshin-text-muted); margin-bottom: 30px;" id="welcome-traveler-label">Welcome, Traveler!</div>
-            <button id="btn-restart-prototype" class="genshin-btn genshin-btn-primary">
-                <i class="fa-solid fa-rotate-left"></i> Restart Prototype
-            </button>
-        </div>
-
-        <!-- News Modal -->
-        <div id="news-modal" class="generic-modal-backdrop">
-            <div class="modal-card">
-                <div class="modal-card-header">
-                    <span>Announcements & Calendar</span>
-                    <button class="close-modal-btn js-close-modal" data-modal-id="news-modal"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-                <div style="font-size: 14px; line-height: 1.6; color: var(--genshin-text-light);">
-                    <p style="margin-bottom: 12px; color: var(--genshin-gold);">✦ Version 4.8 Event Calendar</p>
-                    <p style="margin-bottom: 12px;">Participate in the seasonal adventure quest to unlock exclusive rewards, talent materials, and Primogems!</p>
-                    <p style="color: var(--genshin-text-muted); font-size: 12px;">Server Maintenance Complete | All Rewards Sent</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Logout Modal -->
-        <div id="logout-modal" class="generic-modal-backdrop">
-            <div class="modal-card" style="max-width: 400px; text-align: center;">
-                <div class="modal-card-header" style="justify-content: center; border: none; padding-bottom: 0;">
-                    <span>Log Out</span>
-                </div>
-                <p style="margin: 16px 0 24px; color: var(--genshin-text-muted); font-size: 14px;">Are you sure you want to log out of the current account?</p>
-                <div class="modal-buttons">
-                    <button class="genshin-btn genshin-btn-secondary js-close-modal" data-modal-id="logout-modal">Cancel</button>
-                    <button class="genshin-btn genshin-btn-primary js-close-modal" data-modal-id="logout-modal">Confirm</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Audio element created dynamically from ASSET_CONFIG -->
-        <audio id="bgm-audio" loop preload="auto"></audio>
-
     </div>
 
     <!-- CONTAINER CHỨA CANVAS GAME 3D -->
@@ -1948,6 +1839,8 @@
             window.animate();
         };
     </script>
+    <!-- Vòng 3: cảnh 3D của màn mở đầu, phải nạp trước opening.js -->
+    <script src="scripts/opening-scene.js"></script>
     <script src="scripts/opening.js"></script>
     <script>
         // --- ĐIỂM KHỞI ĐỘNG DUY NHẤT CỦA TRANG (Pre-Alpha v0.9) ---
