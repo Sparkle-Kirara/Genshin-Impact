@@ -14,6 +14,17 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Bài học cho vòng sau:
 ```
 
+## Vòng 3 · 02/01/2027
+- Ý tưởng: làm lại màn mở đầu thành một cảnh 3D thật: đường đá nổi trên biển mây dẫn tới Cổng Gió, chạm một lần thì bay qua cổng vào game. Nguồn: ảnh màn tiêu đề Genshin chủ dự án gửi, chỉ học bố cục. Cổng, cột, diều, cờ, hoa văn đều tự dựng bằng mã.
+- Vì sao chọn: chủ dự án yêu cầu: "mình muốn mô phỏng lại hoạt cảnh giống Genshin", "không cần copy y chang, nhưng học cách sắp xếp bố cục theo cho hợp".
+- Nhánh: `vong-3-mo-dau`
+- Kiểm tra máy: @@KQ@@. Cố tình cài 15 lỗi ở màn mở đầu: bắt được cả 15.
+- Người đánh giá: SỬA. Lỗi nặng: ai bật "Bỏ qua mở đầu" rồi thoát về màn hình chính thì kẹt cứng trên điện thoại, vì màn chữ giới thiệu không được gỡ. Kèm Enter ở ô tên không tác dụng, chuột bị khóa ở tiêu đề (có từ trước), nhân vật đi được trong lúc màn nạp còn che, một mẹo nói sai luật chơi, chữ chân màn hình khó đọc. Đã sửa các điểm đó và thêm bài kiểm tra. Chưa nhờ đánh giá lại lần hai.
+- Quyết định cần chủ dự án xem: trời đổi theo giờ trên máy; màn chữ đầu tiên ghi rõ đây là game người hâm mộ tự làm; bỏ màn logo "CELESTIAL STUDIOS", nút Đăng xuất, server, ping và thẻ "Entering Game" (đều là đồ giả); không còn phát 5 video mở đầu (kho không có các file này); nhạc nền mới do Claude viết bằng mã.
+- Điểm còn nghi ngờ: chưa nghe nhạc bằng tai thật, chưa thử trên điện thoại thật (độ mượt, bàn phím ảo có che ô tên không). Sau khi thoát về tiêu đề, máy giữ hai ngữ cảnh WebGL cùng lúc cho tới khi chơi tiếp.
+- Chủ dự án:
+- Bài học: thử bằng đúng thao tác của người chơi (chạm), không thay bằng phím tắt: phím Enter đi vòng qua lớp che nên bài kiểm tra báo đạt trong khi màn hình kẹt.
+
 ## Vòng 2 · 02/01/2027
 - Ý tưởng: làm lại giao diện cho gọn, nhất là trên điện thoại. Nguồn: 4 ảnh chụp Genshin chủ dự án gửi, chỉ học cách xếp bố cục.
 - Vì sao chọn: chủ dự án yêu cầu: "Giao diện trước giờ vẫn còn hơi rối, và nhất là trên điện thoại, bố cục chưa được gọn và vẫn hơi khó trải nghiệm và xem được màn hình đầy đủ".
@@ -22,7 +33,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Người đánh giá: SỬA. Lỗi nặng: bấm thẳng nút Nhân vật trên HUD thì menu trượt ra đè lên trang; bài kiểm tra cũ bỏ sót vì nó mở menu, đợi, rồi mới mở trang. Cùng 5 nhóm điểm nhẹ hơn. Đã sửa các điểm đó và thêm bài kiểm tra cho ba điểm về menu. Chưa nhờ đánh giá lại lần hai.
 - Quyết định cần chủ dự án xem: đội hình chuyển sang bên phải; nút Burst trên máy tính chuyển sang cạnh Skill; nút mờ bớt sau 5 giây không chạm; trang Kỹ năng cũ nhập vào trang Nhân vật; tên và lời mô tả 12 kỹ năng do Claude đặt.
 - Điểm còn nghi ngờ: chưa thử trên điện thoại thật. Hàng đội hình cao 36 tới 41 px và xếp sát nhau, có thể dễ chạm nhầm hơn nút tròn cũ. Màn rất nhỏ (568×320) lời nhắc dài vẫn bị cắt.
-- Chủ dự án:
+- Chủ dự án: gộp PR #3.
 - Bài học: bài kiểm tra phải đi đúng đường người chơi đi (chạm nút thật), không gọi thẳng hàm rồi đợi cho êm.
 
 ## Vòng 1 · 02/01/2027
@@ -33,7 +44,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Người đánh giá: SỬA. Lỗi nặng: bấm Đánh khi đang lượn ngoài đảo, được gió đưa về xong thì kẹt, không đánh được nữa. Cùng 6 điểm nhẹ hơn. Đã sửa cả 7 và thêm bài kiểm tra cho hai điểm nặng nhất. Chưa nhờ đánh giá lại lần hai.
 - Quyết định cần chủ dự án xem: rơi khỏi đảo không mất máu; gục trên đảo thì hồi sinh ở Bến Diều; đánh văng quái khỏi đảo tính là hạ; nhiệm vụ 2 chỉ hiện trên màn hình sau khi nhận thưởng nhiệm vụ 1, nhưng bay tới sớm vẫn nhận được; trong cột gió mở cánh được ngay khi rời đất.
 - Điểm còn nghi ngờ: chưa thử trên điện thoại thật; độ khó trận trên đài; 15 giây cho ba lò có vừa tay không.
-- Chủ dự án:
+- Chủ dự án: gộp PR #2.
 - Bài học: mọi chỗ dịch chuyển người chơi phải trả `attackState` về `idle`. Ngưỡng mở cánh lượn trên điện thoại là 2,6 m trong khi cú nhảy cao khoảng 2,7 m, nên nhảy tại chỗ rồi lượn gần như không bấm kịp. Tính năng dựa vào lượn phải thử bằng chạm.
 
 ## Vòng 0 · 01/01/2027

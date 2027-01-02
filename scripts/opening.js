@@ -28,9 +28,9 @@
         'Bấm Đánh đúng nhịp để nối chuỗi, giữ nút để ra trọng kích.',
         'Đang lượn mà bấm Đánh thì nhân vật đâm thẳng xuống.',
         'Nhảy trong cột gió rồi bấm Nhảy lần nữa để mở cánh lượn.',
-        'Thủy gặp Hỏa gây thêm sát thương. Đổi nhân vật ngay sau khi dùng kỹ năng.',
+        'Mỗi nhân vật có một Kỹ năng và một Nộ riêng. Xem trong trang Nhân vật, thẻ Kỹ năng.',
         'Vọng Phong nằm phía sau Tháp Canh Cổ. Tìm cột gió để lên các đảo bay.',
-        'Hết thể lực thì không leo, bơi hay lượn được. Đứng yên một chút để hồi.'
+        'Để ý vòng thể lực khi bơi: cạn thể lực giữa hồ là chết đuối.'
     ];
     const $ = id => document.getElementById(id), root = $('opening-root');
     let state = 'off';                 // off | intro | name | title | flying | loading
@@ -83,7 +83,7 @@
         },
         mute(on) { this.muted = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0 : 0.5, this.ctx.currentTime, 0.08); if (this.file) this.file.muted = on; }
     };
-    document.addEventListener('visibilitychange', () => { if (!sound.ctx) return; if (document.hidden) sound.ctx.suspend(); else sound.ctx.resume(); });
+    document.addEventListener('visibilitychange', () => { if (!sound.ctx) return; if (document.hidden) { sound.ctx.suspend(); if (sound.file) sound.file.pause(); } else { sound.ctx.resume(); if (sound.file) sound.file.play().catch(() => {}); } });
     // Cú chạm đầu tiên ở bất kỳ đâu trên màn mở đầu: cho phép phát tiếng.
     ['pointerup', 'keydown'].forEach(t => root.addEventListener(t, () => { if ((state === 'name' || state === 'title') && sound.unlock()) sound.start(); }, true));
 
@@ -141,30 +141,35 @@
         progress(0.3); await nextFrame(); await wait(0.1);
         try { enterGame(); } catch (e) { $('loading-tip-text').textContent = 'Không vào được game. Hãy tải lại trang.'; throw e; }
         progress(0.7); for (let i = 0; i < CFG.framesBeforeShow; i++) { await nextFrame(); progress(0.7 + 0.3 * (i + 1) / CFG.framesBeforeShow); }
+        window.isGamePaused = true;                    // đã vẽ xong vài khung: đứng yên chờ màn nạp mở ra
         await wait(Math.max(0.15, CFG.loadingMin - (performance.now() - t0) / 1000)); hideRoot();
     }
-    function hideRoot() { setState('off'); root.style.opacity = '0'; setTimeout(() => { if (state !== 'off') return; root.style.display = 'none'; $('loading-overlay').classList.remove('show'); }, 700); }
+    function hideRoot() { setState('off'); release(); root.style.opacity = '0'; setTimeout(() => { if (state !== 'off') return; root.style.display = 'none'; $('loading-overlay').classList.remove('show'); }, 700); }
     // Lần đầu: dựng toàn bộ game. Các lần sau (Thoát về màn hình chính rồi chơi lại): game vẫn còn nguyên trong bộ nhớ, chỉ hiện lại.
     function enterGame() {
-        window.isOpeningActive = false;
-        if (!entered) { entered = true; if (window.startGameplay) window.startGameplay(); return; }
-        showGameLayers(true); window.isGamePaused = false;
+        if (!entered) { entered = true; if (window.startGameplay) window.startGameplay(); } else { showGameLayers(true); if (window.renderer) window.renderer.render(window.scene, window.camera); }
     }
+    // Mở khóa điều khiển. Chỉ gọi khi người chơi bắt đầu nhìn thấy game: trước đó mà chạy thì nhân vật đi mù sau màn nạp.
+    function release() { window.isOpeningActive = false; window.isGamePaused = false; }
     function showGameLayers(on) { $('canvas-container').classList.toggle('hidden', !on); const e = $(window.isMobile ? 'mobile-controls' : 'desktop-hud'); if (e) e.classList.toggle('hidden', !on); }
 
     // ---------------------------------------------------------------- điểm vào
     window.runOpeningFlow = function () {
         const s = savedSettings();
-        if (s && s.skipOpening === true) { root.style.display = 'none'; enterGame(); return; }
+        if (s && s.skipOpening === true) { root.style.display = 'none'; enterGame(); release(); return; }
         runIntro();
     };
     window.returnToTitle = async function () {
         window.isGamePaused = true; window.isOpeningActive = true; if (window.music) window.music.stopAll();
-        if (document.pointerLockElement) document.exitPointerLock();      // togglePauseMenu(false) vừa khóa chuột lại, không nhả thì không bấm được gì
-        setState('title'); ['loading-overlay', 'start-overlay', 'popup-character-name'].forEach(i => $(i).classList.remove('show'));
+        if (document.pointerLockElement) document.exitPointerLock();
+        setState('title'); ['opening-intro', 'loading-overlay', 'start-overlay', 'popup-character-name'].forEach(i => $(i).classList.remove('show'));
         root.style.display = ''; root.style.opacity = '0'; void root.offsetWidth; root.style.opacity = '1';
         await wait(0.65); showGameLayers(false); openScene(); showTitle();
     };
+
+    // Đóng menu để thoát thì togglePauseMenu(false) xin khóa chuột, và khóa chỉ tới SAU đó: phải nhả ngay lúc nó tới, không thì ở tiêu đề
+    // chuột vô hình, không bấm được gì.
+    document.addEventListener('pointerlockchange', () => { if (window.isOpeningActive && document.pointerLockElement) document.exitPointerLock(); });
 
     // ---------------------------------------------------------------- nút bấm
     $('btn-start-game').addEventListener('click', start);
@@ -173,7 +178,7 @@
     window.addEventListener('keydown', e => {
         if (state === 'off' || e.repeat) return;
         if (e.key === 'Escape') { closeModals(); return; }
-        if (e.key !== 'Enter' || document.querySelector('#opening-root .opening-modal.show')) return;
+        if (e.key !== 'Enter' || $('news-modal').classList.contains('show')) return;
         const phu = document.activeElement && document.activeElement.closest('.opening-tools'); if (phu) return;      // đang chọn nút phụ bằng bàn phím
         e.preventDefault(); if (state === 'intro' && skipIntro) skipIntro(); else if (state === 'name') confirmName(); else if (state === 'title') start(); else if (state === 'flying') window.OpeningScene.hurry();
     });

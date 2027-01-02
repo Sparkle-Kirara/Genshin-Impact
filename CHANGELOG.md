@@ -3,6 +3,35 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
+## Chưa phát hành — Vòng 3: màn mở đầu Cổng Gió
+
+Test: `CHI="Mở đầu|Người chơi mới" npm test`.
+
+### Added
+
+- `scripts/opening-scene.js`: cảnh 3D của màn tiêu đề (đường đá nổi, Cổng Gió, cột đá lơ lửng, diều, biển mây), dựng hoàn toàn bằng
+  mã. Trời theo giờ trên máy: bình minh, ban ngày, hoàng hôn, đêm. Khoảng 370 lệnh vẽ, bằng một phần ba lúc chơi.
+- Chạm một lần: máy quay bay dọc con đường, cổng mở, ánh sáng tràn ra rồi vào game. Chạm thêm khi đang bay thì bay nhanh hơn.
+- Nhạc nền và tiếng cổng mở tổng hợp bằng Web Audio. Có file `assets/opening/title/background.mp3` thì vẫn dùng file đó.
+- Nút toàn màn hình và bảng Có gì mới với nội dung thật.
+
+### Improved
+
+- `scripts/opening.js` viết lại (1161 dòng còn khoảng 200), hình thức chuyển sang `style/mo-dau.css`, bỏ khoảng 550 dòng CSS cũ.
+- Từ lúc chạm tới lúc vào game: trước phải chạm hai lần và chờ tối thiểu khoảng 23 giây, nay một lần chạm và khoảng 7 giây.
+- Thanh tải giả thay bằng bảy biểu tượng nguyên tố sáng theo tiến độ nạp thật. Mẹo viết lại bằng tiếng Việt, đúng với game này.
+- Ô nhập tên: để trống thì lấy tên Traveler, trên điện thoại không tự bật bàn phím.
+
+### Fixed
+
+- Xoay màn hình khi còn ở màn tiêu đề không còn báo lỗi `camera is not defined`.
+- Máy tính: thoát về màn hình chính không còn bị khóa chuột. Điều khiển chỉ mở khi màn nạp bắt đầu mờ đi.
+- KI-303: hết dữ liệu giả ở màn tiêu đề (ping, server, tài khoản, sự kiện 4.8). KI-330: không còn 5 canvas đổi cỡ trong lúc chơi.
+
+### Removed
+
+- Màn logo, màn cửa hai bước, nút Đăng xuất, thẻ "Entering Game", và đường phát 5 video mở đầu (các file này không có trong kho).
+
 ## Chưa phát hành — Vòng 2: giao diện gọn
 
 Test: `CHI="HUD|Bố cục|Hội thoại|Các trang|Trang Nhân vật|Paimon" npm test`.

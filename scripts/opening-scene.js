@@ -7,8 +7,8 @@
 //   OpeningScene.fly(xong)        bay dọc con đường, cổng mở; gọi xong() đúng một lần khi màn hình đã trắng
 //   OpeningScene.hurry()          đang bay mà chạm thêm -> bay nhanh hơn
 //   OpeningScene.close()          giải phóng toàn bộ, trả lại ngữ cảnh WebGL (game cần một ngữ cảnh riêng ngay sau đó)
-// Cảnh có ngữ cảnh WebGL riêng vì lúc này renderer của game chưa tồn tại. Phải close() trước khi vào game: điện thoại yếu
-// giữ hai ngữ cảnh cùng lúc dễ bị hệ thống thu hồi một cái.
+// Cảnh có ngữ cảnh WebGL riêng vì lúc này renderer của game chưa tồn tại. Phải close() trước khi vào game.
+// Riêng lúc Thoát về màn hình chính thì hai ngữ cảnh cùng sống tới khi chơi tiếp (game được giữ nguyên trong bộ nhớ).
 (function () {
     'use strict';
     // ---------------------------------------------------------------- số chỉnh được

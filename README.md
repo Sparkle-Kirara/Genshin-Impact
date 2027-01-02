@@ -5,8 +5,8 @@ Không có bước build: **thư mục này chính là bản chạy**. Phiên b�
 
 ## Chạy game
 
-1. Đặt thư mục `assets/` (video Opening, nhạc, icon — **không nằm trong repository**, xem bảng dưới) cạnh `index.html`.
-   Thiếu asset game vẫn chạy (Opening vẽ bằng canvas dự phòng, nhạc im lặng), chỉ có lỗi 404 trong console.
+1. Đặt thư mục `assets/` (nhạc, icon — **không nằm trong repository**, xem bảng dưới) cạnh `index.html`.
+   Thiếu asset game vẫn chạy (màn mở đầu dùng nhạc tổng hợp, nhạc trong game im lặng), chỉ có lỗi 404 trong console.
 2. Phục vụ thư mục bằng web server tĩnh bất kỳ, rồi mở trang:
 
    ```bash
@@ -35,12 +35,7 @@ Tên file phân biệt HOA/thường trên web server Linux.
 | Đường dẫn | Dùng cho | Nếu thiếu |
 |---|---|---|
 | `assets/icons/Genshin_Impact.png` | icon tab trình duyệt | không có icon |
-| `assets/opening/intro/logo.mp4` | logo mở đầu | vẽ canvas dự phòng |
-| `assets/opening/title/background.mp4` | nền màn hình tiêu đề (lặp) | vẽ canvas dự phòng |
 | `assets/opening/title/background.mp3` | nhạc màn hình tiêu đề | nhạc tổng hợp WebAudio |
-| `assets/opening/door/door_intro.mp4` | cảnh tiến tới cánh cửa | vẽ canvas dự phòng |
-| `assets/opening/door/open_door.mp4` | cảnh mở cửa | vẽ canvas dự phòng |
-| `assets/opening/loading/loading_scene.mp4` | cảnh tải | vẽ canvas dự phòng |
 | `assets/audio/bg_ost` → `ost1.mp3` … `ost9.mp3` | nhạc nền khám phá (`BG_OST_QUANTITY = 9` trong `index.html`) | im lặng |
 | `assets/audio/combat_ost` → `ost1.mp3` … `ost8.mp3` | nhạc chiến đấu (`COMBAT_OST_QUANTITY = 8`) | im lặng |
 

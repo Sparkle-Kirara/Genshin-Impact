@@ -430,6 +430,7 @@ await muc('Nút nhanh trên HUD mở đúng trang, mở đóng menu dồn dập 
 
 // ---- Vòng 3: màn mở đầu
 const choMan = (pg, m) => pg.waitForFunction(m => document.getElementById('opening-root').dataset.man === m, m, { timeout: 90000 });
+const anHan = pg => pg.waitForFunction(() => getComputedStyle(document.getElementById('opening-root')).display === 'none', null, { timeout: 15000 });
 const voiGio = async (pg, gio) => pg.addInitScript(g => { Date.prototype.getHours = () => g; }, gio);
 // Save của người đang chơi dở: cấp 7, đứng ở chỗ riêng. Không bật "Bỏ qua mở đầu".
 const LUU_DO = { [KHOA_LUU]: JSON.stringify({ version: 2, savedAt: 1, player: { characterName: 'Hưởng', level: 7, exp: 12 }, settings: { skipOpening: false, fullscreen: false } }) };
@@ -458,7 +459,7 @@ await muc('Mở đầu: người có save không mất tiến trình, chạm m�
   await pg.tap('#btn-news'); await pg.waitForSelector('#news-modal.show'); await pg.waitForTimeout(500); can(await pg.evaluate(() => document.getElementById('opening-root').dataset.man) === 'title', 'Bấm nút phụ mà game bắt đầu'); await pg.tap('.opening-close'); await pg.waitForTimeout(500); await pg.tap('#audio-toggle-btn');
   await pg.waitForTimeout(1200); can(await pg.evaluate(([k, v]) => localStorage.getItem(k) === v, [KHOA_LUU, LUU_DO[KHOA_LUU]]), 'Màn tiêu đề ghi đè save của người chơi');
   await pg.evaluate(() => { window.__dung = 0; const f = startGameplay; window.startGameplay = () => { __dung++; window.__canh = !!document.getElementById('canvas-opening'); f(); }; });
-  await pg.tap('#btn-start-game'); await pg.waitForFunction(() => OpeningScene.openness > .3 || !OpeningScene.isOpen, null, { timeout: 60000 }); await choVaoGame(pg, 120000); await choMan(pg, 'off'); await pg.waitForTimeout(900);
+  await pg.tap('#btn-start-game'); await pg.waitForFunction(() => OpeningScene.openness > .3 || !OpeningScene.isOpen, null, { timeout: 60000 }); await choVaoGame(pg, 120000); await choMan(pg, 'off'); await anHan(pg);
   const r = await pg.evaluate(() => ({ dung: __dung, canh: __canh, cap: player.level, an: getComputedStyle(document.getElementById('opening-root')).display, mo: OpeningScene.isOpen }));
   can(r.dung === 1, `startGameplay chạy ${r.dung} lần`); can(!r.canh && !r.mo, 'Vào game mà cảnh mở đầu còn giữ WebGL'); can(r.cap === 7, `Mất cấp: còn cấp ${r.cap}`); can(r.an === 'none', 'Màn mở đầu còn che game'); sach(pg);
 });
@@ -468,11 +469,24 @@ await muc('Mở đầu: thoát về tiêu đề rồi chơi tiếp, không dựn
   for (let i = 0; i < 2; i++) {
     const x = 3 + i; await pg.evaluate(x => { player.position.set(x, 1, 6); togglePauseMenu(true); }, x); await pg.waitForTimeout(500); await pg.evaluate(() => confirmQuitToTitle());
     await pg.waitForSelector('#start-overlay.show', { timeout: 60000 }); can(await pg.evaluate(() => isOpeningActive && isGamePaused && document.getElementById('canvas-container').classList.contains('hidden')), 'Về tiêu đề mà game còn chạy');
-    await pg.keyboard.press('Enter'); await choMan(pg, 'flying'); await pg.touchscreen.tap(300, 120); await choMan(pg, 'off'); await pg.waitForTimeout(900);
+    // Chạm thật vào giữa màn hình, đúng như người chơi: có gì che phía trên là kẹt ngay.
+    await pg.waitForTimeout(700); await pg.touchscreen.tap(420, 200); await choMan(pg, 'flying'); await pg.touchscreen.tap(300, 120); await choMan(pg, 'off'); await anHan(pg);
     const r = await pg.evaluate(() => ({ lan: __lan, cung: scene === __canhGame, x: player.position.x, dung: isGamePaused, hud: !document.getElementById('mobile-controls').classList.contains('hidden'), mo: OpeningScene.isOpen }));
     can(!r.lan && r.cung, 'Chơi tiếp mà game bị dựng lại'); can(Math.abs(r.x - x) < 1.5, `Nhân vật nhảy chỗ: x ${r.x.toFixed(1)}`); can(!r.dung && r.hud && !r.mo, 'Chơi tiếp mà game còn dừng hoặc mất nút');
   }
   const a = await pg.evaluate(() => __khung); await pg.waitForFunction(a => __khung > a + 4, a, { timeout: 30000 }); sach(pg);
+});
+
+await muc('Mở đầu trên máy tính: Enter ở ô tên, chuột không kẹt khi thoát về tiêu đề, không đi mù sau màn nạp', async () => {
+  const pg = await mo({ may: MAY_TINH, luu: {}, vaoGame: false }); await pg.waitForSelector('#popup-character-name.show', { timeout: 60000 }); await pg.waitForTimeout(500);
+  await pg.keyboard.type('Lan'); await pg.keyboard.press('Enter'); await pg.waitForSelector('#start-overlay.show', { timeout: 8000 }).catch(() => can(false, 'Gõ tên rồi Enter mà không qua')); await pg.waitForTimeout(700);
+  await pg.keyboard.press('Enter'); await choMan(pg, 'loading'); await pg.waitForFunction(() => window.player && player.mesh && window.partyState && partyState.some(Boolean), null, { timeout: 90000 });
+  await pg.evaluate(() => { window.__x0 = [player.position.x, player.position.z]; document.getElementById('opening-root').__theo = setInterval(() => { if (document.getElementById('opening-root').dataset.man === 'loading') window.__x1 = [player.position.x, player.position.z]; }, 20); });
+  await pg.keyboard.down('w'); await choMan(pg, 'off'); await pg.keyboard.up('w'); const d = await pg.evaluate(() => window.__x1 ? Math.hypot(__x1[0] - __x0[0], __x1[1] - __x0[1]) : 0); can(d < .3, `Màn nạp còn che mà nhân vật đã đi ${d.toFixed(1)} m`);
+  await choVaoGame(pg, 60000); can(await pg.evaluate(() => player.playerName) === 'Lan', 'Tên không được giữ'); await anHan(pg);
+  await pg.mouse.click(640, 300); await pg.waitForTimeout(400); await pg.evaluate(() => togglePauseMenu(true)); await pg.waitForTimeout(600); await pg.click('#close-menu-btn'); await pg.click('#quit-confirm-confirm-btn');
+  await pg.waitForSelector('#start-overlay.show', { timeout: 60000 }); await pg.waitForTimeout(700); can(!await pg.evaluate(() => document.pointerLockElement), 'Về tiêu đề mà chuột còn bị khóa');
+  await pg.mouse.click(640, 300); await choMan(pg, 'flying'); await pg.mouse.click(640, 300); await choMan(pg, 'off'); sach(pg);
 });
 
 await muc('Mở đầu: máy không dựng được cảnh 3D thì vẫn vào được game', async () => {
