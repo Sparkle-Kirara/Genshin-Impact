@@ -537,12 +537,29 @@ await muc('Thế giới: cỏ không mọc trên đường, tán cây không che
     const m = new THREE.Matrix4(), v = new THREE.Vector3(); let co = 0, duong = 0; scene.children.filter(o => o.name === 'look_grass').forEach(o => { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); co++; if (Math.hypot(v.x, v.z) < 2.6) duong++; } });
     return { co, duong }; });
   can(r.co > 5000, 'Quá ít cỏ: ' + r.co); can(!r.duong, r.duong + ' cụm cỏ mọc giữa sân trại');
-  // Đặt một cây giữa máy quay và nhân vật, so màu quanh nhân vật khi có và không có cây.
-  const k = await pg.evaluate(async () => { const c = WorldLook.CONFIG.seeThrough, cay = []; scene.traverse(o => { if (/^look_(tree|forestTree|appleTree|bush)$/.test(o.name)) cay.push(o); }); const m = new THREE.Matrix4(); cay[0].getMatrixAt(0, m); const p = new THREE.Vector3().setFromMatrixPosition(m); return { n: cay.length, x: p.x, z: p.z, c: !!c }; });
-  const dem = async an => pg.evaluate(an => { const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, n = 24, b = new Uint8Array(n * n * 4); scene.traverse(o => { if (/^look_(tree|forestTree|appleTree|bush)$/.test(o.name)) { o.__v = o.__v === undefined ? o.visible : o.__v; o.visible = an ? false : o.__v; } }); renderer.render(scene, camera); gl.readPixels(W / 2 - n / 2, H / 2 - n / 2, n, n, gl.RGBA, gl.UNSIGNED_BYTE, b); return [...b]; }, an);
-  await pg.evaluate(k => { player.position.set(k.x, getInitialGroundY(k.x, k.z - 3, .4, .4) + player.height / 2, k.z - 3); Object.assign(cameraState, { targetTheta: 0, currentTheta: 0, targetPhi: .9, currentPhi: .9, targetDistance: 10, currentDistance: 10 }); }, k); await khung(pg, 8);
-  const [a, b] = [await dem(false), await dem(true)]; let khac = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 90) khac++;
-  can(khac < 24 * 24 * .35, `Tán cây che ${Math.round(khac / 5.76)}% vùng quanh nhân vật`); sach(pg); return `${r.co} cụm cỏ, cây che ${Math.round(khac / 5.76)}%`;
+  // Với từng cây: nhân vật đứng sau thân cây 3 m nhìn từ máy quay. Tô nhân vật một màu riêng rồi đếm điểm ảnh còn thấy khi có cây, so với khi ẩn hết cây.
+  const CAY = /^look_(tree|forestTree|appleTree|bush)$/;
+  const cay = await pg.evaluate(() => WorldLook.aimTargets.filter(o => /tree$/i.test(o.name) && Math.abs(o.matrixWorld.elements[12]) < 40 && o.matrixWorld.elements[14] > -45 && o.matrixWorld.elements[13] < 4).filter((o, i) => i % 9 === 0).slice(0, 6).map(o => [o.matrixWorld.elements[12], o.matrixWorld.elements[14]])), che = [];
+  for (const [x, z] of cay) {
+    await pg.evaluate(([x, z]) => { player.position.set(x, getInitialGroundY(x, z - 3, .4, .4) + player.height / 2, z - 3); player.velocity.set(0, 0, 0); Object.assign(cameraState, { targetTheta: 0, currentTheta: 0, targetPhi: .25, currentPhi: .25, targetDistance: 9, currentDistance: 9 }); }, [x, z]); await khung(pg, 5);
+    che.push(await pg.evaluate(src => { const re = new RegExp(src), gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, v = player.position.clone().project(camera), n = 60, X = Math.round((v.x + 1) * W / 2 - n / 2), Y = Math.round((v.y + 1) * H / 2 - n / 2), L = scene.children.filter(o => re.test(o.name)), cu = L.map(o => o.visible), chup = () => { const b = new Uint8Array(n * n * 4); renderer.shadowMap.autoUpdate = false; renderer.render(scene, camera); gl.readPixels(X, Y, n, n, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+      const tim = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false }), mat = []; player.mesh.traverse(o => { if (o.isMesh) { mat.push([o, o.material]); o.material = tim; } }); const dem = b => { let k = 0; for (let i = 0; i < b.length; i += 4) if (b[i] > 240 && b[i + 1] < 20 && b[i + 2] > 240) k++; return k; };
+      const a = dem(chup()); L.forEach(o => o.visible = false); const b = dem(chup()); L.forEach((o, i) => o.visible = cu[i]); mat.forEach(([o, m]) => o.material = m); renderer.shadowMap.autoUpdate = true; return b < 60 ? -1 : Math.round((1 - a / b) * 100); }, CAY.source));
+  }
+  can(che.length === 6, 'Thiếu cây để thử: ' + che.length); can(che.filter(k => k >= 0).length >= 4, 'Không đo được nhân vật: ' + che); can(Math.max(...che) < 30, 'Cây che nhân vật: ' + che.join('%, ') + '%'); sach(pg); return `${r.co} cụm cỏ, cây che ${che.join('%, ')}%`;
+});
+
+await muc('Thế giới: cây và đá vẫn chắn tia ngắm, Cổng Gió đủ vòng đá, đỉnh cột đứng được', async () => {
+  const pg = await mo(); const r = await pg.evaluate(() => {
+    const l = [], v = new THREE.Vector3(), D = new THREE.Vector3(), cu = { p: camera.position.clone(), q: camera.quaternion.clone() }; scene.updateMatrixWorld(true); let cay = 0, da = 0;
+    const A = WorldLook.aimTargets, nham = (o, y, xa) => { let tot = 1e9; for (let k = 0; k < 8; k++) { v.setFromMatrixPosition(o.matrixWorld); v.y += y; const a = k * .785; camera.position.set(v.x + Math.cos(a) * xa, v.y + .2, v.z + Math.sin(a) * xa); camera.lookAt(v); camera.updateMatrixWorld(true); tot = Math.min(tot, Math.abs(raycastFromCrosshair().distance - xa)); } return tot; };
+    A.filter(o => /tree/i.test(o.name)).slice(0, 12).forEach(o => { cay++; if (nham(o, 1.3, 5) > .9) l.push('tia ngắm xuyên thân cây'); }); A.filter(o => /rock/.test(o.name)).slice(0, 12).forEach(o => { da++; if (nham(o, .2, 5) > 2.2) l.push('tia ngắm xuyên tảng đá'); });
+    camera.position.copy(cu.p); camera.quaternion.copy(cu.q); camera.updateMatrixWorld(true);
+    // Vòng đá của cổng: quét các điểm nằm giữa bề dày vòng, chỗ nào cũng phải chạm đá.
+    const g = SKY_ISLES_CONFIG.gate, y = getTerrainHeight(g.x, g.z) + 3, rc = new THREE.Raycaster(); rc.camera = camera; let thung = 0; for (let k = 0; k < 24; k++) { const a = .1 + k * Math.PI / 12; if (Math.sin(a) < -.75) continue; rc.set(v.set(g.x + Math.cos(a) * 3.85, y + Math.sin(a) * 3.85, g.z + 3), D.set(0, 0, -1)); rc.far = 6; if (!rc.intersectObjects(scene.children.filter(o => !o.isInstancedMesh && !o.isSprite), true).some(h => !h.object.isSprite)) thung++; } if (thung) l.push('Cổng Gió thủng ' + thung + ' chỗ');
+    const P = SKY_ISLES_CONFIG.posts, i = SKY_ISLES_CONFIG.isles.find(q => q.id === P.isle); P.list.forEach(([deg, h]) => { const a = deg * Math.PI / 180; rc.far = 40; rc.set(v.set(i.x + Math.cos(a) * P.ring, i.top + h + 20, i.z + Math.sin(a) * P.ring), D.set(0, -1, 0)); const k = rc.intersectObjects(scene.children.filter(o => !o.isInstancedMesh && !o.isSprite && o !== player.mesh), true)[0]; if (!k || Math.abs(k.point.y - i.top - h) > .15) l.push(`đỉnh cột lệch ${k ? (k.point.y - i.top - h).toFixed(2) : '?'} m`); });
+    return { l: [...new Set(l)], cay, da }; });
+  can(r.cay === 12 && r.da === 12, 'Thiếu cây hoặc đá để thử: ' + r.cay + '/' + r.da); can(!r.l.length, r.l.join('; ')); sach(pg);
 });
 
 await muc('Độ nặng khi vẽ: không vượt ngưỡng', async () => {

@@ -3,6 +3,24 @@
 Định dạng: mỗi bản ghi theo nhóm **Added / Improved / Fixed / Known Issues / Deferred**. Chỉ ghi thay đổi đã có trong
 repository (kèm mã lỗi `KI-xxx` / `BUG-xx` trong `ALPHA_KNOWN_ISSUES.md` và test tương ứng trong `tools/tests/`).
 
+## Chưa phát hành — Vòng 4: đồ họa thế giới
+
+Test: `CHI="Thế giới|Độ nặng" npm test`. Chỉ đổi hình: vị trí vật nhặt, chướng ngại, vách leo, vùng bơi giữ nguyên.
+
+### Added
+
+- `scripts/game/20-world-look.js` (nạp sau `19`, trước `combat.js`): trời, biển mây, cỏ lay theo gió và rạp quanh chân, cây có tán
+  lá, nước hồ có sóng và bọt bờ, bờ cát, đường mòn, đảo đá ở chân trời, hạt bụi nắng.
+- Rìa khu trại là vách đá đổ xuống biển mây, cùng kiểu với Vọng Phong.
+- Cây và bụi nằm giữa máy quay và nhân vật tự thưa đi.
+
+### Improved
+
+- Bóng nắng đi theo người chơi nên nét hơn, và Vọng Phong lần đầu có bóng.
+- Tháp Canh Cổ, bia đá, đèn lồng, bảng nhiệm vụ, hàng rào, biển chỉ đường, rương, vật nhặt được và năm đảo Vọng Phong dựng lại.
+- Mây ở màn mở đầu và trong game dùng chung một cách vẽ.
+- Lệnh vẽ ở trại 1103 còn khoảng 390, ở Hồ Gương 2591 còn khoảng 570. Số tam giác ở các khu không vượt 150 nghìn (bản cũ có chỗ 202 nghìn).
+
 ## Chưa phát hành — Vòng 3: màn mở đầu Cổng Gió
 
 Test: `CHI="Mở đầu|Người chơi mới" npm test`.

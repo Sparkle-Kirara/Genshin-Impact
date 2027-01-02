@@ -210,7 +210,7 @@
             C.posts.list.forEach(([deg, h]) => {      // không xoay: hình khớp đúng hộp va chạm
                 const r = deg * Math.PI / 180, w = C.posts.size, x = i.x + Math.cos(r) * C.posts.ring, z = i.z + Math.sin(r) * C.posts.ring;
                 const k = 0.92 + rand() * 0.1; b.add(cyl(w * 0.5, w * 0.54, h, 10), 0xc9c5c6, x, y + h / 2, z, { shade: k }); b.add(box(1.15, 0.3, 1.15), 0x9a949c, x, y + 0.15, z); b.add(cyl(w * 0.56, w * 0.56, 0.1, 10), 0xd9ac58, x, y + 0.42, z); b.add(cyl(w * 0.53, w * 0.53, 0.08, 10), 0xd9ac58, x, y + h * 0.72, z);
-                if (h > 4) { b.add(box(1.1, 0.28, 1.1), 0xdedad6, x, y + h + 0.1, z); b.add(cyl(w * 0.44, w * 0.48, 1.0, 10), 0xc9c5c6, x, y + h + 1.1, z, { rz: 0.06, shade: k }); b.add(new THREE.OctahedronGeometry(0.2, 0), 0xd9ac58, x, y + h + 2.05, z); }
+                if (h > 4) { b.add(box(1.1, 0.28, 1.1), 0xdedad6, x, y + h - 0.13, z); b.add(cyl(w * 0.54, w * 0.54, 0.1, 10), 0xd9ac58, x, y + h - 0.36, z); }
             });
             // Khung diều khổng lồ sau đài
             b.add(box(0.22, 9, 0.22), 0x7a5332, i.x, y + 4.6, i.z - 11.2); b.add(box(7.2, 0.18, 0.18), 0x7a5332, i.x, y + 6.2, i.z - 11.2);

@@ -31,7 +31,7 @@
                 flowerPatch(rng) {
                     const petals = ['#ff9fc4', '#ffd35c', '#ff8a6b', '#c3a6ff', '#ffffff'], n = 30 + Math.floor(rng() * 6), list = [];
                     for (let i = 0; i < n; i++) { const c = rng(), a = rng(), b = rng(); list.push([petals[Math.floor(c * petals.length)], (a - 0.5) * 3.4, (b - 0.5) * 3.4, 0.85 + ((a * 7 + b * 3) % 1) * 0.5]); }
-                    return { plant: (x, y, z, ry) => list.forEach(([c, dx, dz, s], i) => { const X = x + dx * Math.cos(ry) - dz * Math.sin(ry), Z = z + dx * Math.sin(ry) + dz * Math.cos(ry); WorldLook.plant('flower', X, getTerrainHeight(X, Z), Z, i, s, c); }) };
+                    return { plant: (x, y, z, ry) => list.forEach(([c, dx, dz, s], i) => { const X = x + dx * Math.cos(ry) - dz * Math.sin(ry), Z = z + dx * Math.sin(ry) + dz * Math.cos(ry); if (WorldLook.dirtAt(X, Z) < 0.3) WorldLook.plant('flower', X, getTerrainHeight(X, Z), Z, i, s, c); }) };
                 },
                 stump(rng) { const s = 0.95 + rng() * 0.25; return { plant: (x, y, z, ry) => WorldLook.plant('stump', x, y, z, ry, s) }; },
                 forestTree(rng) {

@@ -713,7 +713,10 @@
                     mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
                     const aabb = new AABB(); aabb.updateFromObject(mesh, w, h, d);
                     obstacles.push({ mesh, aabb }); obstacleMeshes.push(mesh);
-                    if (h > 20) [[-0.25, -0.2, 1], [0.22, 0.24, 0.8], [0.28, -0.3, 0.65]].forEach(([a, b, s], k) => WorldLook.plant('tree', x + a * w, y + h / 2 - 0.1, z + b * d, i + k * 2, s * 0.9, ['#6fb04e', '#86bd55', '#5a9e4f'][k]));
+                    if (h > 20) [[-0.25, -0.2, 1], [0.22, 0.24, 0.8], [0.28, -0.3, 0.65]].forEach(([a, b, s], k) => {
+                        const X = x + a * w, Z = z + b * d, top = y + h / 2;      // không trồng chỗ khối đá bên cạnh cao hơn che mất
+                        if (!CLIMB_WALL_CONFIGS.some(([qx, qy, qz, qw, qh, qd], j) => j !== i && qy + qh / 2 > top && Math.abs(X - qx) < qw / 2 + 1.2 && Math.abs(Z - qz) < qd / 2 + 1.2)) WorldLook.plant('tree', X, top - 0.1, Z, i + k * 2, s * 0.9, ['#6fb04e', '#86bd55', '#5a9e4f'][k]);
+                    });
                 });
 
                 // Alpha M1 (BUG-11): chữ trang trí — cùng vật liệu/cách dựng như trước (hình ảnh không đổi), nhưng

@@ -26,7 +26,7 @@
     const col = c => new THREE.Color(c), clamp01 = t => Math.max(0, Math.min(1, t)), smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
     function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     const U = { t: { value: 0 }, noise: { value: null }, pl: { value: null }, near: { value: 9 }, res: { value: null } };
-    const S = { ready: false, batch: new Map(), spins: [], flags: [], sun: null, sky: null, clouds: null, motes: null, grass: [], cells: [], tiles: [], wait: 0 };
+    const S = { ready: false, batch: new Map(), spins: [], flags: [], sun: null, sky: null, clouds: null, motes: null, grass: [], cells: [], tiles: [], aim: [], wait: 0 };
 
     // ---------------------------------------------------------------- nhiễu lặp kín mép: R = mảng lớn, G = nét nhỏ
     function noiseTex() {
@@ -38,7 +38,7 @@
     }
     // ---------------------------------------------------------------- chất liệu
     // look(): MeshLambert + các lớp thêm. wind: m lay động, push: cỏ rạp quanh chân, shrink: [từ, tới] thu nhỏ theo khoảng cách,
-    // see: thưa đi khi che nhân vật, brush: độ mạnh nét cọ, splat: trộn đất / cát theo thuộc tính aG (chỉ mặt đất).
+    // see: thưa đi khi che nhân vật, brush: độ mạnh nét cọ (0 = khỏi tính nhiễu, cho lá và cỏ), splat: trộn đất / cát theo thuộc tính aG (chỉ mặt đất).
     const made = new Map();
     function look(opts) {
         const o = Object.assign({ color: '#ffffff', brush: 0.3 }, opts), key = JSON.stringify(Object.assign({}, o, { map: o.map ? o.map.uuid : 0 }));
@@ -64,11 +64,11 @@
                 .replace('#include <lights_lambert_vertex>', '#include <lights_lambert_vertex>\n' + (inst && o.double ? '#ifdef DOUBLE_SIDED\nvLightBack = vLightFront; vIndirectBack = vIndirectFront;\n#endif' : ''))
                 .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwq = instanceMatrix * wq;\n#endif\nvW = (modelMatrix * wq).xyz; vZ = -mvPosition.z;');
             s.fragmentShader = 'uniform sampler2D uNoise; uniform float uNear; uniform vec2 uRes; uniform vec3 uDirt, uSand; varying vec3 vW; varying float vZ;\n' + (o.splat ? 'varying vec2 vG;\n' : '') + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.splat ? `
-                    float b1 = texture2D(uNoise, vW.xz * 0.052).r, b2 = texture2D(uNoise, vW.xz * 0.19).r, b3 = texture2D(uNoise, vW.xz * 0.31).g, e = (b2 - 0.5) * 0.5 + (b3 - 0.5) * 0.34;
+                    float b1 = texture2D(uNoise, vW.xz * 0.052).r; vec2 bb = texture2D(uNoise, vW.xz * 0.21).rg; float b2 = bb.x, b3 = bb.y, e = (b2 - 0.5) * 0.5 + (b3 - 0.5) * 0.34;
                     diffuseColor.rgb *= 0.8 + 0.2 * b1 + 0.16 * b2 + 0.08 * b3;
                     float dd = smoothstep(0.44, 0.56, vG.x + e), lip = smoothstep(0.3, 0.46, vG.x + e) - dd, ss = smoothstep(0.42, 0.54, vG.y + e * 0.8);
                     diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - lip * 0.2), uDirt * (0.82 + 0.2 * b2 + 0.16 * b3), dd);
-                    diffuseColor.rgb = mix(diffuseColor.rgb, uSand * (0.88 + 0.1 * b2 + 0.1 * b3), ss);` : `
+                    diffuseColor.rgb = mix(diffuseColor.rgb, uSand * (0.88 + 0.1 * b2 + 0.1 * b3), ss);` : !Number(o.brush) ? '' : `
                     float b1 = texture2D(uNoise, vW.xz * 0.083 + vW.yx * vec2(0.11, 0.037)).r, b2 = texture2D(uNoise, vW.xz * 0.27 + vW.yy * vec2(0.19, 0.33)).g;
                     diffuseColor.rgb *= 1.0 + ${Number(o.brush).toFixed(2)} * (b1 * 0.65 + b2 * 0.35 - 0.5);`) + (o.see ? `
                     if (vZ < uNear - 1.2) { float rr = length((gl_FragCoord.xy - uRes * 0.5) / uRes.y), keep = max(smoothstep(${LOOK.seeThrough.radius[0].toFixed(2)}, ${LOOK.seeThrough.radius[1].toFixed(2)}, rr), 0.0) * smoothstep(0.6, ${LOOK.seeThrough.near.toFixed(1)}, vZ);
@@ -225,7 +225,7 @@
     }
 
     // ---------------------------------------------------------------- gieo trồng: gom theo loại và theo ô
-    const KINDS = {};
+    const KINDS = {}, AIM_THROUGH = ['flower', 'reed'];
     function shareGeo(src, sphere) { const g = new THREE.BufferGeometry(); g.index = src.index; Object.keys(src.attributes).forEach(k => g.setAttribute(k, src.attributes[k])); g.boundingSphere = sphere; return g; }
     function plant(kind, x, y, z, ry, s, tint) { const key = kind + '|' + Math.floor(x / LOOK.cell) + '|' + Math.floor(z / LOOK.cell); if (!S.batch.has(key)) S.batch.set(key, { kind, list: [] }); S.batch.get(key).list.push([x, y, z, ry, s, tint]); }
     function flush(scene) {
@@ -238,6 +238,8 @@
             // Lượt vẽ bóng chạy trước lượt vẽ hình và không gọi onBeforeRender, nên một khối dùng được hai số lá khác nhau.
             if (K.core) { const shade = part(LOOK.lodShade); m.geometry.setDrawRange(0, shade); m.onBeforeRender = () => m.geometry.setDrawRange(0, cell.now); m.onAfterRender = () => m.geometry.setDrawRange(0, shade); } if (K.depth) m.customDepthMaterial = K.depth; m.raycast = function () {}; m.name = 'look_' + b.kind; scene.add(m);
             S.cells.push(cell);
+            // Hình gieo theo khối bị tia ngắm (combat.js) bỏ qua, nên cây, bụi, đá, gốc cây có thêm vật chắn không vẽ: thân và khối tán, không tính thẻ lá rìa.
+            if (!AIM_THROUGH.includes(b.kind)) { const g = shareGeo(K.geo, new THREE.Sphere(new THREE.Vector3(), 0)); g.boundingSphere = null; if (K.core) g.setDrawRange(0, K.core); g.computeBoundingSphere(); L.forEach((a, i) => { const q = new THREE.Mesh(g, K.mat); q.matrixAutoUpdate = false; m.getMatrixAt(i, q.matrix); q.matrixWorld.copy(q.matrix); q.name = 'aim_' + b.kind; S.aim.push(q); }); }
         });
         S.batch.clear();
     }
@@ -272,7 +274,7 @@
             quads.forEach(q => q.forEach(e => this.v(...e)));
         }
     }
-    function leafy(build, size, wind) { const p = new Plant(); build(p, seeded(size * 977)); const map = leafTex(); return { geo: p.geo(), core: p.core, size, recv: false, mat: look({ vc: true, map, alphaTest: 0.5, double: true, wind, see: true, brush: 0.22 }), depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide }) }; }
+    function leafy(build, size, wind) { const p = new Plant(); build(p, seeded(size * 977)); const map = leafTex(); return { geo: p.geo(), core: p.core, size, recv: false, mat: look({ vc: true, map, alphaTest: 0.5, double: true, wind, see: true, brush: 0 }), depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide }) }; }
     function rockGeo(seed) { const r = seeded(seed), g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position, memo = {}; for (let i = 0; i < a.count; i++) { const k = [a.getX(i), a.getY(i), a.getZ(i)].map(v => v.toFixed(2)).join(); const f = memo[k] || (memo[k] = 0.78 + r() * 0.38); a.setXYZ(i, a.getX(i) * f * 1.1, Math.max(-0.45, a.getY(i) * f * 0.82), a.getZ(i) * f); }
         const s = new Shape(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), c = new THREE.Color(), cs = LOOK.rock.map(col), moss = col(LOOK.moss); for (let i = 0; i < a.count; i += 3) { A.fromBufferAttribute(a, i); B.fromBufferAttribute(a, i + 1); C.fromBufferAttribute(a, i + 2); N.crossVectors(B.clone().sub(A), C.clone().sub(A)).normalize(); c.copy(cs[Math.floor(r() * 3)]).lerp(cs[0], 0.4); if (N.y > 0.62) c.lerp(moss, 0.7); s.tri(A.toArray(), B.toArray(), C.toArray(), c, 0.82 + 0.2 * clamp01(N.y + 0.5) + r() * 0.06); } return s.geo(); }
     const KIND_BUILD = {
@@ -284,7 +286,7 @@
         stump: () => { const s = new Shape(); s.add(cyl(0.33, 0.46, 0.62, 9), '#8a6242', 0, 0.3, 0, { shade: (x, y) => 0.8 + y * 0.4 }); s.add(cyl(0.29, 0.29, 0.03, 9), '#e2bd86', 0, 0.62, 0); s.add(cyl(0.15, 0.15, 0.034, 9), '#c99d66', 0, 0.622, 0); [0.4, 2.3, 4.2].forEach(a => s.add(box(0.5, 0.16, 0.18), '#77543b', Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45, { ry: -a, rz: -0.25 })); return { geo: s.geo(), size: 1, recv: true, mat: look({ vc: true, brush: 0.4 }) }; },
         flower: () => { const p = new Plant(), up = [0, 1, 0], st = [0.36, 0.6, 0.27]; for (const a of [0, 1.57]) { const c = Math.cos(a) * 0.016, s = Math.sin(a) * 0.016; [[-c, 0, -s], [c, 0, s], [0, 0.3, 0]].forEach(q => p.v(q, up, [0, 0], st, [q[1], 0])); } [[0.09, 0.1, 0.02], [-0.08, 0.14, -0.03]].forEach(q => { p.v([0, 0.03, 0], up, [0, 0], st, [0, 0]); p.v([q[0], q[1], q[2] - 0.03], up, [0, 0], st, [0.1, 0]); p.v([q[0], q[1], q[2] + 0.03], up, [0, 0], st, [0.1, 0]); });
             for (let i = 0; i < 5; i++) { const a = i * 1.2566, q = (b, d, h) => [Math.cos(a + b) * d, 0.3 + h, Math.sin(a + b) * d], A = [0, 0.3, 0], B = q(-0.46, 0.125, 0.022), D = q(0.46, 0.125, 0.022); [[A, 0.82], [B, 1.04], [D, 1.04]].forEach(([v, f]) => p.v(v, up, [0, 0], [f, f, f], [0.3, 1])); } for (let i = 0; i < 4; i++) { const a = i * 1.57; [[0, 0.34, 0], [Math.cos(a) * 0.032, 0.315, Math.sin(a) * 0.032], [Math.cos(a + 1.57) * 0.032, 0.315, Math.sin(a + 1.57) * 0.032]].forEach(v => p.v(v, up, [0, 0], [1, 0.85, 0.35], [0.3, 0])); }
-            return { geo: p.geo(), size: 1, cast: false, recv: true, mat: look({ vc: true, double: true, wind: 0.22, push: true, brush: 0.05, shrink: [21, 30] }) }; },
+            return { geo: p.geo(), size: 1, cast: false, recv: true, mat: look({ vc: true, double: true, wind: 0.22, push: true, brush: 0, shrink: [21, 30] }) }; },
         reed: () => { const p = new Plant(), r = seeded(4), up = [0, 1, 0]; for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = r() * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.9 + r() * 0.8, l = 0.16 + r() * 0.2; [[x - 0.03, 0, z], [x + 0.03, 0, z], [x + Math.cos(a) * l, h, z + Math.sin(a) * l]].forEach((q, j) => p.v(q, up, [0, 0], j === 2 ? [0.72, 0.84, 0.42] : [0.3, 0.52, 0.34], [q[1] * 0.6, 0])); if (i < 3) { const X = x + Math.cos(a) * l, Z = z + Math.sin(a) * l; [[X - 0.035, h - 0.05, Z], [X + 0.035, h - 0.05, Z], [X, h + 0.28, Z]].forEach(q => p.v(q, up, [0, 0], [0.62, 0.4, 0.24], [h * 0.6, 0])); } } return { geo: p.geo(), size: 2, cast: false, recv: true, mat: look({ vc: true, double: true, wind: 0.12, brush: 0.05 }) }; }
     };
 
@@ -294,7 +296,7 @@
         if (bladeK) return bladeK; const p = new Plant(), r = seeded(71), up = [0, 1, 0];
         for (let i = 0; i < 5; i++) { const a = i * 1.35 + r(), d = 0.05 + r() * 0.17, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.3 + r() * 0.3, w = 0.03 + r() * 0.014, c = Math.cos(a + 1.4) * w, s = Math.sin(a + 1.4) * w, l = 0.05 + r() * 0.13, lx = Math.cos(a) * l, lz = Math.sin(a) * l, lo = [0.66, 0.72, 0.62], mi = [0.96, 1, 0.84], hi = [1.34, 1.3, 0.96];
             const A = [[x - c, 0, z - s], lo], B = [[x + c, 0, z + s], lo], C = [[x - c * 0.7 + lx * 0.35, h * 0.55, z - s * 0.7 + lz * 0.35], mi], D = [[x + c * 0.7 + lx * 0.35, h * 0.55, z + s * 0.7 + lz * 0.35], mi], E = [[x + lx, h, z + lz], hi]; [A, B, C, B, D, C, C, D, E].forEach(([q, k]) => p.v(q, up, [0, 0], k, [q[1] * 1.6, 1])); }
-        return (bladeK = { geo: p.geo(), mat: look({ vc: true, double: true, wind: 0.1, push: true, brush: 0.1, shrink: [LOOK.blades.fadeFrom, LOOK.blades.fadeTo] }) });
+        return (bladeK = { geo: p.geo(), mat: look({ vc: true, double: true, wind: 0.1, push: true, brush: 0, shrink: [LOOK.blades.fadeFrom, LOOK.blades.fadeTo] }) });
     }
     // spot(r) trả về [x, y, z, màu, cao] hoặc null. Một mảng cỏ = 1 lệnh vẽ.
     function grassPatch(scene, n, spot, r, mid, rad) {
@@ -304,7 +306,8 @@
     }
     function meadow(scene) {
         const B = LOOK.blades, r = seeded(777), lim = 49, c = B.cell;
-        const solid = (x, z) => (typeof CLIMB_WALL_CONFIGS !== 'undefined') && CLIMB_WALL_CONFIGS.some(([X, Y, Z, w, h, d]) => Math.abs(x - X) < w / 2 && Math.abs(z - Z) < d / 2);
+        const tw = window.ALPHA_REGION ? window.ALPHA_REGION.tower : { x: 1e9, z: 0 };
+        const solid = (x, z) => (typeof CLIMB_WALL_CONFIGS !== 'undefined') && CLIMB_WALL_CONFIGS.some(([X, Y, Z, w, h, d]) => Math.abs(x - X) < w / 2 && Math.abs(z - Z) < d / 2) || Math.max(Math.abs(x - tw.x), Math.abs(z - tw.z)) < 3;
         for (let gx = -50; gx < 50; gx += c) for (let gz = -50; gz < 50; gz += c) {
             grassPatch(scene, B.perCell, q => {
                 const x = gx + q() * c, z = gz + q() * c, h = getTerrainHeight(x, z), k = new THREE.Color(); if (Math.abs(x) > lim || Math.abs(z) > lim || solid(x, z)) return null;
@@ -344,13 +347,20 @@
     }
     function brickBox(w, h, d, m) { const g = new THREE.BoxGeometry(w, h, d), u = g.attributes.uv, k = m || 2.4, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < u.count; i++) { const f = D[i >> 2]; u.setXY(i, u.getX(i) * f[0] / k, u.getY(i) * f[1] / k); } return g; }
     const bricks = color => look({ color, map: brickTex(), brush: 0.3 });
+    // Dây leo: thẻ lá mọc dày ở chân tường, thưa dần lên trên. spots: [x, y, z, hướng mặt tường].
+    function ivy(parent, spots, seed) {
+        const p = new Plant(), r = seeded(seed), g = [col('#5f9a48'), col('#7cb350'), col('#4c8644')];
+        spots.forEach(([x, y, z, ry], i) => { const k = 0.34 + r() * 0.2, t = r() * 6.28, c = Math.cos(ry), s = Math.sin(ry), q = g[i % 3], P = (u, v) => { const a = (u * Math.cos(t) - v * Math.sin(t)) * k, b = (u * Math.sin(t) + v * Math.cos(t)) * k, o = 0.03 + (u + 1) * 0.05; return [[x + c * a + s * o, y + b, z - s * a + c * o], [s * 0.9, 0.35, c * 0.9], [(u + 1) * 0.25, (v + 1) * 0.5], [q.r, q.g, q.b], [0.05, 0]]; }, A = P(-1, -1), B = P(1, -1), C = P(-1, 1), D = P(1, 1); [A, B, C, B, D, C].forEach(e => p.v(...e)); });
+        const m = new THREE.Mesh(p.geo(), look({ vc: true, map: leafTex(), alphaTest: 0.5, double: true, wind: 0.08, brush: 0 })); m.receiveShadow = true; m.raycast = function () {}; m.name = 'look_ivy'; parent.add(m); return m;
+    }
     const FLAG = {};
     function flag(parent, x, y, z, w, h, color, ry) {
         const map = FLAG[color] || (FLAG[color] = canvasTex(128, 320, (c, W, H) => { c.fillStyle = color; c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, H * 0.86); c.lineTo(W / 2, H); c.lineTo(0, H * 0.86); c.closePath(); c.fill(); c.strokeStyle = '#f0cf86'; c.lineWidth = 7; c.beginPath(); c.moveTo(10, 0); c.lineTo(10, H * 0.845); c.lineTo(W / 2, H * 0.965); c.lineTo(W - 10, H * 0.845); c.lineTo(W - 10, 0); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(W / 2, 74); c.lineTo(W * 0.78, 126); c.lineTo(W / 2, 200); c.lineTo(W * 0.22, 126); c.closePath(); c.stroke(); }));
         const g = new THREE.PlaneGeometry(w, h, 3, 9), n = g.attributes.position.count, l = new Float32Array(n * 2); g.translate(0, -h / 2, 0); for (let i = 0; i < n; i++) l[i * 2] = Math.pow(-g.attributes.position.getY(i) / h, 1.3); g.setAttribute('aL', new THREE.BufferAttribute(l, 2));
         const m = new THREE.Mesh(g, look({ map, alphaTest: 0.4, double: true, wind: 0.34, brush: 0.08, emissive: '#3a342c' })); m.position.set(x, y, z); m.rotation.y = ry || 0; m.castShadow = true; m.raycast = function () {}; parent.add(m); return m;
     }
-    function ringGeo(R, r, depth, bevel) { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, 6.2832, false); const h = new THREE.Path(); h.absarc(0, 0, r, 0, 6.2832, true); s.holes.push(h); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: !!bevel, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 40 }); g.translate(0, 0, -depth / 2); return g; }
+    // Phải đúng Math.PI * 2: lớn hơn một chút là three.js hiểu thành cung gần bằng 0 và vòng đá biến mất.
+    function ringGeo(R, r, depth, bevel) { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, r, 0, Math.PI * 2, true); s.holes.push(h); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: !!bevel, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 40 }); g.translate(0, 0, -depth / 2); return g; }
     function pinwheel(parent, x, y, z, k, speed) { const s = new Shape(), b = new THREE.Shape(); b.moveTo(0, 0); b.lineTo(0.2, 0.3); b.lineTo(0.13, 0.92); b.lineTo(-0.07, 0.62); b.closePath(); for (let i = 0; i < 8; i++) s.add(new THREE.ExtrudeGeometry(b, { depth: 0.05, bevelEnabled: false }), i % 2 ? '#d9ac58' : '#f1ecdf', 0, 0, 0, { rz: i * Math.PI / 4 }); s.add(new THREE.SphereGeometry(0.13, 10, 6), '#d9ac58', 0, 0, 0.06); const m = s.mesh({ double: true }); m.position.set(x, y, z); m.scale.setScalar(k); m.raycast = function () {}; parent.add(m); S.spins.push([m, speed]); return m; }
     // Cổng Gió thật trong thế giới, cùng dáng với cổng ở màn mở đầu nhưng đã mở: bước qua vòng là tới cột gió.
     function windGate(parent, x, y, z) {
@@ -366,16 +376,22 @@
 
     // Vật nhặt được: hình đúng với tên, kèm một đốm sáng nhỏ để từ xa vẫn nhận ra. base = khoảng từ tâm vật tới mặt đất.
     const ITEM = {
-        sweet_flower: { base: 0.28, build(s) { s.add(cyl(0.02, 0.028, 0.34, 5), '#5f9f45', 0, 0.16, 0); [0.5, 3.4].forEach(a => s.add(new THREE.OctahedronGeometry(0.12, 0), '#76b84f', Math.cos(a) * 0.1, 0.09, Math.sin(a) * 0.1, { s: [1.3, 0.16, 0.6], ry: -a, rz: 0.4 })); for (let i = 0; i < 6; i++) { const a = i * 1.047; s.add(new THREE.OctahedronGeometry(0.11, 0), i % 2 ? '#ff9fc4' : '#ffc2da', Math.cos(a) * 0.1, 0.36, Math.sin(a) * 0.1, { s: [1.05, 0.3, 0.62], ry: -a, rz: 0.35 }); } s.add(new THREE.IcosahedronGeometry(0.06, 0), '#ffe08a', 0, 0.4, 0); } },
+        sweet_flower: { base: 0.28, build(s) { s.add(cyl(0.02, 0.028, 0.34, 5), '#5f9f45', 0, 0.16, 0); [0.5, 3.4].forEach(a => s.add(new THREE.OctahedronGeometry(0.12, 0), '#4f8f4a', Math.cos(a) * 0.1, 0.09, Math.sin(a) * 0.1, { s: [1.3, 0.16, 0.6], ry: -a, rz: 0.4 })); for (let i = 0; i < 6; i++) { const a = i * 1.047; s.add(new THREE.OctahedronGeometry(0.11, 0), i % 2 ? '#ff6fa8' : '#ff9cc6', Math.cos(a) * 0.14, 0.38, Math.sin(a) * 0.14, { s: [1.5, 0.36, 0.9], ry: -a, rz: 0.35 }); } s.add(new THREE.IcosahedronGeometry(0.085, 0), '#ffe08a', 0, 0.43, 0); } },
         mushroom: { base: 0.12, build(s) { [[0, 0, 1], [0.17, 0.08, 0.66], [-0.13, 0.12, 0.52]].forEach(([x, z, k]) => { s.add(cyl(0.05 * k, 0.07 * k, 0.2 * k, 7), '#f3e6cf', x, 0.1 * k, z); s.add(new THREE.SphereGeometry(0.17 * k, 9, 5, 0, 6.2832, 0, 1.6), '#d9694a', x, 0.17 * k, z, { s: [1, 0.78, 1] }); s.add(new THREE.OctahedronGeometry(0.035 * k, 0), '#fff3df', x + 0.06 * k, 0.28 * k, z + 0.07 * k); s.add(new THREE.OctahedronGeometry(0.03 * k, 0), '#fff3df', x - 0.08 * k, 0.26 * k, z + 0.03 * k); }); } },
-        berry: { base: 0.35, build(s) { const r = seeded(6); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = 0.07 + (i % 3) * 0.07; s.add(new THREE.OctahedronGeometry(0.15, 0), i % 2 ? '#5d9c4a' : '#78b457', Math.cos(a) * d, 0.1 + (i % 4) * 0.075, Math.sin(a) * d, { s: [1.3, 0.42, 0.8], ry: -a, rz: 0.5 - r() * 0.4 }); } for (let i = 0; i < 7; i++) { const a = i * 2.1; s.add(new THREE.IcosahedronGeometry(0.052, 0), i % 3 ? '#c9335e' : '#e8557a', Math.cos(a) * 0.19, 0.16 + (i % 3) * 0.09, Math.sin(a) * 0.19); } } },
+        berry: { base: 0.35, build(s) { const r = seeded(6); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = 0.07 + (i % 3) * 0.07; s.add(new THREE.OctahedronGeometry(0.15, 0), i % 2 ? '#2f7350' : '#3f8a58', Math.cos(a) * d, 0.1 + (i % 4) * 0.075, Math.sin(a) * d, { s: [1.3, 0.42, 0.8], ry: -a, rz: 0.5 - r() * 0.4 }); } for (let i = 0; i < 9; i++) { const a = i * 2.1, d = 0.24 - (i > 6 ? 0.14 : 0); s.add(new THREE.IcosahedronGeometry(0.085, 0), i % 3 ? '#d4204f' : '#ff5a7f', Math.cos(a) * d, 0.18 + (i % 3) * 0.1 + (i > 6 ? 0.14 : 0), Math.sin(a) * d); } } },
         apple: { base: 0.13, glow: false, build(s) { s.add(new THREE.SphereGeometry(0.15, 9, 7), '#dd3b35', 0, 0.13, 0, { s: [1, 0.92, 1], shade: (x, y) => 0.78 + y * 1.5 }); s.add(cyl(0.012, 0.014, 0.09, 4), '#6b4a2f', 0.01, 0.3, 0, { rz: -0.2 }); s.add(new THREE.OctahedronGeometry(0.06, 0), '#76b84f', 0.06, 0.31, 0, { s: [1.2, 0.2, 0.6], rz: 0.3 }); } },
         other: { base: 0.22, build(s) { s.add(new THREE.OctahedronGeometry(0.17, 0), '#8ff0c0', 0, 0.24, 0, { s: [1, 1.35, 1] }); } }
     }, itemGeo = {};
+    // Đốm sáng bốn cánh trên vật nhặt được: nhìn từ xa biết ngay là đồ nhặt, không lẫn với hoa cỏ trang trí.
+    let sparkM = null;
+    function sparkMat() {
+        if (sparkM) return sparkM; const t = canvasTex(64, 64, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,244,190,.95)'); g.addColorStop(0.22, 'rgba(255,226,130,.5)'); g.addColorStop(1, 'rgba(255,214,110,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); x.fillStyle = '#fffbe6'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = i % 2 ? 4 : 25; x[i ? 'lineTo' : 'moveTo'](c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill(); });
+        sparkM = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }); sparkM.dispose = function () {}; return sparkM;
+    }
     function item(id) {
         const D = ITEM[id] || ITEM.other, k = ITEM[id] ? id : 'other'; if (!itemGeo[k]) { const s = new Shape(); D.build(s); itemGeo[k] = s.geo(); itemGeo[k].translate(0, -D.base, 0); itemGeo[k].dispose = function () {}; }
         const m = new THREE.Mesh(itemGeo[k], look({ vc: true, brush: 0.16, emissive: k === 'other' ? '#2b8f63' : '#2a241c' }));
-        if (D.glow !== false) { if (!itemGeo.glow) { itemGeo.glow = new THREE.OctahedronGeometry(0.045, 0); itemGeo.glow.dispose = function () {}; } const q = new THREE.Mesh(itemGeo.glow, paint('#fff6c9', { emissive: '#ffe9a0', brush: 0 })); q.position.y = 0.52 - D.base + 0.12; q.scale.y = 1.7; q.raycast = function () {}; m.add(q); }
+        if (D.glow !== false) { const q = new THREE.Sprite(sparkMat()); q.geometry.dispose = function () {}; q.position.y = 0.66 - D.base; q.scale.setScalar(0.62); q.raycast = function () {}; m.add(q); }
         return m;
     }
 
@@ -392,7 +408,7 @@
         S.grass.forEach(g => { const d = Math.hypot(g[1].x - p.x, g[1].z - p.z); g[0].visible = d < g[2] && Math.abs(g[1].y - p.y) < 30; const e = d - g[3] * 0.7; g[0].geometry.setDrawRange(0, e > LOOK.blades.near[1] ? 18 : e > LOOK.blades.near[0] ? 27 : 45); });
         S.spins.forEach(a => { a[0].rotation.z -= dt * a[1]; });
     }
-    window.WorldLook = { tileRange: m => S.tiles.find(t => t.mesh === m),
+    window.WorldLook = { aimTargets: S.aim, ivy, dirtAt, tileRange: m => S.tiles.find(t => t.mesh === m),
         CONFIG: LOOK, look, paint, Shape, rockBox, paintCloud, canvasTex, atmosphere, ground, groundTiles, cliffs, farIsles, plant, flush, grassPatch, meadow, grassTint, water, lakeside, bricks, brickBox, flag, pinwheel, windGate, item, seeded, update,
         ready() { S.ready = true; }, get sun() { return S.sun; }, get time() { return U.t; }
     };
