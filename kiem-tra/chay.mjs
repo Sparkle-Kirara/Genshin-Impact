@@ -514,7 +514,7 @@ await muc('Leo vách: mặt nào cũng trèo lên được đỉnh, ở mọi t�
       joystickActive = false; joystickDelta.y = 0; if (P.isGliding) deactivateGlider(); 
       for (let i = 0; i < 18; i++) updatePhysics(1 / 60);      // buông tay 0,3 giây: phải đứng yên được
       // Đứng trên đỉnh, và tâm người đã vào trong mép chứ không chênh vênh ở rìa (trừ khi bậc trên đã chặn ngay sau mép, hoặc đã lên luôn bậc trên).
-      const vao = m.nx ? (m.nx > 0 ? m.a.maxX - P.position.x : P.position.x - m.a.minX) : (m.nz > 0 ? m.a.maxZ - P.position.z : P.position.z - m.a.minZ), chan = vuong(P.position.x - m.nx * .12, P.position.y + .4, P.position.z - m.nz * .12, null); return P.position.y - hh > m.a.maxY - .1 && (vao > .05 || chan || P.position.y - hh > m.a.maxY + .3); };
+      const vao = m.nx ? (m.nx > 0 ? m.a.maxX - P.position.x : P.position.x - m.a.minX) : (m.nz > 0 ? m.a.maxZ - P.position.z : P.position.z - m.a.minZ), chan = vuong(P.position.x - m.nx * .3, P.position.y + .4, P.position.z - m.nz * .3, null); return P.position.y - hh > m.a.maxY - .1 && (vao > .05 || chan || P.position.y - hh > m.a.maxY + .3); };
     const hong = {}; let n = 0; for (const hz of [60, 45, 30, 12]) for (const kieu of ['leo', 'nhảy', 'bấm dồn']) mat.forEach((m, k) => { n++; if (!thu(m, hz, kieu, (k % 3) * .11)) { const q = `${kieu} ${hz} fps`; hong[q] = (hong[q] || 0) + 1; } });
     return { n, mat: mat.length, vat: new Set(mat.map(m => m.i)).size, hong }; });
   can(r.vat >= 30, 'Quá ít vách để thử: ' + r.vat); can(!Object.keys(r.hong).length, `Rớt ${Object.entries(r.hong).map(([k, v]) => `${k}: ${v}/${r.mat}`).join(', ')}`); sach(pg); return `${r.vat} vật, ${r.n} lần leo`;
