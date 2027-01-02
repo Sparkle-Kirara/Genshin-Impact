@@ -184,6 +184,7 @@
         updateZones(dt);
         if (window.WorldPoi && window.WorldPoi.update) window.WorldPoi.update(dt);
         if (window.SkyIsles) window.SkyIsles.update(dt);
+        if (window.WorldLook) window.WorldLook.update(dt);      // Vòng 4: bóng nắng, mây, gió
         if (window.StoryQuest && window.StoryQuest.update) window.StoryQuest.update(dt);
     };
 })();
