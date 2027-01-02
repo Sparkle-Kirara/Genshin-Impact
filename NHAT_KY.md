@@ -23,7 +23,7 @@ Vòng mới nhất ở trên cùng. Mỗi vòng một mục theo mẫu:
 - Người đánh giá: ĐẠT. Chỉ ra bấm Đánh đúng lúc nhả vách thì đâm thẳng xuống: đã sửa và thêm vào bài kiểm tra.
 - Điểm còn nghi ngờ: leo chéo ở góc mép đảo bay có lúc nhân vật giật ngang khoảng 0,6 m rồi vẫn lên được (6/590). Slime đứng sát mép thì chưa trèo qua được. Trên cột hẹp ở Đài Vọng Phong mà cứ giữ joystick thì đi luôn qua bên kia. Bài leo bằng joystick cảm ứng chạy khoảng 5 fps nên bản cũ cũng đạt, chỉ bài bước vật lý mới bắt được lỗi này.
 - Có từ trước, chưa sửa: kẹt dưới phần đá nhô ra ở hai cụm đá ở trại; máy quay ngược hướng mà giữ joystick thì lên đỉnh xong đi lùi ra khỏi mép.
-- Chủ dự án: chờ duyệt.
+- Chủ dự án: duyệt (gộp pull request #6 ngày 02/01/2027, nhắn "Đã ổn").
 - Bài học: máy kiểm tra chạy 5 fps giấu được lỗi chỉ có ở 60 fps. Chuyện di chuyển phải thử bằng cách tự bước vật lý ở nhiều nhịp khung hình.
 
 ## Vòng 4 · 02/01/2027

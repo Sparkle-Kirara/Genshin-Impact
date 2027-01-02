@@ -16,7 +16,7 @@ Lấy từ sổ lỗi và roadmap có sẵn. Chủ dự án chưa duyệt ý nà
 | **Giao diện gọn hơn, nhất là trên điện thoại** | đã duyệt | Vòng 2, chủ dự án yêu cầu 02/01/2027: "bố cục chưa được gọn và vẫn hơi khó trải nghiệm và xem được màn hình đầy đủ" |
 | **Opening mô phỏng hoạt cảnh kiểu Genshin** | đã duyệt | Vòng 3, chủ dự án yêu cầu 02/01/2027: học cách sắp xếp bố cục, "không cần copy y chang" |
 | **Nâng đồ họa thế giới cho ngang màn mở đầu** | đã duyệt | Vòng 4, chủ dự án yêu cầu 02/01/2027, làm trước bản 1.2 |
-| **Leo gần tới đỉnh vách thì hay bị rớt** | chờ duyệt | Vòng 5, chủ dự án báo 02/01/2027: "khi gần đến vách để nhảy lên thì đôi lúc sẽ bị rớt xuống" |
+| **Leo gần tới đỉnh vách thì hay bị rớt** | đã duyệt | Vòng 5, chủ dự án báo 02/01/2027: "khi gần đến vách để nhảy lên thì đôi lúc sẽ bị rớt xuống" |
 | **Nâng đồ họa 6 nhân vật, vũ khí, hoạt ảnh** | chờ | Vòng 6, chủ dự án yêu cầu 02/01/2027 |
 | **Nâng đồ họa đòn đánh, kỹ năng, Nộ** | chờ | Vòng 7, chủ dự án yêu cầu 02/01/2027 |
 | Nhân vật gục thì tự đổi sang người còn sống, cả đội gục mới thua | chờ | KI-106. Cần chủ dự án chốt luật trước |
